@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finanzas · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="barra">
+  <a class="volver" href="index.html">← Inicio</a>
+  <div><h1>Finanzas</h1><p class="mut" id="sub">Cargando…</p></div>
+  <span class="esp"></span>
+  <button type="button" id="salir">Salir</button>
+</header>
+<nav class="tabs" role="tablist">
+  <button type="button" data-t="resumen" aria-selected="true">Resumen</button>
+  <button type="button" data-t="clientes" aria-selected="false">Clientes</button>
+  <button type="button" data-t="proveedores" aria-selected="false">Proveedores</button>
+  <button type="button" data-t="tesoreria" aria-selected="false">Cajas y bancos</button>
+  <button type="button" data-t="cargar" aria-selected="false" hidden id="tabCargar">Cargar datos</button>
+</nav>
+
+<main>
+  <div id="sinDatos" class="card vacio-grande" hidden>Todavía no hay datos cargados. Entrá a <b>Cargar datos</b> y arrastrá los Excel de Finnegans.</div>
+
+  <section id="t-resumen">
+    <p class="lead">Los clientes deben <b id="l1">—</b>, y el <b id="l2">—</b> de esa deuda tiene más de 90 días. A proveedores se les debe <b id="l3">—</b>.</p>
+    <div class="kpis" style="margin-top:12px">
+      <div class="kpi"><div class="et">Deuda de clientes</div><div class="v" id="k1">—</div><div class="s"><span id="k1s">—</span> clientes con saldo</div></div>
+      <div class="kpi"><div class="et">Con más de 90 días</div><div class="v bad" id="k2">—</div><div class="s"><span id="k2s">—</span> del total</div></div>
+      <div class="kpi"><div class="et">Días de calle</div><div class="v" id="k3">—</div><div class="s" id="k3s">Deuda ÷ venta diaria</div></div>
+      <div class="kpi"><div class="et">Deuda a proveedores</div><div class="v" id="k4">—</div><div class="s"><span id="k4s">—</span> proveedores con saldo</div></div>
+      <div class="kpi"><div class="et">Días de pago</div><div class="v" id="k5">—</div><div class="s" id="k5s">Deuda ÷ compra diaria</div></div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card"><h2>Antigüedad de la deuda</h2><p class="nota">Días desde la factura. Los pagos se toman aplicados a las facturas más viejas.</p><div class="graf"><canvas id="gAging" role="img" aria-label="Deuda de clientes y a proveedores por antigüedad"></canvas></div></div>
+      <div class="card"><h2>Flujo de caja real por mes</h2><p class="nota">Ingresos menos egresos de todas las cajas y cuentas. Sin transferencias entre cuentas ni ajustes de saldo.</p><div class="graf"><canvas id="gCash" role="img" aria-label="Flujo de caja neto por mes"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Ventas, cobranzas, compras y pagos por mes</h2><p class="nota">Según la cuenta corriente. Ventas netas de notas de crédito. El primer y el último mes pueden estar incompletos.</p><div class="graf" style="height:320px"><canvas id="gFlujos" role="img" aria-label="Ventas, cobranzas, compras y pagos por mes"></canvas></div></div>
+  </section>
+
+  <section id="t-clientes" hidden>
+    <div class="card"><h2>Deuda por vendedor</h2><p class="nota">Antigüedad en días desde la factura. "JERONA" son los clientes de la casa.</p>
+      <div class="scroll"><table><thead><tr><th>Vendedor</th><th>Clientes</th><th>Deuda</th><th>0 a 30</th><th>31 a 60</th><th>61 a 90</th><th>91 a 180</th><th>Más de 180</th></tr></thead><tbody id="tVend"></tbody></table></div></div>
+    <div class="card"><h2>Deuda por cliente</h2>
+      <div class="filtros"><select id="fVend" aria-label="Vendedor"><option value="">Todos los vendedores</option></select><input id="fBus" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente"><span class="mut" id="fCant"></span></div>
+      <div class="scroll"><table><thead><tr><th>Cliente</th><th class="l">Vendedor</th><th>Deuda</th><th>0 a 30</th><th>31 a 90</th><th>91 a 180</th><th>Más de 180</th><th>Última factura</th><th>Última cobranza</th></tr></thead><tbody id="tCli"></tbody></table></div></div>
+    <details class="card"><summary>Saldos para revisar en Finnegans (<span id="nRev">0</span>)</summary>
+      <p class="nota">Cuentas con el saldo al revés: clientes con cobranzas sin factura y proveedores con pagos sin factura de compra. No suman en las deudas.</p>
+      <div class="scroll"><table><thead><tr><th>Cuenta</th><th class="l">Situación</th><th>Saldo</th></tr></thead><tbody id="tRev"></tbody></table></div></details>
+  </section>
+
+  <section id="t-proveedores" hidden>
+    <div class="card"><h2>Deuda a proveedores</h2><p class="nota">Finnegans no trae el vencimiento de las facturas de compra: la antigüedad se cuenta desde la fecha de la factura.</p>
+      <div class="scroll"><table><thead><tr><th>Proveedor</th><th>Deuda</th><th>0 a 30</th><th>31 a 60</th><th>61 a 90</th><th>91 a 180</th><th>Más de 180</th><th>Última factura</th><th>Último pago</th></tr></thead><tbody id="tProv"></tbody></table></div></div>
+  </section>
+
+  <section id="t-tesoreria" hidden>
+    <div class="card"><h2>Saldos de cajas y bancos según Finnegans</h2>
+      <div class="aviso">Son los saldos contables de Finnegans, sin conciliar con el banco. Por eso hay cuentas en negativo. Para el saldo real hacen falta los extractos bancarios.</div>
+      <div class="scroll"><table><thead><tr><th>Cuenta</th><th>Saldo</th><th>Ingresos</th><th>Egresos</th><th>Último movimiento</th></tr></thead><tbody id="tTeso"></tbody></table></div>
+      <p class="nota">Ingresos y egresos desde la fecha del saldo inicial, sin transferencias entre cuentas ni ajustes.</p></div>
+  </section>
+
+  <section id="t-cargar" hidden>
+    <div class="card"><h2>Cargar Excel de Finnegans</h2>
+      <p class="nota">Arrastrá acá los archivos tal cual salen de Finnegans. Se reconocen solos: <b>Cuenta corriente de clientes</b>, <b>Composición de saldos</b> y los <b>Mayores</b> de cada caja y banco. Conviene cargar todos los mayores juntos. Cada carga reemplaza los datos del mismo período, así que podés volver a cargar sin que se dupliquen.</p>
+      <label class="drop" id="drop" style="display:block;margin-top:14px">
+        <input type="file" id="archivos" accept=".xlsx,.xls" multiple hidden>
+        <b>Arrastrá los archivos acá</b><br><span class="mut">o tocá para elegirlos</span>
+      </label>
+      <div class="scroll"><table><thead><tr><th>Archivo</th><th class="l">Tipo</th><th>Filas</th><th class="l">Fecha de corte</th></tr></thead><tbody id="tArch"></tbody></table></div>
+      <div class="filtros"><button type="button" class="pri" id="btnImportar" disabled>Importar</button><span class="mut" id="estado"></span></div>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="config.js"></script>
+<script src="comun.js"></script>
+<script src="util.js"></script>
+<script src="importar.js"></script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const { fmt, n } = U;
+const COL = { rosa: '#ff8fa3', lila: '#8f7aa8', teal: '#6fd3c7', amar: '#ffc46b', ok: '#7fd8a6', bad: '#ff6b81', grid: 'rgba(255,255,255,.08)', txt: '#c9b9d4' };
+Chart.defaults.color = COL.txt; Chart.defaults.borderColor = COL.grid; Chart.defaults.font.family = 'Inter, sans-serif';
+const graficos = {};
+function grafico(id, cfg) { if (graficos[id]) graficos[id].destroy(); graficos[id] = new Chart($('#' + id), cfg); }
+const ejeM = { ticks: { callback: (v) => fmt.corto(v) } };
+const tipM = { callbacks: { label: (c) => c.dataset.label + ': ' + fmt.millones(c.parsed.y ?? c.parsed) } };
+
+// Pestañas
+document.querySelectorAll('.tabs [data-t]').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tabs [data-t]').forEach((x) => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('main > section').forEach((s) => s.hidden = s.id !== 't-' + b.dataset.t);
+});
+$('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
+
+let analisis = null;
+
+async function cargarDatos() {
+  $('#sub').textContent = 'Cargando datos…';
+  const { data: c } = await sb.from('composicion_saldos').select('fecha_corte').order('fecha_corte', { ascending: false }).limit(1);
+  const corte = c && c[0] && c[0].fecha_corte;
+  const { data: ult } = await sb.from('cargas').select('cargado').in('tabla', ['cc_movimientos', 'composicion_saldos', 'tesoreria_movimientos']).order('cargado', { ascending: false }).limit(1);
+  $('#sub').textContent = corte ? 'Saldos al ' + fmt.fecha(corte) + ' · Última carga: ' + fmt.fechaHora(ult && ult[0] && ult[0].cargado) : 'Sin datos cargados';
+  $('#sinDatos').hidden = !!corte;
+  if (!corte) return;
+  const [comp, fl, cf, ts] = await Promise.all([
+    U.traerTodo(() => sb.from('composicion_saldos').select('entidad,fecha,tipo,lado,importe,vendedor').eq('fecha_corte', corte).order('id')),
+    sb.from('v_flujos_mensuales').select('*'),
+    sb.from('v_cashflow_mensual').select('*'),
+    sb.from('v_tesoreria_saldos').select('*'),
+  ]);
+  analisis = U.analizarComposicion(comp, corte);
+  dibujarResumen(corte, fl.data || [], cf.data || []);
+  dibujarClientes(); dibujarProveedores();
+  U.tabla($('#tTeso'), (ts.data || []).sort((a, b) => n(b.saldo) - n(a.saldo)), [
+    { k: 'cuenta' }, { k: 'saldo', f: fmt.pesos, cls: (v) => n(v) < 0 ? 'bad' : '' }, { k: 'ingresos', f: fmt.pesos }, { k: 'egresos', f: fmt.pesos }, { k: 'ultimo_movimiento', f: fmt.fecha }], 'Sin mayores cargados');
+}
+
+function dibujarResumen(corte, flujos, cash) {
+  const A = analisis, sum = (a, k) => a.reduce((s, r) => s + n(r[k]), 0);
+  const deuda = sum(A.clientes, 'saldo'), m90 = sum(A.clientes, 'd91_180') + sum(A.clientes, 'd180'), prov = sum(A.proveedores, 'saldo');
+  const ult3 = U.mesesCompletos(flujos.map((f) => f.mes), corte, 3);
+  const diasP = ult3.reduce((s, m) => s + U.diasDelMes(m), 0);
+  const f3 = flujos.filter((f) => ult3.includes(f.mes));
+  const vDia = sum(f3, 'ventas') / diasP, cDia = sum(f3, 'compras') / diasP;
+  const per = ult3.length ? fmt.mes(ult3[0]) + ' a ' + fmt.mes(ult3[ult3.length - 1]) : '';
+  $('#l1').textContent = $('#k1').textContent = fmt.millones(deuda);
+  $('#l2').textContent = $('#k2s').textContent = fmt.pct(deuda ? m90 / deuda : 0);
+  $('#l3').textContent = $('#k4').textContent = fmt.millones(prov);
+  $('#k1s').textContent = A.clientes.length; $('#k2').textContent = fmt.millones(m90); $('#k4s').textContent = A.proveedores.length;
+  $('#k3').textContent = vDia ? Math.round(deuda / vDia) + ' días' : '—'; $('#k3s').textContent = 'Deuda ÷ venta diaria de ' + per;
+  $('#k5').textContent = cDia ? Math.round(prov / cDia) + ' días' : '—'; $('#k5s').textContent = 'Deuda ÷ compra diaria de ' + per;
+
+  grafico('gAging', { type: 'bar', data: { labels: U.TRAMOS.map((t) => t[1] + ' días'), datasets: [
+    { label: 'Clientes nos deben', data: U.TRAMOS.map((t) => sum(A.clientes, t[0])), backgroundColor: COL.rosa, borderRadius: 4 },
+    { label: 'Debemos a proveedores', data: U.TRAMOS.map((t) => sum(A.proveedores, t[0])), backgroundColor: COL.lila, borderRadius: 4 }] },
+    options: { maintainAspectRatio: false, scales: { y: ejeM }, plugins: { tooltip: tipM } } });
+  grafico('gCash', { type: 'bar', data: { labels: cash.map((r) => fmt.mes(r.mes)), datasets: [
+    { label: 'Neto', data: cash.map((r) => n(r.neto)), backgroundColor: cash.map((r) => n(r.neto) >= 0 ? COL.ok : COL.bad), borderRadius: 4 }] },
+    options: { maintainAspectRatio: false, scales: { y: ejeM }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => {
+      const r = cash[c.dataIndex]; return ['Cobranzas: ' + fmt.millones(r.cobranzas), 'Pagos a proveedores: ' + fmt.millones(r.pagos), 'Sueldos, gastos y otros: ' + fmt.millones(n(r.asientos) + n(r.otros)), 'Neto: ' + fmt.millones(r.neto)]; } } } } } });
+  grafico('gFlujos', { type: 'line', data: { labels: flujos.map((r) => fmt.mes(r.mes)), datasets: [
+    ['ventas', 'Ventas', COL.rosa], ['cobranzas', 'Cobranzas', COL.lila], ['compras', 'Compras', COL.teal], ['pagos', 'Pagos a proveedores', COL.amar]]
+    .map(([k, l, c]) => ({ label: l, data: flujos.map((r) => n(r[k])), borderColor: c, backgroundColor: c, tension: 0, pointRadius: 3 })) },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { ...ejeM, beginAtZero: true } }, plugins: { tooltip: tipM } } });
+}
+
+function dibujarClientes() {
+  const A = analisis;
+  U.tabla($('#tVend'), A.vendedores, [{ k: 'vendedor' }, { k: 'clientes' }, { k: 'saldo', f: fmt.pesos }, ...U.TRAMOS.map((t, i) => ({ k: t[0], f: fmt.pesos, cls: (v) => i >= 4 && n(v) > 0 ? 'bad' : i === 3 && n(v) > 0 ? 'warn' : '' }))]);
+  const sel = $('#fVend'), act = sel.value;
+  sel.replaceChildren(new Option('Todos los vendedores', ''), ...A.vendedores.map((v) => new Option(v.vendedor, v.vendedor))); sel.value = act;
+  filtrarClientes();
+  $('#nRev').textContent = A.revisar.length;
+  U.tabla($('#tRev'), A.revisar, [{ k: 'entidad' }, { k: 'tipo', l: true }, { k: 'saldo', f: fmt.pesos }]);
+}
+function filtrarClientes() {
+  if (!analisis) return;
+  const v = $('#fVend').value, q = $('#fBus').value.trim().toLowerCase();
+  const filas = analisis.clientes.filter((c) => (!v || c.vendedor === v) && (!q || c.cliente.toLowerCase().includes(q)));
+  $('#fCant').textContent = filas.length + ' clientes · ' + fmt.millones(filas.reduce((s, c) => s + c.saldo, 0));
+  U.tabla($('#tCli'), filas, [{ k: 'cliente' }, { k: 'vendedor', l: true }, { k: 'saldo', f: fmt.pesos }, { k: 'd0_30', f: fmt.pesos },
+    { k: (r) => r.d31_60 + r.d61_90, f: fmt.pesos }, { k: 'd91_180', f: fmt.pesos, cls: (x) => n(x) > 0 ? 'warn' : '' }, { k: 'd180', f: fmt.pesos, cls: (x) => n(x) > 0 ? 'bad' : '' },
+    { k: 'ult_factura', f: fmt.fecha }, { k: 'ult_cobranza', f: fmt.fecha }], 'Ningún cliente coincide');
+}
+$('#fVend').onchange = filtrarClientes; $('#fBus').oninput = filtrarClientes;
+function dibujarProveedores() {
+  U.tabla($('#tProv'), analisis.proveedores, [{ k: 'proveedor' }, { k: 'saldo', f: fmt.pesos }, ...U.TRAMOS.map((t, i) => ({ k: t[0], f: fmt.pesos, cls: (v) => i >= 3 && n(v) > 0 ? 'warn' : '' })), { k: 'ult_factura', f: fmt.fecha }, { k: 'ult_pago', f: fmt.fecha }]);
+}
+
+// ---------- Carga de Excel ----------
+const NOMBRES = { ctacte: 'Cuenta corriente', composicion: 'Composición de saldos', mayor: 'Mayor de caja o banco' };
+let lote = [];
+function log(t) { $('#log').textContent += t + '\n'; $('#log').scrollTop = 1e9; }
+function cargarLibreria() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = mal; document.head.append(s); });
+}
+async function leerArchivos(files) {
+  $('#estado').textContent = 'Leyendo archivos…';
+  try { await cargarLibreria(); } catch (e) { $('#estado').textContent = 'No se pudo cargar el lector de Excel. Revisá la conexión.'; return; }
+  for (const f of files) {
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { cellDates: true });
+      const filas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null });
+      lote.push({ nombre: f.name, tipo: Finnegans.detectar(filas), filas, corte: Finnegans.fechaDelNombre(f.name) || U.hoyISO() });
+    } catch (e) { lote.push({ nombre: f.name, tipo: null, filas: [], error: true }); }
+  }
+  dibujarLote();
+}
+function dibujarLote() {
+  const tb = $('#tArch'); tb.replaceChildren();
+  lote.forEach((a, i) => {
+    const tr = document.createElement('tr');
+    const c1 = document.createElement('td'); c1.textContent = a.nombre;
+    const c2 = document.createElement('td'); c2.className = 'l'; c2.textContent = a.tipo ? NOMBRES[a.tipo] : 'No reconocido (se saltea)'; if (!a.tipo) c2.classList.add('warn');
+    const c3 = document.createElement('td'); c3.textContent = a.filas.length.toLocaleString('es-AR');
+    const c4 = document.createElement('td'); c4.className = 'l';
+    if (a.tipo === 'composicion') { const inp = document.createElement('input'); inp.type = 'date'; inp.value = a.corte; inp.onchange = () => a.corte = inp.value; inp.setAttribute('aria-label', 'Fecha de corte'); c4.append(inp); } else c4.textContent = '—';
+    tr.append(c1, c2, c3, c4); tb.append(tr);
+  });
+  const ok = lote.filter((a) => a.tipo).length;
+  $('#btnImportar').disabled = !ok; $('#estado').textContent = ok ? ok + ' archivo(s) listos para importar' : 'Ningún archivo reconocido';
+}
+const drop = $('#drop');
+$('#archivos').onchange = (e) => { leerArchivos([...e.target.files]); e.target.value = ''; };
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('sobre'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('sobre'));
+drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('sobre'); leerArchivos([...e.dataTransfer.files]); });
+
+async function registrar(tabla, archivo, filas) {
+  const { data, error } = await sb.from('cargas').insert({ tabla, archivo, filas }).select('id').single();
+  if (error) throw error; return data.id;
+}
+async function insertar(tabla, filas, cargaId) {
+  for (let i = 0; i < filas.length; i += 1000) {
+    const { error } = await sb.from(tabla).insert(filas.slice(i, i + 1000).map((r) => ({ ...r, carga_id: cargaId })));
+    if (error) throw error;
+    $('#estado').textContent = tabla + ': ' + Math.min(i + 1000, filas.length).toLocaleString('es-AR') + ' de ' + filas.length.toLocaleString('es-AR');
+  }
+}
+$('#btnImportar').onclick = async () => {
+  const btn = $('#btnImportar'); btn.disabled = true; $('#log').textContent = '';
+  try {
+    const mayores = lote.filter((a) => a.tipo === 'mayor').map((a) => ({ a, m: Finnegans.parsearMayor(a.filas) }));
+    const aj = Finnegans.marcarAjustes(mayores.map((x) => x.m));
+    if (aj.documentos.length) log('Ajustes de saldo detectados (no cuentan como flujo): ' + aj.documentos.join(', '));
+    for (const a of lote.filter((x) => x.tipo === 'ctacte')) {
+      const filas = Finnegans.parsearCtaCte(a.filas); if (!filas.length) continue;
+      const desde = filas.map((r) => r.fecha).sort()[0];
+      log('Cuenta corriente: ' + filas.length.toLocaleString('es-AR') + ' movimientos desde ' + fmt.fecha(desde) + '…');
+      const id = await registrar('cc_movimientos', a.nombre, filas.length);
+      const { error } = await sb.from('cc_movimientos').delete().gte('fecha', desde); if (error) throw error;
+      await insertar('cc_movimientos', filas, id); log('  ✓ listo');
+    }
+    for (const a of lote.filter((x) => x.tipo === 'composicion')) {
+      const filas = Finnegans.parsearComposicion(a.filas, a.corte);
+      log('Composición de saldos al ' + fmt.fecha(a.corte) + ': ' + filas.length.toLocaleString('es-AR') + ' comprobantes…');
+      const id = await registrar('composicion_saldos', a.nombre, filas.length);
+      const { error } = await sb.from('composicion_saldos').delete().eq('fecha_corte', a.corte); if (error) throw error;
+      await insertar('composicion_saldos', filas, id); log('  ✓ listo');
+    }
+    for (const { a, m } of mayores) {
+      if (!m.cuenta) { log('⚠ ' + a.nombre + ': no se encontró el nombre de la cuenta, se saltea'); continue; }
+      log('Mayor ' + m.cuenta + ': ' + m.movimientos.length.toLocaleString('es-AR') + ' movimientos…');
+      const id = await registrar('tesoreria_movimientos', a.nombre, m.movimientos.length);
+      let r = await sb.from('tesoreria_cuentas').upsert({ cuenta: m.cuenta, saldo_inicial: m.saldoInicial, fecha_inicial: m.fechaInicial, actualizado: new Date().toISOString() }); if (r.error) throw r.error;
+      r = await sb.from('tesoreria_movimientos').delete().eq('cuenta', m.cuenta).gte('fecha', m.fechaInicial); if (r.error) throw r.error;
+      await insertar('tesoreria_movimientos', m.movimientos, id); log('  ✓ listo');
+    }
+    lote = []; dibujarLote(); log('Todo cargado. Actualizando el panel…');
+    await cargarDatos(); $('#estado').textContent = 'Importación terminada ✓';
+  } catch (e) {
+    $('#estado').textContent = 'Error en la importación'; log('✗ ' + (e.message || e) + (e.code === '42501' ? ' (tu usuario no tiene permiso para cargar datos)' : ''));
+  }
+  btn.disabled = !lote.some((a) => a.tipo);
+};
+
+(async () => {
+  const s = await exigirPanel('finanzas'); if (!s) return;
+  $('#tabCargar').hidden = !['admin', 'administracion'].includes(s.perfil.rol);
+  try { await cargarDatos(); } catch (e) { $('#sub').textContent = 'No se pudieron leer los datos: ' + (e.message || e); }
+})();
+}
+</script>
+</body>
+</html>

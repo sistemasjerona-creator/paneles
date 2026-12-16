@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventas · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="barra">
+  <a class="volver" href="index.html">← Inicio</a>
+  <div><h1>Ventas</h1><p class="mut" id="sub">Cargando…</p></div>
+  <span class="esp"></span>
+  <button type="button" id="salir">Salir</button>
+</header>
+<nav class="tabs" role="tablist">
+  <button type="button" data-t="resumen" aria-selected="true">Resumen</button>
+  <button type="button" data-t="vendedores" aria-selected="false">Vendedores</button>
+  <button type="button" data-t="clientes" aria-selected="false">Clientes</button>
+  <button type="button" data-t="perdidos" aria-selected="false">Dejaron de comprar</button>
+</nav>
+
+<main>
+  <div id="sinDatos" class="card vacio-grande" hidden>Todavía no hay ventas cargadas. Se cargan desde <b>Finanzas → Cargar datos</b> con la cuenta corriente de Finnegans.</div>
+
+  <section id="t-resumen">
+    <p class="lead">En <span id="l1">—</span> se vendieron <b id="l2">—</b>, <span id="l3">—</span> que en <span id="l4">—</span>.</p>
+    <div class="kpis" style="margin-top:12px">
+      <div class="kpi"><div class="et" id="k1e">Último mes completo</div><div class="v" id="k1">—</div><div class="s" id="k1s">—</div></div>
+      <div class="kpi"><div class="et" id="k2e">Mes en curso</div><div class="v" id="k2">—</div><div class="s" id="k2s">—</div></div>
+      <div class="kpi"><div class="et">Últimos 12 meses</div><div class="v" id="k3">—</div><div class="s" id="k3s">—</div></div>
+      <div class="kpi"><div class="et">Clientes activos</div><div class="v" id="k4">—</div><div class="s">Compraron en los últimos 60 días</div></div>
+      <div class="kpi"><div class="et">Dejaron de comprar</div><div class="v bad" id="k5">—</div><div class="s">Compraban seguido y hace más de 45 días que no</div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Ventas por mes</h2><p class="nota">En pesos, netas de notas de crédito. En gris, meses incompletos. Todavía sin ajustar por inflación.</p><div class="graf" style="height:320px"><canvas id="gMes" role="img" aria-label="Ventas por mes"></canvas></div></div>
+    <div class="card" style="margin-top:16px"><h2>Kilos y productos</h2><p class="nota">Para ver kilos vendidos, precio por kilo y ventas por producto hace falta el reporte de Finnegans <b>Ventas por artículo</b> (con fecha, comprobante, cliente, vendedor, artículo, kilos, unidades e importe neto). Cuando lo exportes, lo sumo al importador y aparecen acá.</p></div>
+  </section>
+
+  <section id="t-vendedores" hidden>
+    <div class="card"><h2>Ventas por vendedor</h2><p class="nota">El vendedor de cada cliente sale de la última composición de saldos. Los clientes sin saldo pendiente figuran como "Sin dato" hasta que tengamos el maestro de clientes o el reporte de ventas por artículo.</p>
+      <div class="scroll"><table><thead id="hVend"></thead><tbody id="tVend"></tbody></table></div></div>
+  </section>
+
+  <section id="t-clientes" hidden>
+    <div class="card"><h2>Ranking de clientes</h2>
+      <div class="filtros"><select id="fVend" aria-label="Vendedor"><option value="">Todos los vendedores</option></select><input id="fBus" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente"><span class="mut" id="fCant"></span></div>
+      <div class="scroll"><table><thead><tr><th>Cliente</th><th class="l">Vendedor</th><th id="hUlt">Último mes</th><th>Últimos 3 meses</th><th>3 meses anteriores</th><th>Variación</th><th>12 meses</th><th>Última factura</th></tr></thead><tbody id="tCli"></tbody></table></div>
+      <p class="nota">Ordenado por ventas de los últimos 3 meses completos. Se muestran los primeros 100.</p></div>
+  </section>
+
+  <section id="t-perdidos" hidden>
+    <div class="card"><h2>Clientes que dejaron de comprar</h2><p class="nota">Compraron en al menos 3 de los últimos 12 meses y su última factura tiene más de 45 días. Ordenados por lo que compraban.</p>
+      <div class="scroll"><table><thead><tr><th>Cliente</th><th class="l">Vendedor</th><th>Compras 12 meses</th><th>Meses con compra</th><th>Última factura</th><th>Días sin comprar</th></tr></thead><tbody id="tPer"></tbody></table></div></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="config.js"></script>
+<script src="comun.js"></script>
+<script src="util.js"></script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const { fmt, n } = U;
+Chart.defaults.color = '#c9b9d4'; Chart.defaults.borderColor = 'rgba(255,255,255,.08)'; Chart.defaults.font.family = 'Inter, sans-serif';
+document.querySelectorAll('.tabs [data-t]').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tabs [data-t]').forEach((x) => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('main > section').forEach((s) => s.hidden = s.id !== 't-' + b.dataset.t);
+});
+$('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
+
+let clientes = [];
+
+async function cargar() {
+  const [vcm, ult, cortes] = await Promise.all([
+    U.traerTodo(() => sb.from('v_ventas_cliente_mes').select('mes,cliente,ventas,facturas,ultima_factura').order('mes').order('cliente')),
+    sb.from('cargas').select('cargado').eq('tabla', 'cc_movimientos').order('cargado', { ascending: false }).limit(1),
+    sb.from('composicion_saldos').select('fecha_corte').order('fecha_corte', { ascending: false }).limit(1),
+  ]);
+  if (!vcm.length) { $('#sinDatos').hidden = false; $('#sub').textContent = 'Sin datos cargados'; return; }
+  const corte = cortes.data && cortes.data[0] && cortes.data[0].fecha_corte;
+  const vend = new Map();
+  if (corte) {
+    const comp = await U.traerTodo(() => sb.from('composicion_saldos').select('entidad,vendedor,lado').eq('fecha_corte', corte).order('id'));
+    const cnt = {};
+    for (const r of comp) if (r.vendedor && r.lado !== 'P') { const k = r.entidad; cnt[k] = cnt[k] || {}; cnt[k][r.vendedor] = (cnt[k][r.vendedor] || 0) + 1; }
+    for (const [k, c] of Object.entries(cnt)) vend.set(k, Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]);
+  }
+  const ultFecha = vcm.map((r) => r.ultima_factura).filter(Boolean).sort().pop();
+  $('#sub').textContent = 'Datos hasta el ' + fmt.fecha(ultFecha) + ' · Última carga: ' + fmt.fechaHora(ult.data && ult.data[0] && ult.data[0].cargado);
+
+  const meses = [...new Set(vcm.map((r) => r.mes))].sort();
+  const mesActual = ultFecha.slice(0, 7);
+  const completos = meses.filter((m) => m < mesActual && m > meses[0]);
+  const uM = completos[completos.length - 1], pM = completos[completos.length - 2];
+  const ult3 = completos.slice(-3), prev3 = completos.slice(-6, -3), ult12 = meses.slice(-12);
+  const porMes = {}; for (const r of vcm) porMes[r.mes] = (porMes[r.mes] || 0) + n(r.ventas);
+
+  // Clientes
+  const cm = new Map();
+  for (const r of vcm) {
+    if (!cm.has(r.cliente)) cm.set(r.cliente, { cliente: r.cliente, vendedor: vend.get(r.cliente) || 'Sin dato', m: {}, ultima: '' });
+    const c = cm.get(r.cliente); c.m[r.mes] = (c.m[r.mes] || 0) + n(r.ventas); if (r.ultima_factura && r.ultima_factura > c.ultima) c.ultima = r.ultima_factura;
+  }
+  const s = (c, ms) => ms.reduce((a, m) => a + (c.m[m] || 0), 0);
+  clientes = [...cm.values()].map((c) => ({ ...c, ult: c.m[uM] || 0, u3: s(c, ult3), p3: s(c, prev3), a12: s(c, ult12), nMeses: ult12.filter((m) => (c.m[m] || 0) > 0).length, sin: c.ultima ? U.dias(c.ultima, ultFecha) : 999 }));
+  clientes.forEach((c) => c.var = c.p3 > 0 ? c.u3 / c.p3 - 1 : null);
+
+  // Resumen
+  const vU = porMes[uM] || 0, vP = porMes[pM] || 0, varU = vP ? vU / vP - 1 : 0;
+  $('#l1').textContent = fmt.mes(uM); $('#l2').textContent = fmt.millones(vU);
+  $('#l3').textContent = vP ? (varU >= 0 ? fmt.pct(varU) + ' más' : fmt.pct(-varU) + ' menos') : '—'; $('#l4').textContent = fmt.mes(pM);
+  $('#k1e').textContent = 'Ventas de ' + fmt.mes(uM); $('#k1').textContent = fmt.millones(vU); $('#k1s').textContent = (vP ? fmt.var(varU) : '—') + ' contra ' + fmt.mes(pM);
+  $('#k2e').textContent = 'Ventas de ' + fmt.mes(mesActual) + ' (en curso)'; $('#k2').textContent = fmt.millones(porMes[mesActual] || 0);
+  const diasCorr = +ultFecha.slice(8, 10); $('#k2s').textContent = 'Hasta el día ' + diasCorr + ' · proyectado ' + fmt.millones((porMes[mesActual] || 0) / diasCorr * U.diasDelMes(mesActual));
+  $('#k3').textContent = fmt.millones(ult12.reduce((a, m) => a + (porMes[m] || 0), 0)); $('#k3s').textContent = fmt.mes(ult12[0]) + ' a ' + fmt.mes(ult12[ult12.length - 1]) + (ult12[0] === meses[0] ? ' (el primero incompleto)' : '') + (ult12[ult12.length - 1] === mesActual ? ', con el mes en curso' : '');
+  $('#k4').textContent = clientes.filter((c) => c.sin <= 60).length;
+  const perdidos = clientes.filter((c) => c.nMeses >= 3 && c.sin > 45).sort((a, b) => b.a12 - a.a12);
+  $('#k5').textContent = perdidos.length;
+  new Chart($('#gMes'), { type: 'bar', data: { labels: meses.map((m) => fmt.mes(m)), datasets: [{ label: 'Ventas', data: meses.map((m) => porMes[m] || 0),
+    backgroundColor: meses.map((m) => (m === meses[0] || m === mesActual) ? '#5a4866' : '#ff8fa3'), borderRadius: 4 }] },
+    options: { maintainAspectRatio: false, scales: { y: { ticks: { callback: (v) => fmt.corto(v) } } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => fmt.millones(c.parsed.y) } } } } });
+
+  // Vendedores
+  const ult6 = completos.slice(-6);
+  $('#hVend').innerHTML = '';
+  const trh = document.createElement('tr');
+  for (const t of ['Vendedor', 'Clientes activos', ...ult6.map(fmt.mes), fmt.mes(mesActual) + ' (en curso)', '12 meses', 'Var. último mes']) { const th = document.createElement('th'); th.textContent = t; trh.append(th); }
+  $('#hVend').append(trh);
+  const vm = new Map();
+  for (const c of clientes) {
+    if (!vm.has(c.vendedor)) vm.set(c.vendedor, { vendedor: c.vendedor, activos: 0, m: {}, a12: 0 });
+    const v = vm.get(c.vendedor); if (c.sin <= 60) v.activos++; v.a12 += c.a12; for (const [m, x] of Object.entries(c.m)) v.m[m] = (v.m[m] || 0) + x;
+  }
+  const filasV = [...vm.values()].sort((a, b) => b.a12 - a.a12);
+  U.tabla($('#tVend'), filasV, [{ k: 'vendedor' }, { k: 'activos' }, ...ult6.map((m) => ({ k: (r) => r.m[m] || 0, f: fmt.pesos })), { k: (r) => r.m[mesActual] || 0, f: fmt.pesos }, { k: 'a12', f: fmt.pesos },
+    { k: (r) => (r.m[pM] ? (r.m[uM] || 0) / r.m[pM] - 1 : null), f: (v) => v == null ? '—' : fmt.var(v), cls: (v) => v == null ? '' : v < -0.1 ? 'bad' : v > 0.1 ? 'ok' : '' }]);
+
+  // Filtros de clientes
+  $('#hUlt').textContent = fmt.mes(uM);
+  $('#fVend').append(...filasV.map((v) => new Option(v.vendedor, v.vendedor)));
+  filtrar();
+  U.tabla($('#tPer'), perdidos, [{ k: 'cliente' }, { k: 'vendedor', l: true }, { k: 'a12', f: fmt.pesos }, { k: 'nMeses' }, { k: 'ultima', f: fmt.fecha }, { k: 'sin', cls: (v) => v > 90 ? 'bad' : 'warn' }], 'No hay clientes en esta situación');
+}
+function filtrar() {
+  const v = $('#fVend').value, q = $('#fBus').value.trim().toLowerCase();
+  const filas = clientes.filter((c) => (!v || c.vendedor === v) && (!q || c.cliente.toLowerCase().includes(q)) && c.a12 !== 0).sort((a, b) => b.u3 - a.u3);
+  $('#fCant').textContent = filas.length + ' clientes';
+  U.tabla($('#tCli'), filas.slice(0, 100), [{ k: 'cliente' }, { k: 'vendedor', l: true }, { k: 'ult', f: fmt.pesos }, { k: 'u3', f: fmt.pesos }, { k: 'p3', f: fmt.pesos },
+    { k: 'var', f: (x) => x == null ? 'Nuevo' : fmt.var(x), cls: (x) => x == null ? 'ok' : x < -0.2 ? 'bad' : x > 0.2 ? 'ok' : '' }, { k: 'a12', f: fmt.pesos }, { k: 'ultima', f: fmt.fecha }], 'Ningún cliente coincide');
+}
+$('#fVend').onchange = filtrar; $('#fBus').oninput = filtrar;
+
+(async () => {
+  const s = await exigirPanel('ventas'); if (!s) return;
+  try { await cargar(); } catch (e) { $('#sub').textContent = 'No se pudieron leer los datos: ' + (e.message || e); }
+})();
+}
+</script>
+</body>
+</html>
