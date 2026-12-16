@@ -44,7 +44,7 @@
   // filas: array de objetos con los encabezados del Excel como claves
   function detectar(filas) {
     const h = filas.length ? Object.keys(filas[0]) : [];
-    if (h.includes('Producto') && h.includes('Importe mon. principal') && h.includes('Fecha Comprobante')) return 'ventas_art';
+    if (h.includes('Producto') && h.includes('Importe mon. principal') && h.some((x) => x.toLowerCase() === 'fecha comprobante')) return 'ventas_art';
     if (h.includes('Días de mora') && h.includes('Vendedor')) return 'composicion';
     if (h.includes('Debe ppal') && h.includes('Haber ppal')) return 'ctacte';
     if (h.includes('Saldo mon. principal') && h.includes('Cuenta')) return 'mayor';
@@ -114,7 +114,7 @@
   function parsearVentasArt(filas) {
     const ventas = [], articulos = new Map(), avisos = [];
     for (const r of filas) {
-      const prod = txt(r['Producto']); const f = fecha(r['Fecha Comprobante']);
+      const prod = txt(r['Producto']); const f = fecha(r['Fecha Comprobante'] ?? r['Fecha comprobante']);
       if (!prod || !f) continue;
       const doc = txt(r['Documento']), comp = txt(r['Comprobante']);
       const circuito = circuitoDe(doc, comp);
@@ -126,7 +126,9 @@
       ventas.push({ fecha: f, periodo: f.slice(0, 7), documento: doc, comprobante: comp, letra: comp ? comp.charAt(0).toUpperCase() : null, circuito,
         cliente: txt(r['Cliente']), vendedor: txt(r['Vendedor']), producto: prod, cantidad: num(r['Cantidad']), unidad: txt(r['Unidad']),
         precio: num(r['Precio mon. principal']), importe, iva, neto, total, rubro, familia, subfamilia });
-      if (!articulos.has(prod)) articulos.set(prod, { descripcion: prod, rubro, familia, subfamilia, es_queso: String(rubro || '').toUpperCase() === 'QUESOS' });
+      if (!articulos.has(prod)) articulos.set(prod, { descripcion: prod, rubro, familia, subfamilia, es_queso: String(rubro || '').toUpperCase() === 'QUESOS', cuenta_kilos: true });
+      // Renglones que no son producto (diferencia de cambio, descuento, cheque rechazado): sin rubro y en unidades. Suman plata pero no kilos.
+      if (!rubro && txt(r['Unidad']) === 'Unidades') articulos.get(prod).cuenta_kilos = false;
     }
     const fechas = ventas.map((v) => v.fecha).sort();
     return { ventas, articulos: [...articulos.values()], desde: fechas[0] || null, hasta: fechas[fechas.length - 1] || null, avisos };
