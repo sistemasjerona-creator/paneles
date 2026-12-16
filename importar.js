@@ -44,6 +44,7 @@
   // filas: array de objetos con los encabezados del Excel como claves
   function detectar(filas) {
     const h = filas.length ? Object.keys(filas[0]) : [];
+    if (h.includes('Producto') && h.includes('Importe mon. principal') && h.includes('Fecha Comprobante')) return 'ventas_art';
     if (h.includes('Días de mora') && h.includes('Vendedor')) return 'composicion';
     if (h.includes('Debe ppal') && h.includes('Haber ppal')) return 'ctacte';
     if (h.includes('Saldo mon. principal') && h.includes('Cuenta')) return 'mayor';
@@ -101,5 +102,35 @@
     return { documentos: [...docs], movimientos: n };
   }
 
-  root.Finnegans = { detectar, parsearCtaCte, parsearComposicion, parsearMayor, marcarAjustes, fechaDelNombre, claseDe, tipoDe };
+  // Ventas por artículo ("Reporte 60"). Circuitos: oficial (A/B Jerona 0006 y Banco), x y botti.
+  // Oficial: el importe es neto y se le suma el IVA. X y Botti: el importe ya es el final (con IVA).
+  const IVA = 1.21;
+  function circuitoDe(documento, comprobante) {
+    const d = String(documento || ''), l = String(comprobante || '').charAt(0).toUpperCase();
+    if (/botti/i.test(d) || l === 'Z') return 'botti';
+    if (/\sX$/.test(d.trim()) || l === 'X' || l === 'N') return 'x';
+    return 'oficial';
+  }
+  function parsearVentasArt(filas) {
+    const ventas = [], articulos = new Map(), avisos = [];
+    for (const r of filas) {
+      const prod = txt(r['Producto']); const f = fecha(r['Fecha Comprobante']);
+      if (!prod || !f) continue;
+      const doc = txt(r['Documento']), comp = txt(r['Comprobante']);
+      const circuito = circuitoDe(doc, comp);
+      const importe = num(r['Importe mon. principal']), iva = num(r['Iva por tasa impositiva']);
+      const oficial = circuito === 'oficial';
+      const neto = oficial ? importe : Math.round(importe / IVA * 100) / 100;
+      const total = oficial ? Math.round((importe + iva) * 100) / 100 : importe;
+      const rubro = txt(r['Rubro']), familia = txt(r['Familia']), subfamilia = txt(r['Subfamilia']);
+      ventas.push({ fecha: f, periodo: f.slice(0, 7), documento: doc, comprobante: comp, letra: comp ? comp.charAt(0).toUpperCase() : null, circuito,
+        cliente: txt(r['Cliente']), vendedor: txt(r['Vendedor']), producto: prod, cantidad: num(r['Cantidad']), unidad: txt(r['Unidad']),
+        precio: num(r['Precio mon. principal']), importe, iva, neto, total, rubro, familia, subfamilia });
+      if (!articulos.has(prod)) articulos.set(prod, { descripcion: prod, rubro, familia, subfamilia, es_queso: String(rubro || '').toUpperCase() === 'QUESOS' });
+    }
+    const fechas = ventas.map((v) => v.fecha).sort();
+    return { ventas, articulos: [...articulos.values()], desde: fechas[0] || null, hasta: fechas[fechas.length - 1] || null, avisos };
+  }
+
+  root.Finnegans = { detectar, parsearCtaCte, parsearComposicion, parsearMayor, marcarAjustes, fechaDelNombre, claseDe, tipoDe, parsearVentasArt, circuitoDe };
 })(typeof window !== 'undefined' ? window : module.exports);
