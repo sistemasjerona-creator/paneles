@@ -16,4 +16,4 @@ window.PANELES = [
   {id: 'fichador',      nombre: 'Fichador',       desc: 'Entrada y salida con PIN y foto',                     archivo: 'fichador.html',      roles: ['tablet','rrhh']}
 ];
 // Paneles ya publicados (los demás se muestran como "Próximamente")
-window.PANELES_LISTOS = [];
+window.PANELES_LISTOS = ['finanzas', 'ventas'];
