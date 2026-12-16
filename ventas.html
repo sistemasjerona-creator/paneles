@@ -6,6 +6,19 @@
 <title>Ventas · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
+<style>
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:var(--bg2)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#1a0f1f;font-weight:600}
+.chk{display:inline-flex;gap:14px;align-items:center;flex-wrap:wrap}
+.chk label{display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+td.n1{font-weight:600}td.n2{padding-left:24px}td.n3{padding-left:44px;color:var(--mut)}
+.uq{display:none}.quesos .uq{display:table-cell}
+#t-productos .kpi .v{font-size:clamp(24px,2.3vw,32px)}
+#t-productos .kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+</style>
 </head>
 <body>
 <header class="barra">
@@ -19,6 +32,9 @@
   <button type="button" data-t="vendedores" aria-selected="false">Vendedores</button>
   <button type="button" data-t="clientes" aria-selected="false">Clientes</button>
   <button type="button" data-t="perdidos" aria-selected="false">Dejaron de comprar</button>
+  <button type="button" data-t="productos" aria-selected="false">Productos y kilos</button>
+  <button type="button" data-t="objetivos" aria-selected="false">Objetivo y proyección</button>
+  <button type="button" data-t="cargar" aria-selected="false" id="tabCargarV" hidden>Cargar datos</button>
 </nav>
 
 <main>
@@ -34,7 +50,7 @@
       <div class="kpi"><div class="et">Dejaron de comprar</div><div class="v bad" id="k5">—</div><div class="s">Compraban seguido y hace más de 45 días que no</div></div>
     </div>
     <div class="card" style="margin-top:16px"><h2>Ventas por mes</h2><p class="nota">En pesos, netas de notas de crédito. En gris, meses incompletos. Todavía sin ajustar por inflación.</p><div class="graf" style="height:320px"><canvas id="gMes" role="img" aria-label="Ventas por mes"></canvas></div></div>
-    <div class="card" style="margin-top:16px"><h2>Kilos y productos</h2><p class="nota">Para ver kilos vendidos, precio por kilo y ventas por producto hace falta el reporte de Finnegans <b>Ventas por artículo</b> (con fecha, comprobante, cliente, vendedor, artículo, kilos, unidades e importe neto). Cuando lo exportes, lo sumo al importador y aparecen acá.</p></div>
+    <div class="card" style="margin-top:16px"><h2>Kilos y productos</h2><p class="nota">Kilos, precio por kilo, rubro, familia, subfamilia y circuito (oficial, X y Botti) están en la solapa <b>Productos y kilos</b>. Salen del reporte de Finnegans de ventas por artículo, que se carga en <b>Cargar datos</b>.</p></div>
   </section>
 
   <section id="t-vendedores" hidden>
@@ -52,6 +68,140 @@
   <section id="t-perdidos" hidden>
     <div class="card"><h2>Clientes que dejaron de comprar</h2><p class="nota">Compraron en al menos 3 de los últimos 12 meses y su última factura tiene más de 45 días. Ordenados por lo que compraban.</p>
       <div class="scroll"><table><thead><tr><th>Cliente</th><th class="l">Vendedor</th><th>Compras 12 meses</th><th>Meses con compra</th><th>Última factura</th><th>Días sin comprar</th></tr></thead><tbody id="tPer"></tbody></table></div></div>
+  </section>
+  <section id="t-productos" hidden>
+    <div id="pSinDatos" class="card vacio-grande" hidden>Todavía no hay ventas por artículo cargadas. Se cargan en la solapa <b>Cargar datos</b> con el reporte de Finnegans de ventas por artículo.</div>
+    <div id="pCont">
+      <div class="card">
+        <div class="filtros" style="margin-top:0">
+          <div class="seg" role="group" aria-label="Línea">
+            <button type="button" data-linea="chacinados" aria-pressed="true">Chacinados</button>
+            <button type="button" data-linea="quesos" aria-pressed="false">Quesos</button>
+          </div>
+          <div class="seg" role="group" aria-label="Medida">
+            <button type="button" data-med="kilos" aria-pressed="true">Kilos</button>
+            <button type="button" data-med="total" aria-pressed="false">$ con IVA</button>
+            <button type="button" data-med="neto" aria-pressed="false">$ sin IVA</button>
+          </div>
+          <span class="chk" role="group" aria-label="Circuito">
+            <label><input type="checkbox" data-circ="oficial" checked> Oficial</label>
+            <label><input type="checkbox" data-circ="x" checked> X</label>
+            <label><input type="checkbox" data-circ="botti" checked> Botti</label>
+          </span>
+        </div>
+        <div class="filtros">
+          <div class="seg" role="group" aria-label="Período rápido">
+            <button type="button" data-rap="mes" aria-pressed="true">Este mes</button>
+            <button type="button" data-rap="mesant" aria-pressed="false">Mes pasado</button>
+            <button type="button" data-rap="7" aria-pressed="false">7 días</button>
+            <button type="button" data-rap="30" aria-pressed="false">30 días</button>
+            <button type="button" data-rap="anio" aria-pressed="false">Este año</button>
+            <button type="button" data-rap="12m" aria-pressed="false">12 meses</button>
+          </div>
+          <label class="mut">Desde <input type="date" id="pDesde"></label>
+          <label class="mut">Hasta <input type="date" id="pHasta"></label>
+        </div>
+        <div class="filtros">
+          <select id="pRubro" aria-label="Rubro"></select>
+          <select id="pFamilia" aria-label="Familia"></select>
+          <select id="pSubfam" aria-label="Subfamilia"></select>
+          <select id="pProd" aria-label="Producto"></select>
+          <select id="pVend" aria-label="Vendedor"></select>
+          <input id="pCli" type="search" list="pCliLista" placeholder="Cliente" aria-label="Cliente"><datalist id="pCliLista"></datalist>
+          <button type="button" id="pLimpiar">Limpiar filtros</button>
+        </div>
+        <p class="nota" id="pNotaIva">Oficial (A y B): neto más IVA. X y Botti: el importe ya es final; el "sin IVA" sale de dividir por 1,21.</p>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="et">Kilos</div><div class="v" id="pk1">—</div><div class="s" id="pk1s">—</div></div>
+        <div class="kpi"><div class="et">$ con IVA</div><div class="v" id="pk2">—</div><div class="s" id="pk2s">—</div></div>
+        <div class="kpi"><div class="et">$ sin IVA</div><div class="v" id="pk3">—</div><div class="s" id="pk3s">—</div></div>
+        <div class="kpi"><div class="et">Precio promedio ponderado por kilo</div><div class="v" id="pk4">—</div><div class="s" id="pk4s">—</div></div>
+        <div class="kpi"><div class="et">Bonificados (en $0)</div><div class="v" id="pk7">—</div><div class="s" id="pk7s">—</div></div>
+        <div class="kpi"><div class="et">Margen sobre materia prima</div><div class="v" id="pk8">—</div><div class="s" id="pk8s">—</div></div>
+        <div class="kpi" id="pk5c"><div class="et">Clientes que compraron</div><div class="v" id="pk5">—</div><div class="s" id="pk5s">—</div></div>
+        <div class="kpi" id="pk6c" hidden><div class="et">Unidades (queso saborizado)</div><div class="v" id="pk6">—</div><div class="s">Se compra y se revende: va solo en unidades</div></div>
+      </div>
+      <div class="card"><h2 id="pgT">Por mes y circuito</h2><div class="graf" style="height:320px"><canvas id="gProdMes" role="img" aria-label="Ventas por fecha y circuito"></canvas></div></div>
+      <div class="card"><h2>Por rubro, familia y subfamilia</h2>
+        <div class="scroll"><table><thead><tr><th>Rubro / familia / subfamilia</th><th>Kilos</th><th>Bonificados</th><th>$ con IVA</th><th>$ sin IVA</th><th>$ por kilo</th><th>Margen</th><th id="hPart">% del total</th></tr></thead><tbody id="tClasif"></tbody></table></div></div>
+      <div class="grid2">
+        <div class="card"><h2>Por producto</h2>
+          <div class="scroll"><table><thead><tr><th>Producto</th><th>Kilos</th><th class="uq">Unidades</th><th>Bonificados</th><th>$ con IVA</th><th>$ por kilo</th><th>Margen</th><th>Variación</th></tr></thead><tbody id="tProd"></tbody></table></div>
+        </div>
+        <div class="card"><h2>Por vendedor</h2>
+          <div class="scroll"><table><thead><tr><th>Vendedor</th><th>Kilos</th><th>% bonificado</th><th>$ con IVA</th><th>$ por kilo</th><th>Margen</th><th>Clientes</th><th>Variación</th></tr></thead><tbody id="tPVend"></tbody></table></div></div>
+      </div>
+      <div class="card"><h2>Por cliente</h2>
+        <div class="filtros"><label class="mut">Ordenar por <select id="pOrdCli"><option value="med">la medida elegida</option><option value="bonif">% bonificado</option><option value="margen">margen (de menor a mayor)</option><option value="var">variación (de peor a mejor)</option></select></label></div>
+        <div class="scroll"><table><thead><tr><th>Cliente</th><th class="l">Vendedor</th><th>Kilos</th><th>Bonificados</th><th>% bonificado</th><th>$ con IVA</th><th>$ por kilo</th><th>Margen</th><th>Variación</th><th>Última compra</th></tr></thead><tbody id="tPCli"></tbody></table></div>
+        <p class="nota">$ por kilo: precio promedio ponderado con IVA, contando los kilos bonificados. Margen: precio sin IVA por kilo contra el costo de materia prima e insumos (sin gasto de fábrica) cargado en <b>Cargar datos → Costos</b>; solo de los productos y meses que tienen costo. Variación: contra el período anterior de la misma cantidad de días. Se muestran los primeros 150.</p></div>
+    </div>
+  </section>
+
+  <section id="t-objetivos" hidden>
+    <div id="oSinDatos" class="card vacio-grande" hidden>Todavía no hay ventas por artículo cargadas.</div>
+    <div id="oCont">
+      <div class="card">
+        <div class="filtros" style="margin-top:0">
+          <label class="mut">Mes <select id="oMes"></select></label>
+          <div class="seg" role="group" aria-label="Línea">
+            <button type="button" data-olinea="chacinados" aria-pressed="true">Chacinados</button>
+            <button type="button" data-olinea="quesos" aria-pressed="false">Quesos</button>
+          </div>
+        </div>
+        <p class="nota" id="oNota">—</p>
+        <div id="oAviso"></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="et">Objetivo en kilos</div><div class="v" id="ok1">—</div><div class="s" id="ok1s">—</div></div>
+        <div class="kpi"><div class="et">Llevamos</div><div class="v" id="ok2">—</div><div class="s" id="ok2s">—</div></div>
+        <div class="kpi"><div class="et">Proyección a fin de mes</div><div class="v" id="ok3">—</div><div class="s" id="ok3s">—</div></div>
+        <div class="kpi"><div class="et">Hace falta por día hábil</div><div class="v" id="ok4">—</div><div class="s" id="ok4s">—</div></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="et">Objetivo en $ con IVA</div><div class="v" id="ok5">—</div><div class="s" id="ok5s">—</div></div>
+        <div class="kpi"><div class="et">Llevamos en $</div><div class="v" id="ok6">—</div><div class="s" id="ok6s">—</div></div>
+        <div class="kpi"><div class="et">Proyección en $</div><div class="v" id="ok7">—</div><div class="s" id="ok7s">—</div></div>
+        <div class="kpi"><div class="et">Hace falta por día hábil en $</div><div class="v" id="ok8">—</div><div class="s" id="ok8s">—</div></div>
+      </div>
+      <div class="card"><h2>Kilos acumulados en el mes</h2><p class="nota">Línea llena: lo vendido. Punteada: lo que habría que llevar día a día para llegar al objetivo, según cómo se reparte la venta en la semana. Gris: la proyección.</p>
+        <div class="graf" style="height:320px"><canvas id="gObj" role="img" aria-label="Avance del mes contra el objetivo"></canvas></div></div>
+      <div class="card"><h2>Por vendedor</h2>
+        <div class="scroll"><table><thead><tr><th>Vendedor</th><th>Objetivo kg</th><th>Llevamos kg</th><th>Avance</th><th>Proyección kg</th><th>Proyección vs objetivo</th><th>Hace falta por día</th><th>$ con IVA</th><th>Proyección $</th></tr></thead><tbody id="tOVend"></tbody></table></div>
+        <p class="nota">La proyección de cada vendedor usa el mismo reparto semanal que el total.</p></div>
+      <details class="card" id="oEditar" hidden><summary>Cargar o cambiar objetivos de este mes</summary>
+        <p class="nota">Kilos es el objetivo principal; los pesos son opcionales. El objetivo total no tiene que ser la suma de los vendedores. "Sugerir" completa con el promedio de los últimos 3 meses completos.</p>
+        <div class="scroll"><table><thead><tr><th>Objetivo</th><th>Promedio 3 meses kg</th><th>Kilos</th><th>Promedio 3 meses $</th><th>$ con IVA</th></tr></thead><tbody id="tOEdit"></tbody></table></div>
+        <div class="filtros"><button type="button" id="oSugerir">Sugerir</button><button type="button" class="pri" id="oGuardar">Guardar objetivos</button><span class="mut" id="oEstado"></span></div>
+      </details>
+      <details class="card" id="oFeriados" hidden><summary>Feriados y días sin venta</summary>
+        <p class="nota">Los domingos no cuentan nunca. Cargá acá los feriados trasladables y los días no laborables que no vayan a tener venta. Los meses que ya pasaron se corrigen solos con los días que no tuvieron ventas.</p>
+        <div class="filtros"><input type="date" id="fFecha" aria-label="Fecha"><input id="fNombre" placeholder="Motivo" aria-label="Motivo"><button type="button" id="fAgregar">Agregar</button></div>
+        <div class="scroll"><table><thead><tr><th>Fecha</th><th class="l">Motivo</th><th></th></tr></thead><tbody id="tFer"></tbody></table></div>
+      </details>
+    </div>
+  </section>
+
+  <section id="t-cargar" hidden>
+    <div class="card"><h2>Cargar ventas por artículo</h2>
+      <p class="nota">Arrastrá el Excel de ventas por artículo tal cual sale de Finnegans (el que trae Documento, Fecha Comprobante, Comprobante, Producto, Cantidad, Unidad, IVA e Importe). Se reemplazan las ventas de las fechas que trae el archivo, así que podés volver a cargarlo sin que se dupliquen.</p>
+      <label class="drop" id="vDrop" style="display:block;margin-top:14px">
+        <input type="file" id="vArchivo" accept=".xlsx,.xls" hidden>
+        <b>Arrastrá el Excel acá</b> o tocá para elegirlo
+      </label>
+      <div id="vPrevia" hidden>
+        <div class="scroll"><table><thead><tr><th>Circuito</th><th>Renglones</th><th>Kilos</th><th>$ con IVA</th><th>$ sin IVA</th></tr></thead><tbody id="vTPrev"></tbody></table></div>
+        <div id="vAvisos"></div>
+        <div class="filtros"><button type="button" class="pri" id="vImportar">Importar</button><span class="mut" id="vEstado"></span></div>
+      </div>
+      <div class="log" id="vLog"></div>
+    </div>
+    <details class="card" id="cCostos" style="margin-top:16px"><summary>Costos por kilo (para el margen)</summary>
+      <p class="nota">Costo por kilo <b>sin IVA</b> de materia prima e insumos (sin gasto de fábrica) de cada producto y desde qué fecha vale. Cuando cambia el costo, cargás el nuevo con su fecha: las ventas anteriores siguen con el costo viejo. Dejá vacío lo que no quieras cambiar.</p>
+      <div class="filtros"><label class="mut">Vale desde <input type="date" id="cDesde"></label><button type="button" class="pri" id="cGuardar">Guardar costos</button><span class="mut" id="cEstado"></span></div>
+      <div class="scroll"><table><thead><tr><th>Producto</th><th class="l">Rubro</th><th>Costo vigente</th><th>Desde</th><th>Precio sin IVA últimos 30 días</th><th>Nuevo costo por kilo</th></tr></thead><tbody id="tCostos"></tbody></table></div>
+    </details>
   </section>
 </main>
 
@@ -157,6 +307,510 @@ $('#fVend').onchange = filtrar; $('#fBus').oninput = filtrar;
   const s = await exigirPanel('ventas'); if (!s) return;
   try { await cargar(); } catch (e) { $('#sub').textContent = 'No se pudieron leer los datos: ' + (e.message || e); }
 })();
+}
+</script>
+<script src="importar.js"></script>
+<script>
+// ===== Productos y kilos (ventas por artículo) + Objetivos + Cargar datos =====
+{
+const $ = (s) => document.querySelector(s);
+const { fmt, n } = U;
+const CIRC = { oficial: { nombre: 'Oficial', color: '#6fd3c7' }, x: { nombre: 'X', color: '#ff8fa3' }, botti: { nombre: 'Botti', color: '#ffc46b' } };
+const kg = (v) => n(v).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' kg';
+const kgCorto = (v) => Math.round(n(v)).toLocaleString('es-AR') + ' kg';
+const precio = (p, k) => (n(k) > 0 ? fmt.pesos(n(p) / n(k)) : '—');
+const varFmt = (v) => (v == null ? '—' : fmt.var(v));
+const varCls = (v) => (v == null ? '' : v < -0.1 ? 'bad' : v > 0.1 ? 'ok' : '');
+const pad = (x) => String(x).padStart(2, '0');
+const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const masDias = (f, k) => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + k); return iso(d); };
+const dow = (f) => new Date(f + 'T12:00:00').getDay();
+const corrMes = (m, k) => { let y = +m.slice(0, 4), mm = +m.slice(5, 7) + k; while (mm < 1) { mm += 12; y--; } while (mm > 12) { mm -= 12; y++; } return y + '-' + pad(mm); };
+const finMes = (m) => m + '-' + pad(U.diasDelMes(m));
+const rangoTxt = (a, b) => (a === b ? fmt.fecha(a) : fmt.fecha(a).slice(0, 5) + ' al ' + fmt.fecha(b));
+
+let rol = null;
+let dias = null, primFecha = null, ultFecha = null, ultCarga = null, cargando = null;
+let datos = null, ant = null, R = null, grafico = null, reqId = 0, serieId = 0, serieTimer = null;
+const st = { linea: 'chacinados', med: 'kilos', circ: new Set(['oficial', 'x', 'botti']), olinea: 'chacinados' };
+
+// ---------- Datos base (ventas por día) ----------
+async function cargarBase() {
+  if (dias) return;
+  if (!cargando) cargando = (async () => {
+    const [d, ult] = await Promise.all([
+      U.traerTodo(() => sb.from('v_ventas_dia').select('fecha,periodo,circuito,vendedor,es_queso,kilos,kilos_bonif,neto,total').order('fecha').order('circuito').order('vendedor').order('es_queso')),
+      sb.from('cargas').select('cargado').eq('tabla', 'ventas_articulos').order('cargado', { ascending: false }).limit(1)]);
+    d.forEach((r) => { r.kilos = n(r.kilos); r.kilos_bonif = n(r.kilos_bonif); r.neto = n(r.neto); r.total = n(r.total); });
+    dias = d; ultCarga = ult.data && ult.data[0] && ult.data[0].cargado;
+    if (d.length) { primFecha = d[0].fecha; ultFecha = d[d.length - 1].fecha; }
+  })();
+  try { await cargando; } catch (e) { cargando = null; throw e; }
+}
+function sinDatos() {
+  const nada = !dias.length;
+  $('#pSinDatos').hidden = !nada; $('#pCont').hidden = nada; $('#oSinDatos').hidden = !nada; $('#oCont').hidden = nada;
+  return nada;
+}
+
+// ---------- Productos y kilos ----------
+let iniciadoP = false;
+async function abrirProductos() {
+  await cargarBase(); if (sinDatos()) return;
+  if (!iniciadoP) { iniciadoP = true; rapido('mes'); }
+}
+function rapido(r) {
+  document.querySelectorAll('[data-rap]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.rap === r));
+  const u = ultFecha, m = u.slice(0, 7);
+  const rg = { mes: [m + '-01', u], mesant: [corrMes(m, -1) + '-01', finMes(corrMes(m, -1))], 7: [masDias(u, -6), u], 30: [masDias(u, -29), u], anio: [u.slice(0, 4) + '-01-01', u], '12m': [masDias(u, -364), u] }[r];
+  $('#pDesde').value = rg[0]; $('#pHasta').value = rg[1];
+  recargar();
+}
+const norm = (r) => { for (const k of ['kilos', 'unidades', 'kilos_bonif', 'unidades_bonif', 'neto', 'total', 'kilos_costeados', 'neto_costeado']) r[k] = n(r[k]); r.costo = r.costo == null ? 0 : n(r.costo); r.vendedor = r.vendedor || 'Sin vendedor'; return r; };
+async function recargar() {
+  let d = $('#pDesde').value, h = $('#pHasta').value; if (!d || !h) return;
+  if (d > h) [d, h] = [h, d];
+  const nd = U.dias(d, h) + 1;
+  // Si arranca el día 1, se compara con los mismos días de los meses anteriores (ej. 1 al 16 de nov contra 1 al 16 de oct)
+  let ad = masDias(d, -nd), ah = masDias(d, -1);
+  if (d.slice(8) === '01') {
+    const k = (+h.slice(0, 4) - +d.slice(0, 4)) * 12 + (+h.slice(5, 7) - +d.slice(5, 7)) + 1, mh = corrMes(h.slice(0, 7), -k);
+    ad = corrMes(d.slice(0, 7), -k) + '-01';
+    ah = h === finMes(h.slice(0, 7)) ? finMes(mh) : mh + '-' + pad(Math.min(+h.slice(8), U.diasDelMes(mh)));
+  }
+  const id = ++reqId; $('#pgT').textContent = 'Cargando…';
+  const rpc = (a, b) => U.traerTodo(() => sb.rpc('ventas_resumen', { desde: a, hasta: b }));
+  try {
+    const [x, y] = await Promise.all([rpc(d, h), ad >= primFecha ? rpc(ad, ah) : Promise.resolve([])]);
+    if (id !== reqId) return;
+    datos = x.map(norm); ant = y.map(norm); R = { d, h, ad, ah, nd, hayAnt: ad >= primFecha };
+    $('#pNotaIva').textContent = 'Datos hasta el ' + fmt.fecha(ultFecha) + ' · Última carga: ' + fmt.fechaHora(ultCarga) + '. Oficial (A y B): neto más IVA. X y Botti: el importe ya es final; el "sin IVA" sale de dividir por 1,21.';
+    opciones(); dibujar();
+  } catch (e) { if (id === reqId) $('#pgT').textContent = 'No se pudieron leer las ventas: ' + (e.message || e); }
+}
+const base = (rows) => rows.filter((r) => (st.linea === 'quesos') === !!r.es_queso && st.circ.has(r.circuito));
+function llenar(sel, valores, todos) {
+  const prev = sel.value;
+  sel.replaceChildren(new Option(todos, ''), ...[...new Set(valores)].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es')).map((v) => new Option(v, v)));
+  sel.value = [...sel.options].some((o) => o.value === prev) ? prev : '';
+}
+function opciones() {
+  const b = base(datos);
+  llenar($('#pRubro'), b.map((r) => r.rubro), 'Todos los rubros');
+  const b1 = b.filter((r) => !$('#pRubro').value || r.rubro === $('#pRubro').value);
+  llenar($('#pFamilia'), b1.map((r) => r.familia), 'Todas las familias');
+  const b2 = b1.filter((r) => !$('#pFamilia').value || r.familia === $('#pFamilia').value);
+  llenar($('#pSubfam'), b2.map((r) => r.subfamilia), 'Todas las subfamilias');
+  const b3 = b2.filter((r) => !$('#pSubfam').value || r.subfamilia === $('#pSubfam').value);
+  llenar($('#pProd'), b3.map((r) => r.producto), 'Todos los productos');
+  llenar($('#pVend'), b.map((r) => r.vendedor), 'Todos los vendedores');
+  $('#pCliLista').replaceChildren(...[...new Set(b.map((r) => r.cliente))].filter(Boolean).sort().map((c) => new Option(c)));
+}
+const filtros = () => ({ ru: $('#pRubro').value, fa: $('#pFamilia').value, sf: $('#pSubfam').value, pr: $('#pProd').value, ve: $('#pVend').value, cl: $('#pCli').value.trim() });
+function filtrar(rows) {
+  const f = filtros(), cl = f.cl.toLowerCase();
+  return base(rows).filter((r) => (!f.ru || r.rubro === f.ru) && (!f.fa || r.familia === f.fa) && (!f.sf || r.subfamilia === f.sf) &&
+    (!f.pr || r.producto === f.pr) && (!f.ve || r.vendedor === f.ve) && (!cl || String(r.cliente || '').toLowerCase().includes(cl)));
+}
+const vacio = () => ({ kilos: 0, unidades: 0, kilos_bonif: 0, unidades_bonif: 0, neto: 0, total: 0, totalKg: 0, costo: 0, kc: 0, nc: 0, cli: new Set(), ultima: '' });
+function sumar(filas, clave) {
+  const map = new Map();
+  for (const r of filas) {
+    const k = clave(r); if (!map.has(k)) map.set(k, { k, ...vacio() });
+    const a = map.get(k);
+    a.kilos += r.kilos; a.unidades += r.unidades; a.kilos_bonif += r.kilos_bonif; a.unidades_bonif += r.unidades_bonif;
+    a.neto += r.neto; a.total += r.total; if (r.kilos !== 0) a.totalKg += r.total;
+    a.costo += r.costo; a.kc += r.kilos_costeados; a.nc += r.neto_costeado;
+    if (r.cliente) a.cli.add(r.cliente); if (r.ultima_fecha > a.ultima) a.ultima = r.ultima_fecha;
+  }
+  return map;
+}
+const med = (a) => (a ? a[st.med] : 0);
+const fmtMed = (v) => (st.med === 'kilos' ? kgCorto(v) : fmt.millones(v));
+const margen = (a) => (a && a.nc > 0 ? 1 - a.costo / a.nc : null);
+const colMargen = { k: (r) => margen(r), f: (v) => (v == null ? '—' : fmt.pct(v)), cls: (v) => (v == null ? '' : v < 0 ? 'bad' : v < 0.15 ? 'warn' : 'ok') };
+const pBonif = (a) => (a.kilos > 0 ? a.kilos_bonif / a.kilos : null);
+const colPBonif = { k: (r) => pBonif(r), f: (v) => (v == null ? '—' : (v * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + '%'), cls: (v) => (v > 0.05 ? 'bad' : v > 0.03 ? 'warn' : '') };
+
+function dibujar() {
+  if (!datos) return;
+  document.body.classList.toggle('quesos', st.linea === 'quesos');
+  const act = filtrar(datos), prev = filtrar(ant);
+  const T = sumar(act, () => 't').get('t') || { k: 't', ...vacio() };
+  const A = sumar(prev, () => 't').get('t');
+  const txtVs = (c) => (!R.hayAnt ? 'Sin período anterior para comparar' : A && A[c] ? fmt.var(T[c] / A[c] - 1) + ' contra el ' + rangoTxt(R.ad, R.ah) : 'Sin ventas en el período anterior');
+  $('#pk1').textContent = kgCorto(T.kilos); $('#pk1s').textContent = txtVs('kilos');
+  $('#pk2').textContent = fmt.millones(T.total); $('#pk2s').textContent = txtVs('total');
+  $('#pk3').textContent = fmt.millones(T.neto); $('#pk3s').textContent = txtVs('neto');
+  $('#pk4').textContent = precio(T.totalKg, T.kilos);
+  $('#pk4s').textContent = 'Con IVA. Sin contar bonificados: ' + precio(T.totalKg, T.kilos - T.kilos_bonif) + ' por kilo';
+  $('#pk7').textContent = kgCorto(T.kilos_bonif);
+  $('#pk7s').textContent = (T.kilos ? (T.kilos_bonif / T.kilos * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + '%' : '—') + ' de los kilos' + (T.unidades_bonif ? ' · ' + Math.round(T.unidades_bonif).toLocaleString('es-AR') + ' unidades' : '');
+  const mg = margen(T);
+  $('#pk8').textContent = mg == null ? '—' : fmt.pct(mg);
+  $('#pk8s').textContent = mg == null ? 'Falta cargar costos en Cargar datos → Costos' : fmt.pesos((T.nc - T.costo) / T.kc) + ' por kilo sin IVA · con costo cargado: ' + fmt.pct(T.kc / (T.kilos || 1)) + ' de los kilos';
+  $('#pk5').textContent = T.cli.size.toLocaleString('es-AR'); $('#pk5s').textContent = 'Del ' + rangoTxt(R.d, R.h);
+  $('#pk6c').hidden = st.linea !== 'quesos'; $('#pk6').textContent = Math.round(T.unidades).toLocaleString('es-AR');
+
+  const tot = med(T) || 1;
+  const nivel = (filas, clave) => [...sumar(filas, clave).values()].sort((a, b) => med(b) - med(a));
+  const clas = [];
+  for (const r of nivel(act, (x) => x.rubro)) {
+    clas.push({ ...r, nom: r.k, n: 'n1' });
+    const fr = act.filter((x) => x.rubro === r.k);
+    for (const f of nivel(fr, (x) => x.familia)) {
+      clas.push({ ...f, nom: f.k, n: 'n2' });
+      for (const s of nivel(fr.filter((x) => x.familia === f.k), (x) => x.subfamilia).filter((s) => s.k !== 'Sin subfamilia')) clas.push({ ...s, nom: s.k, n: 'n3' });
+    }
+  }
+  $('#hPart').textContent = '% del total (' + (st.med === 'kilos' ? 'kilos' : st.med === 'total' ? '$ con IVA' : '$ sin IVA') + ')';
+  U.tabla($('#tClasif'), clas, [{ k: 'nom', cls: (v, r) => r.n }, { k: 'kilos', f: kg }, { k: 'kilos_bonif', f: kg }, { k: 'total', f: fmt.pesos }, { k: 'neto', f: fmt.pesos }, { k: (r) => precio(r.totalKg, r.kilos) }, colMargen, { k: (r) => med(r) / tot, f: fmt.pct }], 'No hay ventas con estos filtros');
+
+  const filasCon = (clave) => {
+    const pa = sumar(prev, clave);
+    return [...sumar(act, clave).values()].map((r) => ({ ...r, var: R.hayAnt && med(pa.get(r.k)) ? med(r) / med(pa.get(r.k)) - 1 : null }));
+  };
+  const colVar = { k: 'var', f: varFmt, cls: varCls };
+  U.tabla($('#tProd'), filasCon((r) => r.producto).sort((a, b) => med(b) - med(a)), [{ k: 'k' }, { k: 'kilos', f: kg }, { k: 'unidades', f: (v) => Math.round(v).toLocaleString('es-AR'), cls: () => 'uq' },
+    { k: (r) => (r.kilos_bonif ? kg(r.kilos_bonif) : r.unidades_bonif ? Math.round(r.unidades_bonif) + ' u.' : '—') }, { k: 'total', f: fmt.pesos }, { k: (r) => precio(r.totalKg, r.kilos) }, colMargen, colVar], 'Sin datos');
+  U.tabla($('#tPVend'), filasCon((r) => r.vendedor).sort((a, b) => med(b) - med(a)), [{ k: 'k' }, { k: 'kilos', f: kg }, colPBonif, { k: 'total', f: fmt.pesos }, { k: (r) => precio(r.totalKg, r.kilos) }, colMargen, { k: (r) => r.cli.size }, colVar], 'Sin datos');
+  const vendDe = new Map(); for (const r of act) vendDe.set(r.cliente, r.vendedor);
+  const ord = $('#pOrdCli').value;
+  const orden = { med: (a, b) => med(b) - med(a), bonif: (a, b) => (pBonif(b) ?? -1) - (pBonif(a) ?? -1), margen: (a, b) => (margen(a) ?? 9) - (margen(b) ?? 9), var: (a, b) => (a.var ?? 9) - (b.var ?? 9) }[ord];
+  U.tabla($('#tPCli'), filasCon((r) => r.cliente).sort(orden).slice(0, 150), [{ k: 'k' }, { k: (r) => vendDe.get(r.k), l: true }, { k: 'kilos', f: kg }, { k: 'kilos_bonif', f: (v) => (v ? kg(v) : '—') }, colPBonif,
+    { k: 'total', f: fmt.pesos }, { k: (r) => precio(r.totalKg, r.kilos) }, colMargen, colVar, { k: 'ultima', f: fmt.fecha }], 'Sin datos');
+  pedirSerie();
+}
+
+// Gráfico: por día si el período es de hasta 62 días, si no por mes
+function pedirSerie() { clearTimeout(serieTimer); serieTimer = setTimeout(serie, 200); }
+async function serie() {
+  const id = ++serieId, f = filtros(), porDia = R.nd <= 62;
+  const { data, error } = await sb.rpc('ventas_serie', { desde: R.d, hasta: R.h, por: porDia ? 'dia' : 'mes', p_queso: st.linea === 'quesos', p_circuitos: [...st.circ],
+    p_rubro: f.ru || null, p_familia: f.fa || null, p_subfamilia: f.sf || null, p_producto: f.pr || null, p_vendedor: f.ve || null, p_cliente: f.cl || null });
+  if (id !== serieId) return;
+  if (error) { $('#pgT').textContent = 'No se pudo armar el gráfico: ' + error.message; return; }
+  const claves = [];
+  if (porDia) { for (let x = R.d; x <= R.h; x = masDias(x, 1)) if (dow(x) !== 0) claves.push(x); }
+  else { for (let m = R.d.slice(0, 7); m <= R.h.slice(0, 7); m = corrMes(m, 1)) claves.push(m + '-01'); }
+  const idx = new Map(); for (const r of data || []) idx.set(String(r.bucket).slice(0, 10) + '|' + r.circuito, r);
+  const ds = Object.keys(CIRC).filter((c) => st.circ.has(c)).map((c) => ({ label: CIRC[c].nombre, data: claves.map((k) => n((idx.get(k + '|' + c) || {})[st.med])), backgroundColor: CIRC[c].color, borderRadius: 3, stack: 's', maxBarThickness: 90 }));
+  $('#pgT').textContent = (st.med === 'kilos' ? 'Kilos' : st.med === 'total' ? '$ con IVA' : '$ sin IVA') + (porDia ? ' por día' : ' por mes') + ' y circuito · ' + (st.linea === 'quesos' ? 'Quesos' : 'Chacinados');
+  if (grafico) grafico.destroy();
+  grafico = new Chart($('#gProdMes'), { type: 'bar', data: { labels: claves.map((k) => (porDia ? k.slice(8, 10) + '/' + k.slice(5, 7) : fmt.mes(k))), datasets: ds },
+    options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: (v) => (st.med === 'kilos' ? Math.round(v).toLocaleString('es-AR') : fmt.corto(v)) } } },
+      plugins: { tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmtMed(c.parsed.y) } } } } });
+}
+
+document.querySelectorAll('[data-linea]').forEach((b) => b.onclick = () => {
+  st.linea = b.dataset.linea; document.querySelectorAll('[data-linea]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  for (const id of ['#pRubro', '#pFamilia', '#pSubfam', '#pProd']) $(id).value = '';
+  opciones(); dibujar();
+});
+document.querySelectorAll('[data-med]').forEach((b) => b.onclick = () => { st.med = b.dataset.med; document.querySelectorAll('[data-med]').forEach((x) => x.setAttribute('aria-pressed', x === b)); dibujar(); });
+document.querySelectorAll('[data-circ]').forEach((c) => c.onchange = () => { c.checked ? st.circ.add(c.dataset.circ) : st.circ.delete(c.dataset.circ); opciones(); dibujar(); });
+document.querySelectorAll('[data-rap]').forEach((b) => b.onclick = () => rapido(b.dataset.rap));
+for (const id of ['#pDesde', '#pHasta']) $(id).onchange = () => { document.querySelectorAll('[data-rap]').forEach((b) => b.setAttribute('aria-pressed', false)); recargar(); };
+$('#pRubro').onchange = () => { $('#pFamilia').value = ''; $('#pSubfam').value = ''; $('#pProd').value = ''; opciones(); dibujar(); };
+$('#pFamilia').onchange = () => { $('#pSubfam').value = ''; $('#pProd').value = ''; opciones(); dibujar(); };
+$('#pSubfam').onchange = () => { $('#pProd').value = ''; opciones(); dibujar(); };
+for (const id of ['#pProd', '#pVend', '#pOrdCli']) $(id).onchange = dibujar;
+let cliTimer = null; $('#pCli').oninput = () => { clearTimeout(cliTimer); cliTimer = setTimeout(dibujar, 250); };
+$('#pLimpiar').onclick = () => { for (const id of ['#pRubro', '#pFamilia', '#pSubfam', '#pProd', '#pVend']) $(id).value = ''; $('#pCli').value = ''; opciones(); dibujar(); };
+document.querySelector('[data-t="productos"]').addEventListener('click', () => abrirProductos().catch((e) => { $('#pgT').textContent = 'No se pudieron leer las ventas por artículo: ' + (e.message || e); }));
+
+// ---------- Objetivos y proyección ----------
+let iniciadoO = false, gObj = null, feriados = new Map();
+async function abrirObjetivos() {
+  await cargarBase(); if (sinDatos()) return;
+  if (!iniciadoO) {
+    iniciadoO = true;
+    const um = ultFecha.slice(0, 7), meses = [];
+    for (let m = primFecha.slice(0, 7); m <= corrMes(um, 1); m = corrMes(m, 1)) meses.push(m);
+    $('#oMes').replaceChildren(...meses.reverse().map((m) => new Option(fmt.mes(m) + (m === um ? ' (en curso)' : m > um ? ' (próximo)' : ''), m)));
+    $('#oMes').value = um;
+    const puede = ['admin', 'direccion'].includes(rol);
+    $('#oEditar').hidden = !puede; $('#oFeriados').hidden = !['admin', 'direccion', 'administracion'].includes(rol);
+  }
+  await dibujarObj();
+}
+// Peso de cada día de la semana: venta promedio por día con venta, en los 3 meses completos anteriores
+function pesos(mes, q) {
+  const tope = mes <= ultFecha.slice(0, 7) ? mes : ultFecha.slice(0, 7);
+  const ref = [corrMes(tope, -3), corrMes(tope, -2), corrMes(tope, -1)];
+  const porDia = new Map();
+  for (const r of dias) if (!!r.es_queso === q && ref.includes(r.periodo)) { const a = porDia.get(r.fecha) || { kilos: 0, total: 0 }; a.kilos += r.kilos; a.total += r.total; porDia.set(r.fecha, a); }
+  const w = { kilos: Array(7).fill(0), total: Array(7).fill(0) }, c = Array(7).fill(0);
+  for (const [f, a] of porDia) { if (a.kilos <= 0 && a.total <= 0) continue; const d = dow(f); w.kilos[d] += a.kilos; w.total[d] += a.total; c[d]++; }
+  for (let d = 0; d < 7; d++) { w.kilos[d] = c[d] ? w.kilos[d] / c[d] : (d ? 1 : 0); w.total[d] = c[d] ? w.total[d] / c[d] : (d ? 1 : 0); }
+  return { w, ref };
+}
+function calendario(mes) {
+  const conVenta = new Set(dias.filter((r) => r.periodo === mes && (r.kilos || r.total)).map((r) => r.fecha));
+  const fechas = []; for (let f = mes + '-01'; f <= finMes(mes); f = masDias(f, 1)) fechas.push(f);
+  const corte = ultFecha < mes + '-01' ? null : (ultFecha < finMes(mes) ? ultFecha : finMes(mes));
+  const habil = (f) => (corte && f <= corte ? conVenta.has(f) : dow(f) !== 0 && !feriados.has(f));
+  return { fechas, corte, habil };
+}
+async function dibujarObj() {
+  const mes = $('#oMes').value, lin = st.olinea, q = lin === 'quesos';
+  const [o, fe] = await Promise.all([sb.from('objetivos').select('*').eq('periodo', mes).eq('linea', lin), sb.from('feriados').select('fecha,nombre').order('fecha')]);
+  if (o.error) { $('#oNota').textContent = 'No se pudieron leer los objetivos: ' + o.error.message; return; }
+  feriados = new Map((fe.data || []).map((x) => [x.fecha, x.nombre]));
+  const objs = o.data || [];
+  const objTot = objs.find((x) => x.alcance === 'total') || {};
+  const { w, ref } = pesos(mes, q), { fechas, corte, habil } = calendario(mes);
+  const peso = (f, m) => (habil(f) ? w[m][dow(f)] : 0);
+  const W = { kilos: 0, total: 0 }, Wh = { kilos: 0, total: 0 };
+  for (const f of fechas) for (const m of ['kilos', 'total']) { W[m] += peso(f, m); if (corte && f <= corte) Wh[m] += peso(f, m); }
+  const frac = { kilos: W.kilos ? Wh.kilos / W.kilos : 0, total: W.total ? Wh.total / W.total : 0 };
+  const terminado = corte === finMes(mes);
+  const hab = fechas.filter(habil), habPas = hab.filter((f) => corte && f <= corte), habRest = hab.filter((f) => !corte || f > corte);
+
+  const delMes = dias.filter((r) => r.periodo === mes && !!r.es_queso === q);
+  const real = { kilos: 0, total: 0 }, porVend = new Map(), porFecha = new Map();
+  for (const r of delMes) {
+    real.kilos += r.kilos; real.total += r.total;
+    const v = porVend.get(r.vendedor) || { kilos: 0, total: 0 }; v.kilos += r.kilos; v.total += r.total; porVend.set(r.vendedor, v);
+    porFecha.set(r.fecha, (porFecha.get(r.fecha) || 0) + r.kilos);
+  }
+  const proy = (x, m) => (terminado ? x : frac[m] > 0 ? x / frac[m] : null);
+  const P = { kilos: proy(real.kilos, 'kilos'), total: proy(real.total, 'total') };
+
+  $('#oNota').textContent = (corte ? 'Datos hasta el ' + fmt.fecha(corte) + '. ' : 'Mes sin ventas cargadas todavía. ') +
+    hab.length + ' días hábiles en el mes: ' + habPas.length + ' transcurridos y ' + habRest.length + ' por delante. La proyección usa cómo se repartió la venta por día de la semana en ' + ref.map(fmt.mes).join(', ') + '.';
+  const av = $('#oAviso'); av.replaceChildren();
+  const hoy = U.hoyISO();
+  if (mes === hoy.slice(0, 7) && ultFecha < hoy) {
+    let faltan = 0; for (let f = masDias(ultFecha, 1); f < hoy; f = masDias(f, 1)) if (dow(f) !== 0 && !feriados.has(f)) faltan++;
+    if (faltan >= 2) { const d = document.createElement('div'); d.className = 'aviso'; d.textContent = 'Las ventas cargadas llegan hasta el ' + fmt.fecha(ultFecha) + ' y faltan ' + faltan + ' días hábiles. Cargá el reporte de Finnegans para que la proyección esté al día.'; av.append(d); }
+  }
+
+  const kpi = (pre, m, f, fCorto) => {
+    const ob = n(objTot[m === 'kilos' ? 'kilos' : 'pesos']) || null, x = real[m], p = P[m];
+    $(pre[0]).textContent = ob ? f(ob) : 'Sin cargar'; $(pre[0] + 's').textContent = ob ? 'Por día hábil: ' + fCorto(ob / (hab.length || 1)) : (['admin', 'direccion'].includes(rol) ? 'Cargalo abajo, en "Cargar o cambiar objetivos"' : 'Lo carga dirección');
+    $(pre[1]).textContent = f(x); $(pre[1] + 's').textContent = ob ? fmt.pct(x / ob) + ' del objetivo · ' + fmt.pct(frac[m]) + ' del mes transcurrido' : fmt.pct(frac[m]) + ' del mes transcurrido';
+    const el = $(pre[2]); el.textContent = p == null ? '—' : f(p); el.classList.remove('ok', 'bad');
+    if (p != null && ob) { const r = p / ob; el.classList.add(r >= 1 ? 'ok' : 'bad'); el.style.color = r >= 0.9 && r < 1 ? 'var(--warn)' : ''; } else el.style.color = '';
+    $(pre[2] + 's').textContent = p == null ? 'Sin ventas para proyectar' : (ob ? fmt.pct(p / ob) + ' del objetivo · ' + (p >= ob ? 'sobran ' + f(p - ob) : 'faltan ' + f(ob - p)) : (terminado ? 'Mes cerrado' : 'Ritmo de ' + fCorto(habPas.length ? x / habPas.length : 0) + ' por día hábil'));
+    if (ob && habRest.length && !terminado) {
+      const nec = Math.max(0, ob - x) / habRest.length, ritmo = habPas.length ? x / habPas.length : 0;
+      $(pre[3]).textContent = fCorto(nec); $(pre[3] + 's').textContent = 'En los ' + habRest.length + ' días hábiles que quedan. Hoy vamos a ' + fCorto(ritmo) + ' por día';
+    } else { $(pre[3]).textContent = '—'; $(pre[3] + 's').textContent = terminado ? 'Mes cerrado' : 'Falta el objetivo'; }
+  };
+  kpi(['#ok1', '#ok2', '#ok3', '#ok4'], 'kilos', kgCorto, kgCorto);
+  kpi(['#ok5', '#ok6', '#ok7', '#ok8'], 'total', fmt.millones, fmt.millones);
+
+  // Gráfico acumulado
+  const lab = [], acum = [], meta = [], pr = [];
+  let a = 0, cw = 0, cwp = 0;
+  const ob = n(objTot.kilos) || null;
+  for (const f of fechas) {
+    if (dow(f) === 0) continue;
+    a += porFecha.get(f) || 0; cw += peso(f, 'kilos');
+    lab.push(f.slice(8, 10) + '/' + f.slice(5, 7));
+    acum.push(corte && f <= corte ? Math.round(a) : null);
+    meta.push(ob && W.kilos ? Math.round(ob * cw / W.kilos) : null);
+    if (corte && f >= corte && P.kilos != null && W.kilos > Wh.kilos) { cwp = cw - Wh.kilos; pr.push(Math.round(real.kilos + (P.kilos - real.kilos) * cwp / (W.kilos - Wh.kilos))); }
+    else if (corte && f === corte) pr.push(Math.round(real.kilos)); else pr.push(null);
+  }
+  if (gObj) gObj.destroy();
+  gObj = new Chart($('#gObj'), { type: 'line', data: { labels: lab, datasets: [
+    { label: 'Vendido', data: acum, borderColor: '#ff8fa3', backgroundColor: '#ff8fa3', pointRadius: 2, tension: 0.2 },
+    { label: 'Para llegar al objetivo', data: meta, borderColor: '#6fd3c7', borderDash: [6, 4], pointRadius: 0 },
+    { label: 'Proyección', data: pr, borderColor: '#8f7aa8', borderDash: [2, 3], pointRadius: 0 }] },
+    options: { maintainAspectRatio: false, spanGaps: true, scales: { y: { beginAtZero: true, ticks: { callback: (v) => Math.round(v).toLocaleString('es-AR') } } },
+      plugins: { tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + kgCorto(c.parsed.y) } } } } });
+
+  // Por vendedor
+  const objV = new Map(objs.filter((x) => x.alcance === 'vendedor').map((x) => [x.clave, x]));
+  const vends = [...new Set([...porVend.keys(), ...objV.keys()])];
+  const filas = vends.map((v) => {
+    const r = porVend.get(v) || { kilos: 0, total: 0 }, ob = objV.get(v), ok = ob ? n(ob.kilos) || null : null;
+    const pk = proy(r.kilos, 'kilos');
+    return { v, ok, kilos: r.kilos, av: ok ? r.kilos / ok : null, pk, pvo: ok && pk != null ? pk / ok : null, nec: ok && habRest.length && !terminado ? Math.max(0, ok - r.kilos) / habRest.length : null, total: r.total, pt: proy(r.total, 'total') };
+  }).sort((a, b) => (b.ok || 0) - (a.ok || 0) || b.kilos - a.kilos);
+  U.tabla($('#tOVend'), filas, [{ k: 'v' }, { k: 'ok', f: (x) => (x ? kgCorto(x) : '—') }, { k: 'kilos', f: kgCorto }, { k: 'av', f: (x) => (x == null ? '—' : fmt.pct(x)) },
+    { k: 'pk', f: (x) => (x == null ? '—' : kgCorto(x)) }, { k: 'pvo', f: (x) => (x == null ? '—' : fmt.pct(x)), cls: (x) => (x == null ? '' : x >= 1 ? 'ok' : x >= 0.9 ? 'warn' : 'bad') },
+    { k: 'nec', f: (x) => (x == null ? '—' : kgCorto(x)) }, { k: 'total', f: fmt.pesos }, { k: 'pt', f: (x) => (x == null ? '—' : fmt.pesos(x)) }], 'Sin ventas ni objetivos en este mes');
+
+  armarEditor(mes, lin, objs, ref, q);
+  armarFeriados(mes);
+}
+function armarEditor(mes, lin, objs, ref, q) {
+  if ($('#oEditar').hidden) return;
+  const prom = new Map(); const tot = { kilos: 0, total: 0 };
+  for (const r of dias) if (!!r.es_queso === q && ref.includes(r.periodo)) { const a = prom.get(r.vendedor) || { kilos: 0, total: 0 }; a.kilos += r.kilos / 3; a.total += r.total / 3; prom.set(r.vendedor, a); tot.kilos += r.kilos / 3; tot.total += r.total / 3; }
+  const ob = new Map(objs.map((x) => [x.alcance + '|' + x.clave, x]));
+  const filas = [{ alcance: 'total', clave: 'Todo', nom: 'Total ' + (q ? 'quesos' : 'chacinados'), p: tot }, ...[...new Set([...prom.keys(), ...objs.filter((x) => x.alcance === 'vendedor').map((x) => x.clave)])]
+    .map((v) => ({ alcance: 'vendedor', clave: v, nom: v, p: prom.get(v) || { kilos: 0, total: 0 } })).sort((a, b) => b.p.kilos - a.p.kilos)];
+  const tb = $('#tOEdit'); tb.replaceChildren();
+  for (const f of filas) {
+    const tr = document.createElement('tr'); tr.dataset.alcance = f.alcance; tr.dataset.clave = f.clave; tr.dataset.pk = f.p.kilos; tr.dataset.pt = f.p.total;
+    const td = (t, cls) => { const c = document.createElement('td'); if (t != null) c.textContent = t; if (cls) c.className = cls; tr.append(c); return c; };
+    td(f.nom, f.alcance === 'total' ? 'n1' : ''); td(kgCorto(f.p.kilos));
+    const ik = document.createElement('input'); ik.type = 'number'; ik.min = 0; ik.step = 10; ik.className = 'ik'; ik.style.maxWidth = '130px'; ik.setAttribute('aria-label', 'Objetivo kilos ' + f.nom);
+    const o = ob.get(f.alcance + '|' + f.clave); if (o && o.kilos != null) ik.value = o.kilos; td().append(ik);
+    td(fmt.millones(f.p.total));
+    const ip = document.createElement('input'); ip.type = 'number'; ip.min = 0; ip.step = 100000; ip.className = 'ip'; ip.style.maxWidth = '160px'; ip.setAttribute('aria-label', 'Objetivo pesos ' + f.nom);
+    if (o && o.pesos != null) ip.value = o.pesos; td().append(ip);
+    tb.append(tr);
+  }
+  $('#oEstado').textContent = '';
+}
+$('#oSugerir').onclick = () => {
+  for (const tr of $('#tOEdit').children) {
+    const ik = tr.querySelector('.ik'), ip = tr.querySelector('.ip');
+    if (!ik.value && +tr.dataset.pk > 0) ik.value = Math.round(+tr.dataset.pk / 10) * 10;
+    if (!ip.value && +tr.dataset.pt > 0) ip.value = Math.round(+tr.dataset.pt / 1e5) * 1e5;
+  }
+  $('#oEstado').textContent = 'Completado con el promedio. Revisalo y tocá Guardar.';
+};
+$('#oGuardar').onclick = async () => {
+  const mes = $('#oMes').value, lin = st.olinea, guardar = [], borrar = [];
+  for (const tr of $('#tOEdit').children) {
+    const k = tr.querySelector('.ik').value, p = tr.querySelector('.ip').value;
+    const fila = { periodo: mes, alcance: tr.dataset.alcance, clave: tr.dataset.clave, linea: lin };
+    if (k === '' && p === '') borrar.push(fila); else guardar.push({ ...fila, kilos: k === '' ? null : +k, pesos: p === '' ? null : +p, actualizado: new Date().toISOString() });
+  }
+  $('#oGuardar').disabled = true; $('#oEstado').textContent = 'Guardando…';
+  try {
+    if (guardar.length) { const { error } = await sb.from('objetivos').upsert(guardar, { onConflict: 'periodo,alcance,clave,linea' }); if (error) throw error; }
+    for (const b of borrar) { const { error } = await sb.from('objetivos').delete().match(b); if (error) throw error; }
+    $('#oEstado').textContent = 'Guardado ✓'; await dibujarObj(); $('#oEstado').textContent = 'Guardado ✓';
+  } catch (e) { $('#oEstado').textContent = 'No se pudo guardar: ' + (e.message || e) + (e.code === '42501' ? ' (solo dirección puede cargar objetivos)' : ''); }
+  $('#oGuardar').disabled = false;
+};
+function armarFeriados(mes) {
+  if ($('#oFeriados').hidden) return;
+  const filas = [...feriados].filter(([f]) => f.slice(0, 7) === mes).map(([f, nom]) => ({ f, nom }));
+  const tb = $('#tFer'); tb.replaceChildren();
+  if (!filas.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 3; td.className = 'vacio'; td.textContent = 'Sin feriados cargados en este mes'; tr.append(td); tb.append(tr); }
+  for (const r of filas) {
+    const tr = document.createElement('tr'); const a = document.createElement('td'); a.textContent = fmt.fecha(r.f); const b = document.createElement('td'); b.className = 'l'; b.textContent = r.nom || '—';
+    const c = document.createElement('td'); const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Quitar';
+    btn.onclick = async () => { const { error } = await sb.from('feriados').delete().eq('fecha', r.f); if (error) alertar(error); else dibujarObj(); };
+    c.append(btn); tr.append(a, b, c); tb.append(tr);
+  }
+  $('#fFecha').value = mes + '-01';
+}
+const alertar = (e) => { $('#oNota').textContent = 'No se pudo guardar: ' + (e.message || e); };
+$('#fAgregar').onclick = async () => {
+  const f = $('#fFecha').value; if (!f) return;
+  const { error } = await sb.from('feriados').upsert({ fecha: f, nombre: $('#fNombre').value.trim() || null });
+  if (error) alertar(error); else { $('#fNombre').value = ''; dibujarObj(); }
+};
+document.querySelectorAll('[data-olinea]').forEach((b) => b.onclick = () => { st.olinea = b.dataset.olinea; document.querySelectorAll('[data-olinea]').forEach((x) => x.setAttribute('aria-pressed', x === b)); dibujarObj(); });
+$('#oMes').onchange = dibujarObj;
+document.querySelector('[data-t="objetivos"]').addEventListener('click', () => abrirObjetivos().catch((e) => { $('#oNota').textContent = 'No se pudieron leer los datos: ' + (e.message || e); }));
+
+// ===== Cargar datos =====
+let previa = null;
+const log = (t) => { $('#vLog').textContent += t + '\n'; };
+function cargarLibreria() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = mal; document.head.append(s); });
+}
+async function leer(f) {
+  $('#vLog').textContent = ''; $('#vPrevia').hidden = true; previa = null;
+  log('Leyendo ' + f.name + '… (un año de ventas puede tardar unos segundos)');
+  try { await cargarLibreria(); } catch (e) { log('✗ No se pudo cargar el lector de Excel. Revisá la conexión.'); return; }
+  let filas;
+  try { const wb = XLSX.read(await f.arrayBuffer(), { cellDates: true }); filas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null }); }
+  catch (e) { log('✗ No se pudo leer el archivo: ' + (e.message || e)); return; }
+  if (Finnegans.detectar(filas) !== 'ventas_art') { log('✗ Este Excel no parece el reporte de ventas por artículo. Tiene que traer las columnas Documento, Fecha Comprobante, Comprobante, Producto, Cantidad, Unidad, Iva por tasa impositiva e Importe mon. principal.'); return; }
+  const p = Finnegans.parsearVentasArt(filas);
+  if (!p.ventas.length) { log('✗ No se encontraron renglones con fecha y producto.'); return; }
+  previa = { ...p, archivo: f.name };
+  // Resumen por circuito (kilos aproximados: los productos por unidad se ajustan con el maestro al guardar)
+  const { data: arts } = await sb.from('articulos').select('descripcion,kg_por_unidad,cuenta_kilos,es_queso');
+  const am = new Map((arts || []).map((a) => [a.descripcion, a]));
+  const kilosDe = (v) => { const a = am.get(v.producto); if (a && a.cuenta_kilos === false) return 0; if (v.unidad === 'Unidades' && a && a.kg_por_unidad) return v.cantidad * a.kg_por_unidad; return v.cantidad; };
+  const res = {};
+  for (const v of p.ventas) { const r = res[v.circuito] = res[v.circuito] || { n: 0, kilos: 0, total: 0, neto: 0 }; r.n++; r.kilos += kilosDe(v); r.total += v.total; r.neto += v.neto; }
+  U.tabla($('#vTPrev'), Object.keys(CIRC).filter((c) => res[c]).map((c) => ({ c: CIRC[c].nombre, ...res[c] })), [{ k: 'c' }, { k: 'n', f: (v) => v.toLocaleString('es-AR') }, { k: 'kilos', f: kg }, { k: 'total', f: fmt.pesos }, { k: 'neto', f: fmt.pesos }]);
+  const av = $('#vAvisos'); av.replaceChildren();
+  const aviso = (t) => { const d = document.createElement('div'); d.className = 'aviso'; d.textContent = t; av.append(d); };
+  aviso('Fechas del archivo: del ' + fmt.fecha(p.desde) + ' al ' + fmt.fecha(p.hasta) + '. Se van a reemplazar las ventas cargadas entre esas fechas.');
+  const nuevos = p.articulos.filter((a) => !am.has(a.descripcion));
+  if (nuevos.length) aviso(nuevos.length + ' producto(s) nuevos se van a dar de alta en el maestro con la clasificación del Excel: ' + nuevos.map((a) => a.descripcion).join(', ') + '.');
+  const porUnidad = [...new Set(p.ventas.filter((v) => v.unidad === 'Unidades').map((v) => v.producto))]
+    .filter((x) => { const a = am.get(x); const queso = (a && a.es_queso) || p.articulos.find((y) => y.descripcion === x).es_queso; return !queso && !(a && (a.kg_por_unidad || a.cuenta_kilos === false)); });
+  if (porUnidad.length) aviso('⚠ Se venden por unidad y no tienen kilos por unidad cargados en el maestro (por ahora cuentan 1 kg por unidad): ' + porUnidad.join(', ') + '.');
+  $('#vPrevia').hidden = false; $('#vEstado').textContent = p.ventas.length.toLocaleString('es-AR') + ' renglones listos para importar';
+  log('Archivo leído. Revisá el resumen y tocá Importar.');
+}
+const vDrop = $('#vDrop');
+$('#vArchivo').onchange = (e) => { if (e.target.files[0]) leer(e.target.files[0]); e.target.value = ''; };
+vDrop.addEventListener('dragover', (e) => { e.preventDefault(); vDrop.classList.add('sobre'); });
+vDrop.addEventListener('dragleave', () => vDrop.classList.remove('sobre'));
+vDrop.addEventListener('drop', (e) => { e.preventDefault(); vDrop.classList.remove('sobre'); if (e.dataTransfer.files[0]) leer(e.dataTransfer.files[0]); });
+
+$('#vImportar').onclick = async () => {
+  if (!previa) return;
+  const btn = $('#vImportar'); btn.disabled = true;
+  try {
+    const p = previa;
+    const { data: c, error: e1 } = await sb.from('cargas').insert({ tabla: 'ventas_articulos', archivo: p.archivo, filas: p.ventas.length }).select('id').single();
+    if (e1) throw e1;
+    const { error: e2 } = await sb.from('articulos').upsert(p.articulos, { onConflict: 'descripcion', ignoreDuplicates: true });
+    if (e2) throw e2;
+    log('Borrando las ventas cargadas del ' + fmt.fecha(p.desde) + ' al ' + fmt.fecha(p.hasta) + '…');
+    const { error: e3 } = await sb.from('ventas_articulos').delete().gte('fecha', p.desde).lte('fecha', p.hasta);
+    if (e3) throw e3;
+    for (let i = 0; i < p.ventas.length; i += 1000) {
+      const { error } = await sb.from('ventas_articulos').insert(p.ventas.slice(i, i + 1000).map((r) => ({ ...r, carga_id: c.id })));
+      if (error) throw error;
+      $('#vEstado').textContent = 'Guardando ' + Math.min(i + 1000, p.ventas.length).toLocaleString('es-AR') + ' de ' + p.ventas.length.toLocaleString('es-AR');
+    }
+    log('✓ Listo: ' + p.ventas.length.toLocaleString('es-AR') + ' renglones guardados.');
+    $('#vEstado').textContent = 'Importación terminada ✓'; previa = null;
+    dias = null; cargando = null; datos = null; iniciadoP = false; iniciadoO = false; armarCostos();
+  } catch (e) {
+    $('#vEstado').textContent = 'Error en la importación';
+    log('✗ ' + (e.message || e) + (e.code === '42501' ? ' (tu usuario no tiene permiso para cargar datos)' : '') +
+      '\nSi se cortó a mitad de camino, volvé a cargar el mismo archivo: reemplaza esas fechas y no duplica.');
+  }
+  btn.disabled = false;
+};
+
+
+// ===== Costos por kilo =====
+async function armarCostos() {
+  try {
+    await cargarBase();
+    const hasta = ultFecha || U.hoyISO(), desde = masDias(hasta, -29);
+    const [arts, cos, pr] = await Promise.all([
+      sb.from('articulos').select('descripcion,rubro,cuenta_kilos').order('descripcion'),
+      sb.from('costos_articulos').select('producto,desde,costo_kg').order('desde', { ascending: false }),
+      ultFecha ? U.traerTodo(() => sb.rpc('ventas_resumen', { desde, hasta })) : Promise.resolve([])]);
+    if (arts.error) throw arts.error; if (cos.error) throw cos.error;
+    const vig = new Map(); for (const c of cos.data) if (!vig.has(c.producto)) vig.set(c.producto, c);
+    const pm = new Map(); for (const r of pr) { const a = pm.get(r.producto) || { neto: 0, kilos: 0 }; a.neto += n(r.neto); a.kilos += n(r.kilos); pm.set(r.producto, a); }
+    const tb = $('#tCostos'); tb.replaceChildren();
+    for (const a of arts.data.filter((x) => x.cuenta_kilos !== false)) {
+      const tr = document.createElement('tr'); tr.dataset.p = a.descripcion;
+      const v = vig.get(a.descripcion), p = pm.get(a.descripcion);
+      for (const [t, cls] of [[a.descripcion], [a.rubro || '—', 'l'], [v ? fmt.pesos(v.costo_kg) : '—'], [v ? fmt.fecha(v.desde) : '—'], [p && p.kilos > 0 ? fmt.pesos(p.neto / p.kilos) : '—']]) { const td = document.createElement('td'); td.textContent = t; if (cls) td.className = cls; tr.append(td); }
+      const td = document.createElement('td'), inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.step = 1; inp.style.maxWidth = '140px'; inp.setAttribute('aria-label', 'Nuevo costo ' + a.descripcion);
+      td.append(inp); tr.append(td); tb.append(tr);
+    }
+    $('#cDesde').value = U.hoyISO();
+  } catch (e) { $('#cEstado').textContent = 'No se pudieron leer los costos: ' + (e.message || e); }
+}
+$('#cGuardar').onclick = async () => {
+  const desde = $('#cDesde').value; if (!desde) { $('#cEstado').textContent = 'Elegí desde qué fecha valen'; return; }
+  const filas = [...$('#tCostos').children].map((tr) => ({ producto: tr.dataset.p, v: tr.querySelector('input').value })).filter((x) => x.v !== '').map((x) => ({ producto: x.producto, desde, costo_kg: +x.v }));
+  if (!filas.length) { $('#cEstado').textContent = 'No cargaste ningún costo nuevo'; return; }
+  $('#cGuardar').disabled = true; $('#cEstado').textContent = 'Guardando…';
+  const { error } = await sb.from('costos_articulos').upsert(filas, { onConflict: 'producto,desde' });
+  $('#cGuardar').disabled = false;
+  if (error) { $('#cEstado').textContent = 'No se pudo guardar: ' + error.message; return; }
+  $('#cEstado').textContent = filas.length + ' costo(s) guardados ✓'; datos = null; iniciadoP = false; armarCostos();
+};
+document.querySelector('[data-t="cargar"]').addEventListener('click', () => { if (!$('#tCostos').children.length) armarCostos(); });
+
+(async () => { const s = await sesion(); rol = s && s.perfil && s.perfil.rol; if (['admin', 'administracion'].includes(rol)) $('#tabCargarV').hidden = false; })();
 }
 </script>
 </body>
