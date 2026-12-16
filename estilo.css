@@ -49,3 +49,7 @@ details.card summary{cursor:pointer;font-weight:600}
 .drop.sobre{border-color:var(--acc)}
 .log{font-size:14px;color:var(--mut);white-space:pre-wrap;margin-top:12px;max-height:260px;overflow:auto}
 .vacio-grande{padding:40px 20px;text-align:center;color:var(--mut)}
+
+/* Panel abierto dentro de la portada: sin "Inicio" ni "Salir" (están en la barra lateral) */
+.embebido .barra .volver,.embebido #salir{display:none}
+.embebido .barra{padding-top:18px}

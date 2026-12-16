@@ -5,46 +5,65 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistema de gestión · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="estilo.css">
 <style>
-:root{color-scheme:dark;--bg:#1a0f1f;--bg2:#24162b;--line:#3d2a46;--ink:#fff;--mut:#c9b9d4;--acc:#ff8fa3;--dusk:#8f7aa8}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
-h1,h2{font-family:"Inter Tight",Inter,sans-serif}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg2)}
-.pri{background:var(--acc);border-color:var(--acc);color:#1a0f1f;font-weight:600}
-input{width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.link{background:none;border:0;color:var(--mut);text-decoration:underline;padding:0;min-height:36px}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-
+/* ---------- Login ---------- */
 #login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
 #brand{padding:48px clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,#2c1733,#1a0f1f 75%)}
 #brand small{color:var(--dusk);font-weight:600}
-#brand h1{font-size:clamp(40px,6vw,72px);font-weight:300;line-height:1;margin:0;letter-spacing:-.02em}
+#brand h1{font-size:clamp(40px,6vw,72px);font-weight:300;line-height:1;letter-spacing:-.02em}
 #brand p{color:var(--mut);max-width:42ch}
 #box{display:flex;align-items:center;justify-content:center;padding:32px 20px;border-left:1px solid var(--line)}
 #box form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
-#box h2{margin:0 0 4px;font-size:28px}
+#box h2{font-size:28px}
 #box label{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
-.msg{min-height:1.4em;font-size:14px;color:var(--acc)}
-.msg.ok{color:#7fd8a6}
+#box input{width:100%;min-height:48px}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;padding:0;min-height:36px}
+.msg{min-height:1.4em;font-size:14px;color:var(--acc)}.msg.ok{color:var(--ok)}
 @media(max-width:760px){#login{grid-template-columns:1fr}#brand{padding:28px 20px}#brand h1{font-size:40px}#box{border-left:0;border-top:1px solid var(--line)}}
 
-#home{max-width:1200px;margin:0 auto;padding:28px 16px 48px}
-#top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
-#top h1{font-size:clamp(32px,4vw,46px);line-height:1.05;margin:0}
-#top p{color:var(--mut);margin:6px 0 0}
-#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:24px}
-.card{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:16px;border:1px solid var(--line);background:var(--bg2);color:inherit;text-decoration:none;min-height:150px}
-a.card:hover{border-color:var(--acc)}
-.card h2{margin:0;font-size:24px}
-.card p{margin:0;color:var(--mut);font-size:15px}
-.card .tag{margin-top:auto;font-size:13px;font-weight:600;color:var(--acc)}
-.card.off{opacity:.45}
-.card.off .tag{color:var(--mut)}
-.card.soon .tag{color:var(--dusk)}
+/* ---------- Aplicación: barra lateral + contenido ---------- */
+#app{display:grid;grid-template-columns:260px minmax(0,1fr);height:100vh}
+#lado{background:#140b18;border-right:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto}
+#marca{padding:20px 18px 12px}
+#marca small{display:block;color:var(--dusk);font-weight:600;font-size:13px}
+#marca b{font:600 22px/1.1 "Inter Tight",Inter,sans-serif}
+#menu{flex:1;padding:6px 10px 12px}
+#menu .grupo{color:var(--dusk);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:16px 10px 6px}
+#menu a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--ink);text-decoration:none;min-height:44px;font-weight:500}
+#menu a i{font-size:21px;color:var(--mut)}
+#menu a:hover{background:var(--bg2)}
+#menu a.act{background:var(--acc);color:#1a0f1f}
+#menu a.act i{color:#1a0f1f}
+#menu a.pronto{color:var(--mut)}
+#menu a .tag{margin-left:auto;font-size:11px;font-weight:600;color:var(--dusk)}
+#yo{border-top:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;gap:10px}
+#yo div{flex:1;min-width:0}
+#yo b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#yo small{color:var(--mut)}
+#yo button{min-height:40px;padding:0 12px;display:flex;align-items:center;gap:6px}
+#centro{position:relative;min-width:0;overflow:hidden;display:flex;flex-direction:column}
+#marco{flex:1;width:100%;border:0;background:var(--bg)}
+#inicio,#pronto{flex:1;overflow-y:auto}
+#cargando{position:absolute;top:14px;right:18px;color:var(--mut);font-size:14px}
+#topm{display:none}
+@media(max-width:900px){
+  #app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  #topm{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:#140b18}
+  #topm b{font:600 18px "Inter Tight"}
+  #topm button{min-height:44px;width:44px;padding:0;font-size:22px}
+  #lado{position:fixed;inset:0 auto 0 0;width:min(290px,85vw);z-index:20;transform:translateX(-100%);transition:transform .2s}
+  #app.abierto #lado{transform:none}
+  #app.abierto #velo{display:block}
+}
+#velo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:19}
+.atajos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.atajo{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--bg2);color:inherit;text-decoration:none}
+.atajo:hover{border-color:var(--acc)}
+.atajo i{font-size:28px;color:var(--acc)}
+.atajo b{display:block;font-size:18px}
+.atajo span{color:var(--mut);font-size:14px}
 </style>
 </head>
 <body>
@@ -66,7 +85,7 @@ a.card:hover{border-color:var(--acc)}
     </form>
     <form id="fReset" hidden>
       <h2>Recuperar contraseña</h2>
-      <p style="color:var(--mut);margin:0">Te mandamos un mail con un link para elegir una contraseña nueva.</p>
+      <p class="mut" style="margin:0">Te mandamos un mail con un link para elegir una contraseña nueva.</p>
       <label>Mail<input id="rMail" type="email" autocomplete="username" required></label>
       <button class="pri" type="submit">Enviar mail</button>
       <div class="msg" id="rMsg" role="status"></div>
@@ -81,45 +100,130 @@ a.card:hover{border-color:var(--acc)}
   </div>
 </section>
 
-<section id="home" hidden>
-  <div id="top">
-    <div><h1 id="hola">Hola</h1><p id="rolTxt"></p></div>
-    <button type="button" id="salir">Salir</button>
+<div id="app" hidden>
+  <div id="topm"><button type="button" id="abrirMenu" aria-label="Abrir menú"><i class="ti ti-menu-2"></i></button><b id="topTitulo">Inicio</b></div>
+  <div id="velo"></div>
+  <aside id="lado" aria-label="Módulos del sistema">
+    <div id="marca"><small>Frigorífico Jerona</small><b>Sistema de gestión</b></div>
+    <nav id="menu"></nav>
+    <div id="yo"><div><b id="yoNombre">—</b><small id="yoRol">—</small></div><button type="button" id="salir" title="Salir"><i class="ti ti-logout"></i>Salir</button></div>
+  </aside>
+  <div id="centro">
+    <section id="inicio">
+      <header class="barra"><div><h1 id="hola">Hola</h1><p class="mut" id="hoy"></p></div></header>
+      <main>
+        <div id="numeros" hidden>
+          <p class="lead" id="leadInicio"></p>
+          <div class="kpis" style="margin-top:12px">
+            <div class="kpi"><div class="et" id="n1e">Ventas del mes</div><div class="v" id="n1">—</div><div class="s" id="n1s">—</div></div>
+            <div class="kpi"><div class="et" id="n2e">Último mes completo</div><div class="v" id="n2">—</div><div class="s" id="n2s">—</div></div>
+            <div class="kpi"><div class="et" id="n3e">Cobranzas del mes</div><div class="v" id="n3">—</div><div class="s" id="n3s">—</div></div>
+            <div class="kpi"><div class="et" id="n4e">Compras del mes</div><div class="v" id="n4">—</div><div class="s" id="n4s">—</div></div>
+          </div>
+          <p class="nota" id="ultCarga"></p>
+        </div>
+        <h2 style="font-size:21px;margin-top:8px">Accesos</h2>
+        <div class="atajos" id="atajos"></div>
+      </main>
+    </section>
+    <section id="pronto" hidden>
+      <header class="barra"><div><h1 id="prontoTit">—</h1><p class="mut" id="prontoDesc"></p></div></header>
+      <main><div class="card vacio-grande">Este módulo todavía no está listo. Lo estamos armando.</div></main>
+    </section>
+    <iframe id="marco" title="Módulo" hidden></iframe>
+    <span id="cargando" hidden>Cargando…</span>
   </div>
-  <div id="cards"></div>
-</section>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="comun.js"></script>
+<script src="util.js"></script>
 <script>
 {
 const $ = (s) => document.querySelector(s);
 const ROLES = {admin:'Administrador', direccion:'Dirección', administracion:'Administración', ventas:'Ventas', produccion:'Producción', rrhh:'RRHH', calidad:'Calidad', compras:'Compras', despacho:'Despacho', tablet:'Tablet de planta', lectura:'Solo lectura'};
+let perfil = null;
 function show(id){ ['fLogin','fReset','fNueva'].forEach(f => $('#'+f).hidden = f !== id); }
+const visibles = () => PANELES.filter((p) => puedeVer(perfil, p.id));
+
+function armarMenu() {
+  const nav = $('#menu'); nav.replaceChildren();
+  const item = (href, icono, texto, extra) => {
+    const a = document.createElement('a'); a.href = href; a.dataset.id = href.slice(1);
+    const i = document.createElement('i'); i.className = 'ti ti-' + icono; i.setAttribute('aria-hidden', 'true');
+    const s = document.createElement('span'); s.textContent = texto; a.append(i, s);
+    if (extra) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = extra; a.append(t); a.classList.add('pronto'); }
+    a.onclick = () => $('#app').classList.remove('abierto');
+    return a;
+  };
+  nav.append(item('#inicio', 'home', 'Inicio'));
+  let grupo = null;
+  for (const p of visibles()) {
+    if (p.grupo !== grupo) { grupo = p.grupo; const g = document.createElement('div'); g.className = 'grupo'; g.textContent = grupo; nav.append(g); }
+    nav.append(item('#' + p.id, p.icono, p.nombre, PANELES_LISTOS.includes(p.id) ? '' : 'Pronto'));
+  }
+  const at = $('#atajos'); at.replaceChildren();
+  for (const p of visibles().filter((x) => PANELES_LISTOS.includes(x.id))) {
+    const a = document.createElement('a'); a.className = 'atajo'; a.href = '#' + p.id;
+    const i = document.createElement('i'); i.className = 'ti ti-' + p.icono; i.setAttribute('aria-hidden', 'true');
+    const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = p.nombre; const s = document.createElement('span'); s.textContent = p.desc; d.append(b, s);
+    a.append(i, d); at.append(a);
+  }
+  if (!at.children.length) { const p = document.createElement('p'); p.className = 'mut'; p.textContent = 'Todavía no tenés módulos habilitados.'; at.append(p); }
+}
+
+function abrir() {
+  const id = (location.hash || '#inicio').slice(1);
+  const p = PANELES.find((x) => x.id === id);
+  document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('act', a.dataset.id === (p && puedeVer(perfil, p.id) ? id : 'inicio')));
+  const marco = $('#marco');
+  if (!p || !puedeVer(perfil, p.id)) { $('#inicio').hidden = false; $('#pronto').hidden = true; marco.hidden = true; $('#topTitulo').textContent = 'Inicio'; document.title = 'Sistema de gestión · Frigorífico Jerona'; return; }
+  $('#topTitulo').textContent = p.nombre; document.title = p.nombre + ' · Frigorífico Jerona';
+  $('#inicio').hidden = true;
+  if (!PANELES_LISTOS.includes(p.id)) { $('#pronto').hidden = false; marco.hidden = true; $('#prontoTit').textContent = p.nombre; $('#prontoDesc').textContent = p.desc; return; }
+  $('#pronto').hidden = true; marco.hidden = false;
+  if (marco.dataset.id !== p.id) { marco.dataset.id = p.id; $('#cargando').hidden = false; marco.src = p.archivo; marco.title = p.nombre; }
+}
+$('#marco').addEventListener('load', () => { $('#cargando').hidden = true; });
+window.addEventListener('hashchange', abrir);
+
+async function numerosInicio() {
+  if (!(puedeVer(perfil, 'finanzas') || puedeVer(perfil, 'ventas'))) return;
+  const [{ data: fl }, { data: ult }] = await Promise.all([
+    sb.from('v_flujos_mensuales').select('*'),
+    sb.from('cargas').select('cargado').order('cargado', { ascending: false }).limit(1),
+  ]);
+  if (!fl || !fl.length) return;
+  const { fmt, n } = U;
+  const act = fl[fl.length - 1], comp = fl.filter((r) => r.mes < act.mes), uc = comp[comp.length - 1], pc = comp[comp.length - 2];
+  const v = uc && pc && n(pc.ventas) ? n(uc.ventas) / n(pc.ventas) - 1 : null;
+  $('#n1e').textContent = 'Ventas de ' + fmt.mes(act.mes) + ' (en curso)'; $('#n1').textContent = fmt.millones(act.ventas); $('#n1s').textContent = 'Con IVA, según la cuenta corriente';
+  if (uc) { $('#n2e').textContent = 'Ventas de ' + fmt.mes(uc.mes); $('#n2').textContent = fmt.millones(uc.ventas); $('#n2s').textContent = v == null ? '—' : fmt.var(v) + ' contra ' + fmt.mes(pc.mes); }
+  $('#n3e').textContent = 'Cobranzas de ' + fmt.mes(act.mes); $('#n3').textContent = fmt.millones(act.cobranzas); $('#n3s').textContent = 'Recibos cargados en el mes';
+  $('#n4e').textContent = 'Compras de ' + fmt.mes(act.mes); $('#n4').textContent = fmt.millones(act.compras); $('#n4s').textContent = 'Facturas de proveedores del mes';
+  $('#leadInicio').textContent = uc ? 'En ' + fmt.mes(uc.mes) + ' se vendieron ' + fmt.millones(uc.ventas) + (v == null ? '.' : ', ' + fmt.pct(Math.abs(v)) + (v >= 0 ? ' más' : ' menos') + ' que el mes anterior.') : '';
+  $('#ultCarga').textContent = 'Última carga de datos de Finnegans: ' + fmt.fechaHora(ult && ult[0] && ult[0].cargado);
+  $('#numeros').hidden = false;
+}
 
 async function entrar(){
   const s = await sesion();
-  if (!s) { $('#login').hidden = false; $('#home').hidden = true; return; }
-  const p = s.perfil;
-  if (!p) { $('#login').hidden = false; $('#home').hidden = true; show('fLogin'); $('#lMsg').textContent = 'Tu usuario todavía no tiene un rol asignado. Pedíselo al administrador.'; await sb.auth.signOut(); return; }
-  if (p.rol === 'tablet' && PANELES_LISTOS.includes('fichador')) { location.href = 'fichador.html'; return; }
-  $('#login').hidden = true; $('#home').hidden = false;
-  $('#hola').textContent = 'Hola, ' + (p.nombre || s.user.email);
-  $('#rolTxt').textContent = 'Rol: ' + (ROLES[p.rol] || p.rol);
-  const box = $('#cards'); box.replaceChildren();
-  for (const pn of PANELES) {
-    const puede = p.rol === 'admin' || pn.roles.includes(p.rol);
-    const listo = PANELES_LISTOS.includes(pn.id);
-    const el = document.createElement(puede && listo ? 'a' : 'div');
-    el.className = 'card' + (puede ? (listo ? '' : ' soon') : ' off');
-    if (puede && listo) el.href = pn.archivo;
-    const h = document.createElement('h2'); h.textContent = pn.nombre;
-    const d = document.createElement('p'); d.textContent = pn.desc;
-    const t = document.createElement('span'); t.className = 'tag'; t.textContent = !puede ? '🔒 Sin acceso' : (listo ? 'Abrir →' : 'Próximamente');
-    el.append(h, d, t); box.append(el);
-  }
+  if (!s) { $('#login').hidden = false; $('#app').hidden = true; return; }
+  perfil = s.perfil;
+  if (!perfil) { $('#login').hidden = false; $('#app').hidden = true; show('fLogin'); $('#lMsg').textContent = 'Tu usuario todavía no tiene un rol asignado. Pedíselo al administrador.'; await sb.auth.signOut(); return; }
+  if (perfil.rol === 'tablet' && PANELES_LISTOS.includes('fichador')) { location.href = 'fichador.html'; return; }
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#yoNombre').textContent = perfil.nombre || s.user.email; $('#yoRol').textContent = ROLES[perfil.rol] || perfil.rol;
+  $('#hola').textContent = 'Hola, ' + (perfil.nombre || '');
+  $('#hoy').textContent = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  armarMenu(); abrir();
+  numerosInicio().catch(() => {});
 }
+
+$('#abrirMenu').onclick = () => $('#app').classList.add('abierto');
+$('#velo').onclick = () => $('#app').classList.remove('abierto');
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#app').classList.remove('abierto'); });
 
 $('#fLogin').addEventListener('submit', async (e) => {
   e.preventDefault(); $('#lMsg').textContent = 'Entrando…'; $('#lMsg').className = 'msg ok';
@@ -131,8 +235,7 @@ $('#olvide').onclick = () => { $('#rMail').value = $('#lMail').value; $('#rMsg')
 $('#volver').onclick = () => show('fLogin');
 $('#fReset').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const url = location.origin + location.pathname;
-  const { error } = await sb.auth.resetPasswordForEmail($('#rMail').value.trim(), { redirectTo: url });
+  const { error } = await sb.auth.resetPasswordForEmail($('#rMail').value.trim(), { redirectTo: location.origin + location.pathname });
   $('#rMsg').className = error ? 'msg' : 'msg ok';
   $('#rMsg').textContent = error ? 'No se pudo enviar. Probá de nuevo en unos minutos.' : 'Listo. Revisá tu mail (también en Spam).';
 });
@@ -142,10 +245,10 @@ $('#fNueva').addEventListener('submit', async (e) => {
   if (error) { $('#nMsg').textContent = 'No se pudo guardar: ' + error.message; return; }
   history.replaceState(null, '', location.pathname); show('fLogin'); entrar();
 });
-$('#salir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('#salir').onclick = async () => { await sb.auth.signOut(); location.href = location.pathname; };
 
 sb.auth.onAuthStateChange((ev) => {
-  if (ev === 'PASSWORD_RECOVERY') { $('#login').hidden = false; $('#home').hidden = true; show('fNueva'); }
+  if (ev === 'PASSWORD_RECOVERY') { $('#login').hidden = false; $('#app').hidden = true; show('fNueva'); }
 });
 if (!location.hash.includes('type=recovery')) entrar(); else { $('#login').hidden = false; show('fNueva'); }
 }
