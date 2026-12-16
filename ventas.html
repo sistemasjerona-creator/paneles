@@ -44,9 +44,9 @@ table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(-
   <section id="t-resumen">
     <p class="lead">En <span id="l1">—</span> se vendieron <b id="l2">—</b>, <span id="l3">—</span> que en <span id="l4">—</span>.</p>
     <div class="kpis" style="margin-top:12px">
-      <div class="kpi"><div class="et" id="k1e">Último mes completo</div><div class="v" id="k1">—</div><div class="s" id="k1s">—</div><div class="v vk" id="k1k">—</div><div class="s" id="k1ks">Kilos de chacinados</div></div>
-      <div class="kpi"><div class="et" id="k2e">Mes en curso</div><div class="v" id="k2">—</div><div class="s" id="k2s">—</div><div class="v vk" id="k2k">—</div><div class="s" id="k2ks">Kilos de chacinados</div></div>
-      <div class="kpi"><div class="et">Últimos 12 meses</div><div class="v" id="k3">—</div><div class="s" id="k3s">—</div><div class="v vk" id="k3k">—</div><div class="s" id="k3ks">Kilos de chacinados</div></div>
+      <div class="kpi"><div class="et" id="k1e">Último mes completo</div><div class="v" id="k1">—</div><div class="s" id="k1s">—</div><div class="v vk" id="k1k">—</div><div class="s" id="k1ks">Cargando kilos…</div></div>
+      <div class="kpi"><div class="et" id="k2e">Mes en curso</div><div class="v" id="k2">—</div><div class="s" id="k2s">—</div><div class="v vk" id="k2k">—</div><div class="s" id="k2ks">Cargando kilos…</div></div>
+      <div class="kpi"><div class="et">Últimos 12 meses</div><div class="v" id="k3">—</div><div class="s" id="k3s">—</div><div class="v vk" id="k3k">—</div><div class="s" id="k3ks">Cargando kilos…</div></div>
     </div>
     <div class="grid2" style="margin-top:16px" id="rProy" hidden>
       <div class="card"><h2 id="rpTK">Proyección del mes en kilos</h2><p class="nota" id="rpNK">—</p><div class="graf" style="height:300px"><canvas id="gRK" role="img" aria-label="Proyección del mes en kilos"></canvas></div></div>
@@ -324,7 +324,7 @@ async function cargar() {
     backgroundColor: meses.map((m) => (m === meses[0] || m === mesActual) ? '#5a4866' : '#ff8fa3'), borderRadius: 4 }] },
     options: { maintainAspectRatio: false, scales: { y: { ticks: { callback: (v) => fmt.corto(v) } } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => fmt.millones(c.parsed.y) } } } } });
 
-  kilosResumen(uM, pM, mesActual, ult12).catch(() => { for (const i of [1, 2, 3]) $('#k' + i + 'ks').textContent = 'Kilos: falta cargar el reporte de ventas por artículo'; });
+  kilosResumen(uM, pM, mesActual, ult12).catch((e) => { for (const i of [1, 2, 3]) $('#k' + i + 'ks').textContent = e && e.message === 'sin datos' ? 'Kilos: falta cargar el reporte de ventas por artículo' : 'No se pudieron leer los kilos: ' + ((e && e.message) || e); });
 
 }
 window.__res = {};
@@ -337,7 +337,8 @@ window.__actualizarK2 = function () {
 };
 // Kilos para las tarjetas del resumen (del reporte de ventas por artículo; los quesos van aparte)
 async function kilosResumen(uM, pM, mesActual, ult12) {
-  const filas = await U.traerTodo(() => sb.from('v_ventas_dia').select('fecha,periodo,circuito,vendedor,es_queso,kilos').order('fecha').order('circuito').order('vendedor').order('es_queso'));
+  while (!window.__diasVentas) await new Promise((r) => setTimeout(r, 50)); // espera a que cargue la otra parte de la página
+  const filas = await window.__diasVentas();
   if (!filas.length) throw new Error('sin datos');
   const ch = {}, qu = {}; let ultK = '';
   for (const r of filas) { const t = r.es_queso ? qu : ch; t[r.periodo] = (t[r.periodo] || 0) + n(r.kilos); if (r.fecha > ultK) ultK = r.fecha; }
@@ -387,11 +388,21 @@ let datos = null, ant = null, R = null, grafico = null, reqId = 0, serieId = 0, 
 const st = { linea: 'chacinados', med: 'kilos', circ: new Set(['oficial', 'x', 'botti']), olinea: 'chacinados' };
 
 // ---------- Datos base (ventas por día) ----------
+// Trae las ventas por día de a 1000 renglones, todos los pedidos a la vez (más rápido que uno por uno)
+async function traerDias() {
+  const q = () => sb.from('v_ventas_dia').select('fecha,periodo,circuito,vendedor,es_queso,kilos,kilos_bonif,neto,total').order('fecha').order('circuito').order('vendedor').order('es_queso');
+  const { count, error } = await sb.from('v_ventas_dia').select('fecha', { count: 'exact', head: true });
+  if (error) throw error;
+  const pags = []; for (let i = 0; i < (count || 0); i += 1000) pags.push(q().range(i, i + 999));
+  const out = []; for (const r of await Promise.all(pags)) { if (r.error) throw r.error; out.push(...r.data); }
+  return out;
+}
+window.__diasVentas = async () => { await cargarBase(); return dias; };
 async function cargarBase() {
   if (dias) return;
   if (!cargando) cargando = (async () => {
     const [d, ult] = await Promise.all([
-      U.traerTodo(() => sb.from('v_ventas_dia').select('fecha,periodo,circuito,vendedor,es_queso,kilos,kilos_bonif,neto,total').order('fecha').order('circuito').order('vendedor').order('es_queso')),
+      traerDias(),
       sb.from('cargas').select('cargado').eq('tabla', 'ventas_articulos').order('cargado', { ascending: false }).limit(1)]);
     d.forEach((r) => { r.kilos = n(r.kilos); r.kilos_bonif = n(r.kilos_bonif); r.neto = n(r.neto); r.total = n(r.total); });
     dias = d; ultCarga = ult.data && ult.data[0] && ult.data[0].cargado;
