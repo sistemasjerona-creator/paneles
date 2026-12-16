@@ -16,7 +16,9 @@
 .chk input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
 td.n1{font-weight:600}td.n2{padding-left:24px}td.n3{padding-left:44px;color:var(--mut)}
 .uq{display:none}.quesos .uq{display:table-cell}
+table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(--bg3)}table.clic tbody tr.sel td{background:var(--bg3);color:var(--acc)}
 #t-productos .kpi .v{font-size:clamp(24px,2.3vw,32px)}
+.kpi .v.vk{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 #t-productos .kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 </style>
 </head>
@@ -31,7 +33,6 @@ td.n1{font-weight:600}td.n2{padding-left:24px}td.n3{padding-left:44px;color:var(
   <button type="button" data-t="resumen" aria-selected="true">Resumen</button>
   <button type="button" data-t="vendedores" aria-selected="false">Vendedores</button>
   <button type="button" data-t="clientes" aria-selected="false">Clientes</button>
-  <button type="button" data-t="perdidos" aria-selected="false">Dejaron de comprar</button>
   <button type="button" data-t="productos" aria-selected="false">Productos y kilos</button>
   <button type="button" data-t="objetivos" aria-selected="false">Objetivo y proyección</button>
   <button type="button" data-t="cargar" aria-selected="false" id="tabCargarV" hidden>Cargar datos</button>
@@ -43,32 +44,84 @@ td.n1{font-weight:600}td.n2{padding-left:24px}td.n3{padding-left:44px;color:var(
   <section id="t-resumen">
     <p class="lead">En <span id="l1">—</span> se vendieron <b id="l2">—</b>, <span id="l3">—</span> que en <span id="l4">—</span>.</p>
     <div class="kpis" style="margin-top:12px">
-      <div class="kpi"><div class="et" id="k1e">Último mes completo</div><div class="v" id="k1">—</div><div class="s" id="k1s">—</div></div>
-      <div class="kpi"><div class="et" id="k2e">Mes en curso</div><div class="v" id="k2">—</div><div class="s" id="k2s">—</div></div>
-      <div class="kpi"><div class="et">Últimos 12 meses</div><div class="v" id="k3">—</div><div class="s" id="k3s">—</div></div>
-      <div class="kpi"><div class="et">Clientes activos</div><div class="v" id="k4">—</div><div class="s">Compraron en los últimos 60 días</div></div>
-      <div class="kpi"><div class="et">Dejaron de comprar</div><div class="v bad" id="k5">—</div><div class="s">Compraban seguido y hace más de 45 días que no</div></div>
+      <div class="kpi"><div class="et" id="k1e">Último mes completo</div><div class="v" id="k1">—</div><div class="s" id="k1s">—</div><div class="v vk" id="k1k">—</div><div class="s" id="k1ks">Kilos de chacinados</div></div>
+      <div class="kpi"><div class="et" id="k2e">Mes en curso</div><div class="v" id="k2">—</div><div class="s" id="k2s">—</div><div class="v vk" id="k2k">—</div><div class="s" id="k2ks">Kilos de chacinados</div></div>
+      <div class="kpi"><div class="et">Últimos 12 meses</div><div class="v" id="k3">—</div><div class="s" id="k3s">—</div><div class="v vk" id="k3k">—</div><div class="s" id="k3ks">Kilos de chacinados</div></div>
+    </div>
+    <div class="grid2" style="margin-top:16px" id="rProy" hidden>
+      <div class="card"><h2 id="rpTK">Proyección del mes en kilos</h2><p class="nota" id="rpNK">—</p><div class="graf" style="height:300px"><canvas id="gRK" role="img" aria-label="Proyección del mes en kilos"></canvas></div></div>
+      <div class="card"><h2 id="rpTP">Proyección del mes en pesos</h2><p class="nota" id="rpNP">—</p><div class="graf" style="height:300px"><canvas id="gRP" role="img" aria-label="Proyección del mes en pesos"></canvas></div></div>
     </div>
     <div class="card" style="margin-top:16px"><h2>Ventas por mes</h2><p class="nota">En pesos, netas de notas de crédito. En gris, meses incompletos. Todavía sin ajustar por inflación.</p><div class="graf" style="height:320px"><canvas id="gMes" role="img" aria-label="Ventas por mes"></canvas></div></div>
     <div class="card" style="margin-top:16px"><h2>Kilos y productos</h2><p class="nota">Kilos, precio por kilo, rubro, familia, subfamilia y circuito (oficial, X y Botti) están en la solapa <b>Productos y kilos</b>. Salen del reporte de Finnegans de ventas por artículo, que se carga en <b>Cargar datos</b>.</p></div>
   </section>
 
   <section id="t-vendedores" hidden>
-    <div class="card"><h2>Ventas por vendedor</h2><p class="nota">El vendedor de cada cliente sale de la última composición de saldos. Los clientes sin saldo pendiente figuran como "Sin dato" hasta que tengamos el maestro de clientes o el reporte de ventas por artículo.</p>
-      <div class="scroll"><table><thead id="hVend"></thead><tbody id="tVend"></tbody></table></div></div>
+    <div id="vSinDatos" class="card vacio-grande" hidden>Todavía no hay ventas por artículo cargadas.</div>
+    <div id="vCont">
+      <div class="card">
+        <div class="filtros" style="margin-top:0">
+          <div class="seg" role="group" aria-label="Línea">
+            <button type="button" data-vlinea="chacinados" aria-pressed="true">Chacinados</button>
+            <button type="button" data-vlinea="quesos" aria-pressed="false">Quesos</button>
+          </div>
+          <label class="mut">Vendedor <select id="vSel"><option value="">Todos</option></select></label>
+        </div>
+        <p class="nota" id="vNota">Cargando…</p>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="et" id="vk1e">Kilos del mes</div><div class="v" id="vk1">—</div><div class="s" id="vk1s">—</div></div>
+        <div class="kpi"><div class="et" id="vk2e">$ con IVA del mes</div><div class="v" id="vk2">—</div><div class="s" id="vk2s">—</div></div>
+        <div class="kpi"><div class="et">Proyección en kilos</div><div class="v" id="vk3">—</div><div class="s" id="vk3s">—</div></div>
+        <div class="kpi"><div class="et">Proyección en $</div><div class="v" id="vk4">—</div><div class="s" id="vk4s">—</div></div>
+        <div class="kpi"><div class="et">Clientes activos</div><div class="v ok" id="vk5">—</div><div class="s">Compraron en los últimos 90 días</div></div>
+        <div class="kpi"><div class="et">Clientes perdidos</div><div class="v bad" id="vk6">—</div><div class="s">Compraban en los 90 días anteriores y en los últimos 90 no</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h2 id="vgTK">Kilos acumulados del mes</h2><p class="nota">Rosa: este mes. Violeta punteado: proyección. Gris: el mismo mes del año anterior.</p><div class="graf" style="height:300px"><canvas id="vgK" role="img" aria-label="Kilos acumulados contra el año anterior"></canvas></div></div>
+        <div class="card"><h2 id="vgTP">$ con IVA acumulados del mes</h2><p class="nota">Rosa: este mes. Violeta punteado: proyección. Gris: el mismo mes del año anterior.</p><div class="graf" style="height:300px"><canvas id="vgP" role="img" aria-label="Pesos acumulados contra el año anterior"></canvas></div></div>
+      </div>
+      <div class="card" id="vListaC" hidden><h2 id="vListaT">Clientes perdidos</h2>
+        <div class="scroll"><table><thead><tr><th>Cliente</th><th>Última compra</th><th>Kilos en los 90 días anteriores</th><th>$ en los 90 días anteriores</th></tr></thead><tbody id="vLista"></tbody></table></div></div>
+      <div class="card"><h2 id="vTablaT">Mes en curso contra el mismo mes del año anterior</h2>
+        <p class="nota">"Año anterior" compara los mismos días del mes (del 1 al día de hoy). Tocá una fila para ver el detalle de ese vendedor.</p>
+        <div class="scroll"><table class="clic"><thead><tr><th>Vendedor</th><th>Kilos mes</th><th>Kilos año ant.</th><th>Var.</th><th>$ mes</th><th>$ año ant.</th><th>Var.</th><th>Proyección kg</th><th>Proyección $</th><th>Mes completo año ant. kg</th><th>Mes completo año ant. $</th><th>Clientes activos</th><th>Clientes perdidos</th></tr></thead><tbody id="vTabla"></tbody></table></div></div>
+    </div>
   </section>
 
   <section id="t-clientes" hidden>
-    <div class="card"><h2>Ranking de clientes</h2>
-      <div class="filtros"><select id="fVend" aria-label="Vendedor"><option value="">Todos los vendedores</option></select><input id="fBus" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente"><span class="mut" id="fCant"></span></div>
-      <div class="scroll"><table><thead><tr><th>Cliente</th><th class="l">Vendedor</th><th id="hUlt">Último mes</th><th>Últimos 3 meses</th><th>3 meses anteriores</th><th>Variación</th><th>12 meses</th><th>Última factura</th></tr></thead><tbody id="tCli"></tbody></table></div>
-      <p class="nota">Ordenado por ventas de los últimos 3 meses completos. Se muestran los primeros 100.</p></div>
+    <div id="cSinDatos" class="card vacio-grande" hidden>Todavía no hay ventas por artículo cargadas.</div>
+    <div id="cCont">
+      <div class="card">
+        <div class="filtros" style="margin-top:0">
+          <div class="seg" role="group" aria-label="Línea">
+            <button type="button" data-clinea="chacinados" aria-pressed="true">Chacinados</button>
+            <button type="button" data-clinea="quesos" aria-pressed="false">Quesos</button>
+          </div>
+          <input id="cSel" type="search" list="cSelLista" placeholder="Elegí un cliente (vacío = todos)" aria-label="Cliente" style="min-width:300px"><datalist id="cSelLista"></datalist><select id="cVend" aria-label="Vendedor"><option value="">Todos los vendedores</option></select><select id="cEst" aria-label="Estado"><option value="">Todos los estados</option><option>Activo</option><option>Perdido</option></select>
+        </div>
+        <p class="nota" id="cNota">Cargando…</p>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="et" id="ck1e">Kilos del mes</div><div class="v" id="ck1">—</div><div class="s" id="ck1s">—</div></div>
+        <div class="kpi"><div class="et" id="ck2e">$ con IVA del mes</div><div class="v" id="ck2">—</div><div class="s" id="ck2s">—</div></div>
+        <div class="kpi"><div class="et">Proyección en kilos</div><div class="v" id="ck3">—</div><div class="s" id="ck3s">—</div></div>
+        <div class="kpi"><div class="et">Proyección en $</div><div class="v" id="ck4">—</div><div class="s" id="ck4s">—</div></div>
+        <div class="kpi"><div class="et">Productos activos</div><div class="v ok" id="ck5">—</div><div class="s" id="ck5s">Clientes que compraron en los últimos 90 días</div></div>
+        <div class="kpi"><div class="et">Productos que dejó de comprar</div><div class="v bad" id="ck6">—</div><div class="s" id="ck6s">Clientes que compraban en los 90 días anteriores y en los últimos 90 no</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h2 id="cgTK">Kilos acumulados del mes</h2><p class="nota">Rosa: este mes. Violeta punteado: proyección. Gris: el mismo mes del año anterior.</p><div class="graf" style="height:300px"><canvas id="cgK" role="img" aria-label="Kilos acumulados contra el año anterior"></canvas></div></div>
+        <div class="card"><h2 id="cgTP">$ con IVA acumulados del mes</h2><p class="nota">Rosa: este mes. Violeta punteado: proyección. Gris: el mismo mes del año anterior.</p><div class="graf" style="height:300px"><canvas id="cgP" role="img" aria-label="Pesos acumulados contra el año anterior"></canvas></div></div>
+      </div>
+      <div class="card" id="cListaC" hidden><h2 id="cListaT">Productos que dejó de comprar</h2>
+        <div class="scroll"><table><thead><tr><th>Producto</th><th>Última compra</th><th>Kilos en los 90 días anteriores</th><th>$ en los 90 días anteriores</th></tr></thead><tbody id="cLista"></tbody></table></div></div>
+      <div class="card"><h2 id="cTablaT">Mes en curso contra el mismo mes del año anterior</h2>
+        <p class="nota">"Año anterior" compara los mismos días del mes (del 1 al día de hoy). Tocá una fila para ver el detalle de ese cliente.</p>
+        <div class="scroll"><table class="clic"><thead><tr><th>Cliente</th><th class="l">Vendedor</th><th>Kilos mes</th><th>Kilos año ant.</th><th>Var.</th><th>$ mes</th><th>$ año ant.</th><th>Var.</th><th>Proyección kg</th><th>Proyección $</th><th>Mes completo año ant. kg</th><th class="l">Estado</th><th>Última compra</th></tr></thead><tbody id="cTabla"></tbody></table></div></div>
+    </div>
   </section>
 
-  <section id="t-perdidos" hidden>
-    <div class="card"><h2>Clientes que dejaron de comprar</h2><p class="nota">Compraron en al menos 3 de los últimos 12 meses y su última factura tiene más de 45 días. Ordenados por lo que compraban.</p>
-      <div class="scroll"><table><thead><tr><th>Cliente</th><th class="l">Vendedor</th><th>Compras 12 meses</th><th>Meses con compra</th><th>Última factura</th><th>Días sin comprar</th></tr></thead><tbody id="tPer"></tbody></table></div></div>
-  </section>
   <section id="t-productos" hidden>
     <div id="pSinDatos" class="card vacio-grande" hidden>Todavía no hay ventas por artículo cargadas. Se cargan en la solapa <b>Cargar datos</b> con el reporte de Finnegans de ventas por artículo.</div>
     <div id="pCont">
@@ -264,44 +317,43 @@ async function cargar() {
   $('#l3').textContent = vP ? (varU >= 0 ? fmt.pct(varU) + ' más' : fmt.pct(-varU) + ' menos') : '—'; $('#l4').textContent = fmt.mes(pM);
   $('#k1e').textContent = 'Ventas de ' + fmt.mes(uM); $('#k1').textContent = fmt.millones(vU); $('#k1s').textContent = (vP ? fmt.var(varU) : '—') + ' contra ' + fmt.mes(pM);
   $('#k2e').textContent = 'Ventas de ' + fmt.mes(mesActual) + ' (en curso)'; $('#k2').textContent = fmt.millones(porMes[mesActual] || 0);
+  window.__res.cc = { mes: mesActual, valor: porMes[mesActual] || 0, fecha: ultFecha }; if (window.__actualizarK2) window.__actualizarK2();
   const diasCorr = +ultFecha.slice(8, 10); $('#k2s').textContent = 'Hasta el día ' + diasCorr + ' · proyectado ' + fmt.millones((porMes[mesActual] || 0) / diasCorr * U.diasDelMes(mesActual));
   $('#k3').textContent = fmt.millones(ult12.reduce((a, m) => a + (porMes[m] || 0), 0)); $('#k3s').textContent = fmt.mes(ult12[0]) + ' a ' + fmt.mes(ult12[ult12.length - 1]) + (ult12[0] === meses[0] ? ' (el primero incompleto)' : '') + (ult12[ult12.length - 1] === mesActual ? ', con el mes en curso' : '');
-  $('#k4').textContent = clientes.filter((c) => c.sin <= 60).length;
-  const perdidos = clientes.filter((c) => c.nMeses >= 3 && c.sin > 45).sort((a, b) => b.a12 - a.a12);
-  $('#k5').textContent = perdidos.length;
   new Chart($('#gMes'), { type: 'bar', data: { labels: meses.map((m) => fmt.mes(m)), datasets: [{ label: 'Ventas', data: meses.map((m) => porMes[m] || 0),
     backgroundColor: meses.map((m) => (m === meses[0] || m === mesActual) ? '#5a4866' : '#ff8fa3'), borderRadius: 4 }] },
     options: { maintainAspectRatio: false, scales: { y: { ticks: { callback: (v) => fmt.corto(v) } } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => fmt.millones(c.parsed.y) } } } } });
 
-  // Vendedores
-  const ult6 = completos.slice(-6);
-  $('#hVend').innerHTML = '';
-  const trh = document.createElement('tr');
-  for (const t of ['Vendedor', 'Clientes activos', ...ult6.map(fmt.mes), fmt.mes(mesActual) + ' (en curso)', '12 meses', 'Var. último mes']) { const th = document.createElement('th'); th.textContent = t; trh.append(th); }
-  $('#hVend').append(trh);
-  const vm = new Map();
-  for (const c of clientes) {
-    if (!vm.has(c.vendedor)) vm.set(c.vendedor, { vendedor: c.vendedor, activos: 0, m: {}, a12: 0 });
-    const v = vm.get(c.vendedor); if (c.sin <= 60) v.activos++; v.a12 += c.a12; for (const [m, x] of Object.entries(c.m)) v.m[m] = (v.m[m] || 0) + x;
-  }
-  const filasV = [...vm.values()].sort((a, b) => b.a12 - a.a12);
-  U.tabla($('#tVend'), filasV, [{ k: 'vendedor' }, { k: 'activos' }, ...ult6.map((m) => ({ k: (r) => r.m[m] || 0, f: fmt.pesos })), { k: (r) => r.m[mesActual] || 0, f: fmt.pesos }, { k: 'a12', f: fmt.pesos },
-    { k: (r) => (r.m[pM] ? (r.m[uM] || 0) / r.m[pM] - 1 : null), f: (v) => v == null ? '—' : fmt.var(v), cls: (v) => v == null ? '' : v < -0.1 ? 'bad' : v > 0.1 ? 'ok' : '' }]);
+  kilosResumen(uM, pM, mesActual, ult12).catch(() => { for (const i of [1, 2, 3]) $('#k' + i + 'ks').textContent = 'Kilos: falta cargar el reporte de ventas por artículo'; });
 
-  // Filtros de clientes
-  $('#hUlt').textContent = fmt.mes(uM);
-  $('#fVend').append(...filasV.map((v) => new Option(v.vendedor, v.vendedor)));
-  filtrar();
-  U.tabla($('#tPer'), perdidos, [{ k: 'cliente' }, { k: 'vendedor', l: true }, { k: 'a12', f: fmt.pesos }, { k: 'nMeses' }, { k: 'ultima', f: fmt.fecha }, { k: 'sin', cls: (v) => v > 90 ? 'bad' : 'warn' }], 'No hay clientes en esta situación');
 }
-function filtrar() {
-  const v = $('#fVend').value, q = $('#fBus').value.trim().toLowerCase();
-  const filas = clientes.filter((c) => (!v || c.vendedor === v) && (!q || c.cliente.toLowerCase().includes(q)) && c.a12 !== 0).sort((a, b) => b.u3 - a.u3);
-  $('#fCant').textContent = filas.length + ' clientes';
-  U.tabla($('#tCli'), filas.slice(0, 100), [{ k: 'cliente' }, { k: 'vendedor', l: true }, { k: 'ult', f: fmt.pesos }, { k: 'u3', f: fmt.pesos }, { k: 'p3', f: fmt.pesos },
-    { k: 'var', f: (x) => x == null ? 'Nuevo' : fmt.var(x), cls: (x) => x == null ? 'ok' : x < -0.2 ? 'bad' : x > 0.2 ? 'ok' : '' }, { k: 'a12', f: fmt.pesos }, { k: 'ultima', f: fmt.fecha }], 'Ningún cliente coincide');
+window.__res = {};
+// Proyección de las tarjetas con el mismo reparto por día de la semana que el gráfico
+window.__actualizarK2 = function () {
+  const f = window.__fracHasta; if (!f) return;
+  const c = window.__res.cc, k = window.__res.k;
+  if (c && c.fecha.slice(0, 7) === c.mes) { const fr = f(c.fecha, 'total'); if (fr > 0) $('#k2s').textContent = 'Hasta el día ' + +c.fecha.slice(8, 10) + ' · proyectado ' + fmt.millones(c.valor / fr); }
+  if (k && k.fecha.slice(0, 7) === k.mes) { const fr = f(k.fecha, 'kilos'); if (fr > 0) $('#k2ks').textContent = 'Hasta el día ' + +k.fecha.slice(8, 10) + ' · proyectado ' + Math.round(k.valor / fr).toLocaleString('es-AR') + ' kg' + k.quesos; }
+};
+// Kilos para las tarjetas del resumen (del reporte de ventas por artículo; los quesos van aparte)
+async function kilosResumen(uM, pM, mesActual, ult12) {
+  const filas = await U.traerTodo(() => sb.from('v_ventas_dia').select('fecha,periodo,circuito,vendedor,es_queso,kilos').order('fecha').order('circuito').order('vendedor').order('es_queso'));
+  if (!filas.length) throw new Error('sin datos');
+  const ch = {}, qu = {}; let ultK = '';
+  for (const r of filas) { const t = r.es_queso ? qu : ch; t[r.periodo] = (t[r.periodo] || 0) + n(r.kilos); if (r.fecha > ultK) ultK = r.fecha; }
+  const kg = (v) => Math.round(n(v)).toLocaleString('es-AR') + ' kg';
+  const q = (m) => (qu[m] ? ' · Quesos: ' + kg(qu[m]) : '');
+  const kU = ch[uM] || 0, kP = ch[pM] || 0;
+  $('#k1k').textContent = kg(kU); $('#k1ks').textContent = (kP ? fmt.var(kU / kP - 1) + ' contra ' + fmt.mes(pM) : 'Kilos de chacinados') + q(uM);
+  const kA = ch[mesActual] || 0;
+  $('#k2k').textContent = kg(kA);
+  window.__res.k = { mes: mesActual, valor: kA, fecha: ultK, quesos: q(mesActual) };
+  if (ultK.slice(0, 7) === mesActual) { const d = +ultK.slice(8, 10); $('#k2ks').textContent = 'Hasta el día ' + d + ' · proyectado ' + kg(kA / d * U.diasDelMes(mesActual)) + q(mesActual); }
+  else $('#k2ks').textContent = 'Kilos de chacinados' + q(mesActual);
+  if (window.__actualizarK2) window.__actualizarK2();
+  const k12 = ult12.reduce((a, m) => a + (ch[m] || 0), 0), q12 = ult12.reduce((a, m) => a + (qu[m] || 0), 0);
+  $('#k3k').textContent = kg(k12); $('#k3ks').textContent = 'Kilos de chacinados' + (q12 ? ' · Quesos: ' + kg(q12) : '');
 }
-$('#fVend').onchange = filtrar; $('#fBus').oninput = filtrar;
 
 (async () => {
   const s = await exigirPanel('ventas'); if (!s) return;
@@ -703,6 +755,226 @@ $('#fAgregar').onclick = async () => {
 document.querySelectorAll('[data-olinea]').forEach((b) => b.onclick = () => { st.olinea = b.dataset.olinea; document.querySelectorAll('[data-olinea]').forEach((x) => x.setAttribute('aria-pressed', x === b)); dibujarObj(); });
 $('#oMes').onchange = dibujarObj;
 document.querySelector('[data-t="objetivos"]').addEventListener('click', () => abrirObjetivos().catch((e) => { $('#oNota').textContent = 'No se pudieron leer los datos: ' + (e.message || e); }));
+
+// ---------- Proyección del mes en el Resumen (kilos y pesos, chacinados) ----------
+function serieProy(mes, q, m, ob) {
+  const { w } = pesos(mes, q), { fechas, corte, habil } = calendario(mes);
+  const peso = (f) => (habil(f) ? w[m][dow(f)] : 0);
+  let W = 0, Wh = 0; for (const f of fechas) { W += peso(f); if (corte && f <= corte) Wh += peso(f); }
+  const porFecha = new Map(); let real = 0;
+  for (const r of dias) if (r.periodo === mes && !!r.es_queso === q) { porFecha.set(r.fecha, (porFecha.get(r.fecha) || 0) + r[m]); real += r[m]; }
+  const terminado = corte === finMes(mes);
+  const P = terminado ? real : W && Wh ? real / (Wh / W) : null;
+  const lab = [], acum = [], meta = [], pr = []; let a = 0, cw = 0;
+  for (const f of fechas) {
+    if (dow(f) === 0) continue;
+    a += porFecha.get(f) || 0; cw += peso(f);
+    lab.push(f.slice(8, 10) + '/' + f.slice(5, 7));
+    acum.push(corte && f <= corte ? Math.round(a) : null);
+    meta.push(ob && W ? Math.round(ob * cw / W) : null);
+    if (corte && f > corte && P != null && W > Wh) pr.push(Math.round(real + (P - real) * (cw - Wh) / (W - Wh)));
+    else pr.push(corte && f === corte ? Math.round(real) : null);
+  }
+  return { lab, acum, meta, pr, real, P, ob, corte, frac: W ? Wh / W : 0 };
+}
+const graficosR = {};
+function chartProy(id, sp, f) {
+  if (graficosR[id]) graficosR[id].destroy();
+  const ds = [{ label: 'Vendido', data: sp.acum, borderColor: '#ff8fa3', backgroundColor: '#ff8fa3', pointRadius: 2, tension: 0.2 },
+    { label: 'Proyección', data: sp.pr, borderColor: '#8f7aa8', borderDash: [2, 3], pointRadius: 0 }];
+  if (sp.ob) ds.splice(1, 0, { label: 'Para llegar al objetivo', data: sp.meta, borderColor: '#6fd3c7', borderDash: [6, 4], pointRadius: 0 });
+  graficosR[id] = new Chart($(id), { type: 'line', data: { labels: sp.lab, datasets: ds },
+    options: { maintainAspectRatio: false, spanGaps: true, scales: { y: { beginAtZero: true, ticks: { callback: (v) => (f === 'kg' ? Math.round(v).toLocaleString('es-AR') : fmt.corto(v)) } } },
+      plugins: { tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + (f === 'kg' ? kgCorto(c.parsed.y) : fmt.millones(c.parsed.y)) } } } } });
+}
+async function resumenProyeccion() {
+  await cargarBase(); if (!dias.length) return;
+  const mes = ultFecha.slice(0, 7);
+  const [o, fe] = await Promise.all([sb.from('objetivos').select('alcance,kilos,pesos').eq('periodo', mes).eq('linea', 'chacinados').eq('alcance', 'total'), sb.from('feriados').select('fecha,nombre')]);
+  feriados = new Map(((fe && fe.data) || []).map((x) => [x.fecha, x.nombre]));
+  const ob = (o && o.data && o.data[0]) || {};
+  const sk = serieProy(mes, false, 'kilos', n(ob.kilos) || null), sp = serieProy(mes, false, 'total', n(ob.pesos) || null);
+  const nota = (s, fm) => 'Llevamos ' + fm(s.real) + ' (' + fmt.pct(s.frac) + ' del mes transcurrido)' + (s.P != null ? ' · proyección ' + fm(s.P) : '') +
+    (s.ob ? ' · objetivo ' + fm(s.ob) + (s.P != null ? ' (' + fmt.pct(s.P / s.ob) + ')' : '') : ' · sin objetivo cargado') + '. Chacinados, datos hasta el ' + fmt.fecha(s.corte) + '.';
+  $('#rpTK').textContent = 'Proyección de ' + fmt.mes(mes) + ' en kilos'; $('#rpTP').textContent = 'Proyección de ' + fmt.mes(mes) + ' en $ con IVA';
+  $('#rpNK').textContent = nota(sk, kgCorto); $('#rpNP').textContent = nota(sp, fmt.millones);
+  $('#rProy').hidden = false;
+  chartProy('#gRK', sk, 'kg'); chartProy('#gRP', sp, '$');
+  // Para que las tarjetas de arriba proyecten igual que el gráfico (según el día de la semana)
+  window.__fracHasta = (fecha, m) => {
+    const ms = fecha.slice(0, 7), { w } = pesos(ms, false), { fechas } = calendario(ms);
+    const hab = (f) => (f <= ultFecha ? dias.some((r) => r.fecha === f && (r.kilos || r.total)) : dow(f) !== 0 && !feriados.has(f));
+    let W = 0, Wh = 0; for (const f of fechas) { const p = hab(f) ? w[m][dow(f)] : 0; W += p; if (f <= fecha) Wh += p; }
+    return W ? Wh / W : 0;
+  };
+  if (window.__actualizarK2) window.__actualizarK2();
+}
+resumenProyeccion().catch(() => {});
+
+// ---------- Vendedores y Clientes: mes en curso contra el mismo mes del año anterior ----------
+let comp = null, compCargando = null;
+const CF = { v: { campo: 'vendedor', linea: 'chacinados', sel: '' }, c: { campo: 'cliente', linea: 'chacinados', sel: '' } };
+const gComp = {};
+async function cargarComp() {
+  await cargarBase(); if (!dias.length) return null;
+  if (comp) return comp;
+  if (!compCargando) compCargando = (async () => {
+    const fe = await sb.from('feriados').select('fecha,nombre');
+    feriados = new Map(((fe && fe.data) || []).map((x) => [x.fecha, x.nombre]));
+    const M = ultFecha.slice(0, 7), dc = ultFecha, dia = +dc.slice(8, 10), LY = corrMes(M, -12);
+    const r = { M, LY, d1: M + '-01', dc, ly1: LY + '-01', lyc: LY + '-' + pad(Math.min(dia, U.diasDelMes(LY))), lyFin: finMes(LY), a90: masDias(dc, -89), b180: masDias(dc, -179), b90: masDias(dc, -90) };
+    const rpc = (a, b) => U.traerTodo(() => sb.rpc('ventas_resumen', { desde: a, hasta: b })).then((x) => x.map(norm));
+    const [act, lyp, lym, u90, p90] = await Promise.all([rpc(r.d1, r.dc), rpc(r.ly1, r.lyc), rpc(r.ly1, r.lyFin), rpc(r.a90, r.dc), rpc(r.b180, r.b90)]);
+    Object.assign(r, { act, lyp, lym, u90, p90, hayLY: primFecha.slice(0, 7) <= r.LY });
+    comp = r;
+  })();
+  try { await compCargando; } catch (e) { compCargando = null; throw e; }
+  return comp;
+}
+function fracMes(mes, q, m) {
+  const { w } = pesos(mes, q), { fechas, corte, habil } = calendario(mes);
+  let W = 0, Wh = 0; for (const f of fechas) { const p = habil(f) ? w[m][dow(f)] : 0; W += p; if (corte && f <= corte) Wh += p; }
+  return { frac: W ? Wh / W : 0, peso: (f) => (habil(f) ? w[m][dow(f)] : 0), W, Wh, corte, fechas };
+}
+const conVenta = (x) => x.kilos > 0 || x.total > 0;
+function agrupar(rows, campo, q, filtro) {
+  const m = new Map();
+  for (const x of rows) if (!!x.es_queso === q && (!filtro || filtro(x))) { const k = x[campo] || 'Sin dato'; const a = m.get(k) || { kilos: 0, total: 0, ultima: '' }; a.kilos += x.kilos; a.total += x.total; if (x.ultima_fecha > a.ultima) a.ultima = x.ultima_fecha; m.set(k, a); }
+  return m;
+}
+const varTxt = (a, b, hay) => (!hay ? 'Sin datos del año anterior' : b ? fmt.var(a / b - 1) + ' contra ' : 'Sin ventas en ');
+const vr = (a, b) => (b ? a / b - 1 : null);
+
+async function dibujarComp(pref) {
+  const cfg = CF[pref], q = cfg.linea === 'quesos', esV = pref === 'v';
+  let r;
+  try { r = await cargarComp(); } catch (e) { $('#' + pref + 'Nota').textContent = 'No se pudieron leer los datos: ' + (e.message || e); return; }
+  $('#' + pref + 'SinDatos').hidden = !!r; $('#' + pref + 'Cont').hidden = !r; if (!r) return;
+  const fK = fracMes(r.M, q, 'kilos'), fP = fracMes(r.M, q, 'total');
+  const proy = (x, fr) => (fr.frac > 0 ? x / fr.frac : null);
+  const lyTxt = r.hayLY ? fmt.mes(r.LY) : fmt.mes(r.LY) + ' (sin datos cargados)';
+  $('#' + pref + 'Nota').textContent = 'Mes en curso: ' + fmt.mes(r.M) + ', del 1 al ' + +r.dc.slice(8, 10) + '. Se compara con los mismos días de ' + lyTxt + '.' +
+    (r.hayLY ? '' : ' Para comparar con el año anterior, cargá en Cargar datos el reporte de Finnegans de ventas por artículo de ' + r.LY.slice(0, 4) + '.') + ' Activos y perdidos: últimos 90 días contra los 90 anteriores.';
+
+  // Filtro de la selección (vendedor o cliente)
+  const sel = cfg.sel, enSel = (x) => !sel || x[cfg.campo] === sel;
+  const fv = pref === 'c' ? $('#cVend').value : '';
+  const enVend = (x) => !fv || x.vendedor === fv;
+  const f = (x) => enSel(x) && enVend(x);
+  const sumar1 = (rows) => { const a = { kilos: 0, total: 0 }; for (const x of rows) if (!!x.es_queso === q && f(x)) { a.kilos += x.kilos; a.total += x.total; } return a; };
+  const A = sumar1(r.act), Lp = sumar1(r.lyp), Lm = sumar1(r.lym);
+  const pk = proy(A.kilos, fK), pp = proy(A.total, fP);
+  const lyR = r.hayLY ? (r.ly1 === r.lyc ? fmt.fecha(r.ly1) : rangoTxt(r.ly1, r.lyc)) : '';
+  $('#' + pref + 'k1').textContent = kgCorto(A.kilos); $('#' + pref + 'k1s').textContent = varTxt(A.kilos, Lp.kilos, r.hayLY) + (r.hayLY ? lyR + ' (' + kgCorto(Lp.kilos) + ')' : '');
+  $('#' + pref + 'k2').textContent = fmt.millones(A.total); $('#' + pref + 'k2s').textContent = varTxt(A.total, Lp.total, r.hayLY) + (r.hayLY ? lyR + ' (' + fmt.millones(Lp.total) + ')' : '');
+  $('#' + pref + 'k3').textContent = pk == null ? '—' : kgCorto(pk); $('#' + pref + 'k3s').textContent = r.hayLY && pk != null ? varTxt(pk, Lm.kilos, true) + fmt.mes(r.LY) + ' completo (' + kgCorto(Lm.kilos) + ')' : 'Sin datos del año anterior';
+  $('#' + pref + 'k4').textContent = pp == null ? '—' : fmt.millones(pp); $('#' + pref + 'k4s').textContent = r.hayLY && pp != null ? varTxt(pp, Lm.total, true) + fmt.mes(r.LY) + ' completo (' + fmt.millones(Lm.total) + ')' : 'Sin datos del año anterior';
+
+  // Activos y perdidos
+  const u90 = r.u90.filter((x) => !!x.es_queso === q && conVenta(x)), p90 = r.p90.filter((x) => !!x.es_queso === q && conVenta(x));
+  const unidad = esV || !sel ? 'cliente' : 'producto';
+  const act = new Set(u90.filter(f).map((x) => x[unidad]));
+  const actTodos = new Set(u90.filter((x) => (unidad === 'cliente' ? true : enSel(x))).map((x) => x[unidad]));
+  const prev = new Map();
+  for (const x of p90.filter(f)) { const k = x[unidad]; const a = prev.get(k) || { k, kilos: 0, total: 0, ultima: '' }; a.kilos += x.kilos; a.total += x.total; if (x.ultima_fecha > a.ultima) a.ultima = x.ultima_fecha; prev.set(k, a); }
+  const perdidos = [...prev.values()].filter((x) => !actTodos.has(x.k)).sort((a, b) => b.kilos - a.kilos);
+  $('#' + pref + 'k5').textContent = act.size.toLocaleString('es-AR'); $('#' + pref + 'k6').textContent = perdidos.length.toLocaleString('es-AR');
+  if (pref === 'c') {
+    document.querySelector('#ck5s').textContent = sel ? 'Productos que compró en los últimos 90 días' : 'Clientes que compraron en los últimos 90 días';
+    document.querySelector('#ck6s').textContent = sel ? 'Productos que compraba en los 90 días anteriores y en los últimos 90 no' : 'Clientes que compraban en los 90 días anteriores y en los últimos 90 no';
+    document.querySelector('#cTablaT').closest('.card').querySelector('h2').textContent = 'Mes en curso contra el mismo mes del año anterior';
+    $('#ck5').previousElementSibling.textContent = sel ? 'Productos activos' : 'Clientes activos';
+    $('#ck6').previousElementSibling.textContent = sel ? 'Productos que dejó de comprar' : 'Clientes perdidos';
+  }
+  const mostrarLista = esV ? !!sel : true;
+  $('#' + pref + 'ListaC').hidden = !mostrarLista;
+  if (mostrarLista) {
+    $('#' + pref + 'ListaT').textContent = (unidad === 'cliente' ? 'Clientes perdidos' : 'Productos que dejó de comprar') + (sel ? ' · ' + sel : fv ? ' · ' + fv : '');
+    U.tabla($('#' + pref + 'Lista'), perdidos, [{ k: 'k' }, { k: 'ultima', f: fmt.fecha }, { k: 'kilos', f: kgCorto }, { k: 'total', f: fmt.pesos }], unidad === 'cliente' ? 'No perdió clientes en los últimos 90 días' : 'No dejó de comprar ningún producto');
+  }
+
+  // Gráficos
+  let diario;
+  if (pref === 'c' && sel) {
+    const { data, error } = await sb.rpc('ventas_dia_cliente', { p_cliente: sel, desde: r.ly1, hasta: r.dc });
+    if (error) { $('#cNota').textContent = 'No se pudo leer el detalle del cliente: ' + error.message + ' (¿corriste 06_ventas_cliente_dia.sql?)'; diario = []; }
+    else diario = (data || []).filter((x) => !!x.es_queso === q).map((x) => ({ fecha: x.fecha, kilos: n(x.kilos), total: n(x.total) }));
+  } else diario = dias.filter((x) => !!x.es_queso === q && (pref === 'v' ? enSel(x) : enVend(x)));
+  for (const [m, fr, id, fm] of [['kilos', fK, '#' + pref + 'gK', 'kg'], ['total', fP, '#' + pref + 'gP', '$']]) {
+    const nd = U.diasDelMes(r.M), cur = Array(nd + 1).fill(0), ly = Array(nd + 1).fill(0);
+    for (const x of diario) { const d = +x.fecha.slice(8, 10); if (x.fecha.slice(0, 7) === r.M) cur[d] += x[m]; else if (x.fecha.slice(0, 7) === r.LY && d <= nd) ly[d] += x[m]; }
+    const real = cur.reduce((a, b) => a + b, 0), P = fr.frac > 0 ? real / fr.frac : null, dc = +r.dc.slice(8, 10);
+    const lab = [], a1 = [], a2 = [], a3 = []; let s1 = 0, s2 = 0, cw = 0;
+    for (let d = 1; d <= nd; d++) {
+      const fecha = r.M + '-' + pad(d); s1 += cur[d]; s2 += ly[d]; cw += fr.peso(fecha);
+      lab.push(pad(d)); a1.push(d <= dc ? Math.round(s1) : null); a2.push(r.hayLY ? Math.round(s2) : null);
+      a3.push(d === dc ? Math.round(real) : d > dc && P != null && fr.W > fr.Wh ? Math.round(real + (P - real) * (cw - fr.Wh) / (fr.W - fr.Wh)) : null);
+    }
+    if (gComp[id]) gComp[id].destroy();
+    gComp[id] = new Chart($(id), { type: 'line', data: { labels: lab, datasets: [
+      { label: fmt.mes(r.M), data: a1, borderColor: '#ff8fa3', backgroundColor: '#ff8fa3', pointRadius: 2, tension: 0.2 },
+      { label: 'Proyección', data: a3, borderColor: '#8f7aa8', borderDash: [2, 3], pointRadius: 0 },
+      { label: fmt.mes(r.LY), data: a2, borderColor: '#8a8193', pointRadius: 0, tension: 0.2 }] },
+      options: { maintainAspectRatio: false, spanGaps: true, scales: { x: { title: { display: true, text: 'Día del mes' } }, y: { beginAtZero: true, ticks: { callback: (v) => (fm === 'kg' ? Math.round(v).toLocaleString('es-AR') : fmt.corto(v)) } } },
+        plugins: { tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + (fm === 'kg' ? kgCorto(c.parsed.y) : fmt.millones(c.parsed.y)) } } } } });
+  }
+  const quien = sel || fv || (esV ? 'Todos los vendedores' : 'Todos los clientes');
+  $('#' + pref + 'gTK').textContent = 'Kilos acumulados · ' + quien; $('#' + pref + 'gTP').textContent = '$ con IVA acumulados · ' + quien;
+
+  // Tabla
+  const campo = cfg.campo, filtroT = pref === 'c' ? enVend : null;
+  const GA = agrupar(r.act, campo, q, filtroT), GP = agrupar(r.lyp, campo, q, filtroT), GM = agrupar(r.lym, campo, q, filtroT);
+  const keys = new Set([...GA.keys(), ...GP.keys(), ...GM.keys()]);
+  const vendDe = new Map(), ultDe = new Map();
+  for (const x of [...r.p90, ...r.u90, ...r.act]) if (!!x.es_queso === q) { vendDe.set(x.cliente, x.vendedor); if (x.ultima_fecha > (ultDe.get(x.cliente) || '')) ultDe.set(x.cliente, x.ultima_fecha); }
+  const act90 = new Set(u90.map((x) => x.cliente)), prev90 = new Set(p90.map((x) => x.cliente));
+  let filas;
+  if (esV) {
+    const actV = new Map(), perV = new Map();
+    for (const x of u90) { if (!actV.has(x.vendedor)) actV.set(x.vendedor, new Set()); actV.get(x.vendedor).add(x.cliente); }
+    for (const x of p90) if (!act90.has(x.cliente)) { if (!perV.has(x.vendedor)) perV.set(x.vendedor, new Set()); perV.get(x.vendedor).add(x.cliente); keys.add(x.vendedor); }
+    for (const k of actV.keys()) keys.add(k);
+    filas = [...keys].map((k) => {
+      const a = GA.get(k) || { kilos: 0, total: 0 }, p = GP.get(k) || { kilos: 0, total: 0 }, m = GM.get(k) || { kilos: 0, total: 0 };
+      return { k, ka: a.kilos, kp: p.kilos, vk: r.hayLY ? vr(a.kilos, p.kilos) : null, ta: a.total, tp: p.total, vt: r.hayLY ? vr(a.total, p.total) : null, pk: proy(a.kilos, fK), pp: proy(a.total, fP), km: m.kilos, tm: m.total, ac: (actV.get(k) || new Set()).size, pe: (perV.get(k) || new Set()).size };
+    });
+  } else {
+    for (const c of prev90) if (!act90.has(c) && (!fv || vendDe.get(c) === fv)) keys.add(c);
+    const est = $('#cEst').value;
+    filas = [...keys].map((k) => {
+      const a = GA.get(k) || { kilos: 0, total: 0 }, p = GP.get(k) || { kilos: 0, total: 0 }, m = GM.get(k) || { kilos: 0, total: 0 };
+      return { k, vend: vendDe.get(k) || '—', ka: a.kilos, kp: p.kilos, vk: r.hayLY ? vr(a.kilos, p.kilos) : null, ta: a.total, tp: p.total, vt: r.hayLY ? vr(a.total, p.total) : null, pk: proy(a.kilos, fK), pp: proy(a.total, fP), km: m.kilos,
+        est: act90.has(k) ? 'Activo' : prev90.has(k) ? 'Perdido' : 'Sin compras recientes', ult: ultDe.get(k) || '' };
+    }).filter((x) => !est || x.est === est);
+  }
+  filas.sort((a, b) => b.ka - a.ka || b.km - a.km);
+  const ly = (v) => (r.hayLY ? v : null);
+  const cV = (k) => ({ k, f: varFmt, cls: varCls }), kgN = (v) => (v == null ? '—' : kgCorto(v)), pN = (v) => (v == null ? '—' : fmt.pesos(v));
+  const cols = esV
+    ? [{ k: 'k' }, { k: 'ka', f: kgCorto }, { k: (x) => ly(x.kp), f: kgN }, cV('vk'), { k: 'ta', f: fmt.pesos }, { k: (x) => ly(x.tp), f: pN }, cV('vt'), { k: 'pk', f: kgN }, { k: 'pp', f: pN }, { k: (x) => ly(x.km), f: kgN }, { k: (x) => ly(x.tm), f: pN }, { k: 'ac', cls: () => 'ok' }, { k: 'pe', cls: (v) => (v ? 'bad' : '') }]
+    : [{ k: 'k' }, { k: 'vend', l: true }, { k: 'ka', f: kgCorto }, { k: (x) => ly(x.kp), f: kgN }, cV('vk'), { k: 'ta', f: fmt.pesos }, { k: (x) => ly(x.tp), f: pN }, cV('vt'), { k: 'pk', f: kgN }, { k: 'pp', f: pN }, { k: (x) => ly(x.km), f: kgN }, { k: 'est', l: true, cls: (v) => (v === 'Perdido' ? 'bad' : v === 'Activo' ? 'ok' : '') }, { k: 'ult', f: fmt.fecha }];
+  const tb = $('#' + pref + 'Tabla');
+  U.tabla(tb, filas, cols, 'Sin ventas');
+  [...tb.children].forEach((tr, i) => { if (!filas[i]) return; if (filas[i].k === sel) tr.classList.add('sel'); tr.onclick = () => elegir(pref, filas[i].k === sel ? '' : filas[i].k); });
+  if (pref === 'v') { const s = $('#vSel'), cur = s.value; s.replaceChildren(new Option('Todos', ''), ...[...keys].sort((a, b) => a.localeCompare(b, 'es')).map((k) => new Option(k, k))); s.value = cur; }
+  else { $('#cSelLista').replaceChildren(...[...new Set([...act90, ...prev90, ...GA.keys()])].sort().map((k) => new Option(k)));
+    const sv = $('#cVend'), cv = sv.value; sv.replaceChildren(new Option('Todos los vendedores', ''), ...[...new Set([...r.u90, ...r.p90].map((x) => x.vendedor))].sort((a, b) => a.localeCompare(b, 'es')).map((k) => new Option(k, k))); sv.value = cv; }
+}
+function elegir(pref, val) {
+  CF[pref].sel = val;
+  if (pref === 'v') $('#vSel').value = val; else $('#cSel').value = val;
+  dibujarComp(pref);
+  document.querySelector('#t-' + (pref === 'v' ? 'vendedores' : 'clientes')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+for (const pref of ['v', 'c']) {
+  document.querySelectorAll('[data-' + pref + 'linea]').forEach((b) => b.onclick = () => { CF[pref].linea = b.dataset[pref + 'linea']; document.querySelectorAll('[data-' + pref + 'linea]').forEach((x) => x.setAttribute('aria-pressed', x === b)); dibujarComp(pref); });
+  document.querySelector('[data-t="' + (pref === 'v' ? 'vendedores' : 'clientes') + '"]').addEventListener('click', () => dibujarComp(pref));
+}
+$('#vSel').onchange = () => elegir('v', $('#vSel').value);
+$('#cSel').onchange = () => { const v = $('#cSel').value.trim(); if (!v || (comp && [...comp.u90, ...comp.p90, ...comp.act, ...comp.lym].some((x) => x.cliente === v))) elegir('c', v); };
+$('#cSel').addEventListener('search', () => { if (!$('#cSel').value) elegir('c', ''); });
+$('#cVend').onchange = () => dibujarComp('c');
+$('#cEst').onchange = () => dibujarComp('c');
 
 // ===== Cargar datos =====
 let previa = null;
