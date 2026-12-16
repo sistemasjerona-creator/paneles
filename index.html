@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de gestión · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--bg2:#24162b;--line:#3d2a46;--ink:#fff;--mut:#c9b9d4;--acc:#ff8fa3;--dusk:#8f7aa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg2)}
+.pri{background:var(--acc);border-color:var(--acc);color:#1a0f1f;font-weight:600}
+input{width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;padding:0;min-height:36px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+#brand{padding:48px clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,#2c1733,#1a0f1f 75%)}
+#brand small{color:var(--dusk);font-weight:600}
+#brand h1{font-size:clamp(40px,6vw,72px);font-weight:300;line-height:1;margin:0;letter-spacing:-.02em}
+#brand p{color:var(--mut);max-width:42ch}
+#box{display:flex;align-items:center;justify-content:center;padding:32px 20px;border-left:1px solid var(--line)}
+#box form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
+#box h2{margin:0 0 4px;font-size:28px}
+#box label{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
+.msg{min-height:1.4em;font-size:14px;color:var(--acc)}
+.msg.ok{color:#7fd8a6}
+@media(max-width:760px){#login{grid-template-columns:1fr}#brand{padding:28px 20px}#brand h1{font-size:40px}#box{border-left:0;border-top:1px solid var(--line)}}
+
+#home{max-width:1200px;margin:0 auto;padding:28px 16px 48px}
+#top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+#top h1{font-size:clamp(32px,4vw,46px);line-height:1.05;margin:0}
+#top p{color:var(--mut);margin:6px 0 0}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:24px}
+.card{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:16px;border:1px solid var(--line);background:var(--bg2);color:inherit;text-decoration:none;min-height:150px}
+a.card:hover{border-color:var(--acc)}
+.card h2{margin:0;font-size:24px}
+.card p{margin:0;color:var(--mut);font-size:15px}
+.card .tag{margin-top:auto;font-size:13px;font-weight:600;color:var(--acc)}
+.card.off{opacity:.45}
+.card.off .tag{color:var(--mut)}
+.card.soon .tag{color:var(--dusk)}
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <div id="brand">
+    <small>Frigorífico Jerona</small>
+    <div><h1>Sistema de gestión</h1><p>Producción, mantenimiento, calidad, compras, ventas, finanzas y personal, en un solo lugar.</p></div>
+    <small>Coronel Cárdenas 2585 · CABA</small>
+  </div>
+  <div id="box">
+    <form id="fLogin">
+      <h2>Ingresar</h2>
+      <label>Mail<input id="lMail" type="email" autocomplete="username" required></label>
+      <label>Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+      <button class="pri" type="submit">Entrar</button>
+      <div class="msg" id="lMsg" role="status"></div>
+      <button class="link" type="button" id="olvide">Olvidé mi contraseña</button>
+    </form>
+    <form id="fReset" hidden>
+      <h2>Recuperar contraseña</h2>
+      <p style="color:var(--mut);margin:0">Te mandamos un mail con un link para elegir una contraseña nueva.</p>
+      <label>Mail<input id="rMail" type="email" autocomplete="username" required></label>
+      <button class="pri" type="submit">Enviar mail</button>
+      <div class="msg" id="rMsg" role="status"></div>
+      <button class="link" type="button" id="volver">Volver</button>
+    </form>
+    <form id="fNueva" hidden>
+      <h2>Contraseña nueva</h2>
+      <label>Contraseña nueva (mínimo 8 caracteres)<input id="nPass" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="pri" type="submit">Guardar y entrar</button>
+      <div class="msg" id="nMsg" role="status"></div>
+    </form>
+  </div>
+</section>
+
+<section id="home" hidden>
+  <div id="top">
+    <div><h1 id="hola">Hola</h1><p id="rolTxt"></p></div>
+    <button type="button" id="salir">Salir</button>
+  </div>
+  <div id="cards"></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="comun.js"></script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const ROLES = {admin:'Administrador', direccion:'Dirección', administracion:'Administración', ventas:'Ventas', produccion:'Producción', rrhh:'RRHH', calidad:'Calidad', compras:'Compras', despacho:'Despacho', tablet:'Tablet de planta', lectura:'Solo lectura'};
+function show(id){ ['fLogin','fReset','fNueva'].forEach(f => $('#'+f).hidden = f !== id); }
+
+async function entrar(){
+  const s = await sesion();
+  if (!s) { $('#login').hidden = false; $('#home').hidden = true; return; }
+  const p = s.perfil;
+  if (!p) { $('#login').hidden = false; $('#home').hidden = true; show('fLogin'); $('#lMsg').textContent = 'Tu usuario todavía no tiene un rol asignado. Pedíselo al administrador.'; await sb.auth.signOut(); return; }
+  if (p.rol === 'tablet' && PANELES_LISTOS.includes('fichador')) { location.href = 'fichador.html'; return; }
+  $('#login').hidden = true; $('#home').hidden = false;
+  $('#hola').textContent = 'Hola, ' + (p.nombre || s.user.email);
+  $('#rolTxt').textContent = 'Rol: ' + (ROLES[p.rol] || p.rol);
+  const box = $('#cards'); box.replaceChildren();
+  for (const pn of PANELES) {
+    const puede = p.rol === 'admin' || pn.roles.includes(p.rol);
+    const listo = PANELES_LISTOS.includes(pn.id);
+    const el = document.createElement(puede && listo ? 'a' : 'div');
+    el.className = 'card' + (puede ? (listo ? '' : ' soon') : ' off');
+    if (puede && listo) el.href = pn.archivo;
+    const h = document.createElement('h2'); h.textContent = pn.nombre;
+    const d = document.createElement('p'); d.textContent = pn.desc;
+    const t = document.createElement('span'); t.className = 'tag'; t.textContent = !puede ? '🔒 Sin acceso' : (listo ? 'Abrir →' : 'Próximamente');
+    el.append(h, d, t); box.append(el);
+  }
+}
+
+$('#fLogin').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('#lMsg').textContent = 'Entrando…'; $('#lMsg').className = 'msg ok';
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lMail').value.trim(), password: $('#lPass').value });
+  if (error) { $('#lMsg').className = 'msg'; $('#lMsg').textContent = 'Mail o contraseña incorrectos.'; return; }
+  $('#lMsg').textContent = ''; entrar();
+});
+$('#olvide').onclick = () => { $('#rMail').value = $('#lMail').value; $('#rMsg').textContent = ''; show('fReset'); };
+$('#volver').onclick = () => show('fLogin');
+$('#fReset').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = location.origin + location.pathname;
+  const { error } = await sb.auth.resetPasswordForEmail($('#rMail').value.trim(), { redirectTo: url });
+  $('#rMsg').className = error ? 'msg' : 'msg ok';
+  $('#rMsg').textContent = error ? 'No se pudo enviar. Probá de nuevo en unos minutos.' : 'Listo. Revisá tu mail (también en Spam).';
+});
+$('#fNueva').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { error } = await sb.auth.updateUser({ password: $('#nPass').value });
+  if (error) { $('#nMsg').textContent = 'No se pudo guardar: ' + error.message; return; }
+  history.replaceState(null, '', location.pathname); show('fLogin'); entrar();
+});
+$('#salir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+sb.auth.onAuthStateChange((ev) => {
+  if (ev === 'PASSWORD_RECOVERY') { $('#login').hidden = false; $('#home').hidden = true; show('fNueva'); }
+});
+if (!location.hash.includes('type=recovery')) entrar(); else { $('#login').hidden = false; show('fNueva'); }
+}
+</script>
+</body>
+</html>
