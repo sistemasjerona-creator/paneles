@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<style>
+textarea{font:inherit;color:inherit;width:100%;min-height:80px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
+label.campo input,label.campo select{width:100%}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:14px}
+.cli{position:relative}
+.opc{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--bg2);border:1px solid var(--line);border-radius:12px;margin-top:4px;max-height:320px;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.opc button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);background:none;min-height:46px}
+.opc button:hover,.opc button:focus-visible{background:var(--bg3)}
+.opc .nuevo{color:var(--acc);font-size:13px;margin-left:6px}
+.elegido{margin-top:8px;font-weight:600;color:var(--acc)}
+.rubro{margin:20px 0 6px;font:600 15px "Inter Tight",Inter,sans-serif;color:var(--dusk);text-transform:uppercase;letter-spacing:.06em}
+.rubro.queso{color:var(--warn)}
+.prod{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.prod .nom{flex:1;min-width:0}
+.prod.con .nom{color:var(--acc);font-weight:600}
+.cant{display:flex;align-items:center;gap:6px}
+.cant button{width:44px;padding:0;font-size:22px;line-height:1}
+.cant input{width:76px;text-align:center;font-variant-numeric:tabular-nums}
+.pie{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pie .res{flex:1;color:var(--mut)}
+a.wa{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:12px;background:#25d366;color:#0b2a17;font-weight:700;text-decoration:none;font-size:17px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid currentColor}
+.e-enviado{color:var(--teal)}.e-demorado{color:var(--warn)}.e-facturado{color:var(--ok)}.e-cancelado{color:var(--mut)}
+.av{color:var(--bad);font-weight:700}
+tr.aviso td{background:rgba(255,107,129,.12)}
+table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(--bg3)}
+dialog{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:0;width:min(860px,96vw);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog .cab{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg2);z-index:3}
+dialog .cab h2{flex:1;font-size:22px}
+dialog .cuerpo{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+dialog.chico{width:min(520px,96vw)}
+.acciones{display:flex;gap:8px;flex-wrap:wrap}
+.cambios{white-space:pre-wrap;background:var(--bg3);border-radius:10px;padding:10px 14px;font-size:15px}
+.dif-mas td{color:var(--ok)}.dif-menos td{color:var(--warn)}.dif-fuera td{color:var(--bad);text-decoration:line-through}
+.hist{font-size:14px}
+.hist li{margin-bottom:8px}
+.hist .q{color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;background:var(--bg3);border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 18px;border-radius:12px;max-width:min(560px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.mal{border-left-color:var(--bad)}
+.banda{border-left:4px solid var(--bad);background:rgba(255,107,129,.12);padding:12px 16px;border-radius:0 12px 12px 0;font-weight:600}
+td input[type=checkbox],th input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
+#imp{display:none}
+@media print{
+  body{background:#fff!important;color:#000!important}
+  body>*:not(#imp){display:none!important}
+  #imp{display:block}
+  .proforma{page-break-after:always;font:13px/1.4 Inter,Arial,sans-serif;color:#000}
+  .proforma:last-child{page-break-after:auto}
+  .proforma h1{font-size:22px;margin:0}
+  .proforma .emp{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+  .proforma .mod{border:2px solid #000;padding:6px 10px;margin:8px 0;font-weight:700}
+  .proforma table{width:100%;border-collapse:collapse;margin-top:8px}
+  .proforma th,.proforma td{border:1px solid #999;padding:5px 8px;color:#000;text-align:left;white-space:normal}
+  .proforma td.u,.proforma th.u{text-align:right;width:80px}
+  .proforma td.ck{width:70px}
+  .proforma tr.rb td{background:#eee;font-weight:700}
+  .proforma .firmas{display:flex;gap:40px;margin-top:30px}
+  .proforma .firmas div{flex:1;border-top:1px solid #000;padding-top:4px}
+}
+</style>
+</head>
+<body>
+<header class="barra">
+  <a class="volver" href="index.html">← Inicio</a>
+  <div><h1>Pedidos</h1><p class="mut" id="sub">Cargando…</p></div>
+  <span class="esp"></span>
+  <button type="button" id="salir">Salir</button>
+</header>
+<nav class="tabs" role="tablist" id="tabs">
+  <button type="button" data-t="pedidos" aria-selected="false" data-roles="admin despacho">Pedidos</button>
+  <button type="button" data-t="nuevo" aria-selected="false" data-roles="admin vendedor">Nuevo pedido</button>
+  <button type="button" data-t="mios" aria-selected="false" data-roles="vendedor">Mis pedidos</button>
+  <button type="button" data-t="misclientes" aria-selected="false" data-roles="vendedor">Clientes nuevos</button>
+  <button type="button" data-t="control" aria-selected="false" data-roles="admin">Pedido vs factura</button>
+  <button type="button" data-t="clientes" aria-selected="false" data-roles="admin">Clientes</button>
+  <button type="button" data-t="config" aria-selected="false" data-roles="admin">Vendedores y pesos</button>
+</nav>
+
+<main>
+  <div id="sinVend" class="card vacio-grande" hidden>Tu usuario todavía no está asociado a un vendedor.<br>Pedíselo a administración (Pedidos → Vendedores y pesos).</div>
+
+  <!-- ============ NUEVO / MODIFICAR ============ -->
+  <section id="t-nuevo" hidden>
+    <div class="card" id="nForm">
+      <h2 id="nTit">Nuevo pedido</h2>
+      <p class="nota" id="nNota">Cargá las cantidades en unidades. Solo se guardan los productos con cantidad.</p>
+      <div class="form">
+        <label class="campo" id="nVendWrap" hidden>Vendedor<select id="nVend"></select></label>
+        <div class="campo cli">
+          <label class="campo" for="nCli">Cliente</label>
+          <input id="nCli" autocomplete="off" placeholder="Escribí para buscar…" role="combobox" aria-expanded="false" aria-controls="nOpc">
+          <div class="opc" id="nOpc" role="listbox" hidden></div>
+          <div class="elegido" id="nElegido"></div>
+        </div>
+        <label class="campo">Fecha de entrega<input type="date" id="nFecha"></label>
+      </div>
+      <div class="filtros"><button type="button" id="nCliNuevo">+ Cliente nuevo</button></div>
+
+      <div class="filtros" style="margin-top:20px">
+        <input id="nBuscar" type="search" placeholder="Buscar producto" style="flex:1;min-width:200px">
+        <label class="chk" style="display:inline-flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="nSolo" style="width:20px;height:20px;min-height:0;accent-color:var(--acc)"> Ver solo lo cargado</label>
+      </div>
+      <div id="nProds"><p class="mut">Cargando productos…</p></div>
+
+      <label class="campo" style="margin-top:18px">Comentarios<textarea id="nCom" maxlength="1000" placeholder="Horario, forma de entrega, lo que haga falta"></textarea></label>
+      <div class="pie">
+        <span class="res" id="nRes">Sin productos cargados</span>
+        <button type="button" id="nCancelarEd" hidden>Descartar cambios</button>
+        <button type="button" class="pri" id="nGuardar">Guardar pedido</button>
+      </div>
+    </div>
+    <div class="card" id="nListo" hidden>
+      <h2 id="lTit">Pedido guardado</h2>
+      <p class="lead" id="lTxt"></p>
+      <p class="nota">Tocá el botón para mandarlo por WhatsApp a despacho. Se abre con el mensaje ya escrito: solo tenés que tocar enviar.</p>
+      <div class="acciones" style="margin-top:14px">
+        <a class="wa" id="lWa" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+        <button type="button" id="lOtro">Cargar otro pedido</button>
+        <button type="button" id="lVer">Ver mis pedidos</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MIS PEDIDOS (vendedor) ============ -->
+  <section id="t-mios" hidden>
+    <div class="card">
+      <h2>Mis pedidos</h2>
+      <p class="nota">Podés modificar o cancelar un pedido hasta las 6:00 del día anterior a la entrega. Después, avisale a administración.</p>
+      <div class="filtros">
+        <select id="mEstado"><option value="activos">Enviados y demorados</option><option value="">Todos</option><option value="facturado">Facturados</option><option value="cancelado">Cancelados</option></select>
+        <button type="button" id="mAct">Actualizar</button>
+      </div>
+      <div class="scroll"><table class="clic"><thead><tr><th>N°</th><th class="l">Cliente</th><th>Entrega</th><th class="l">Estado</th><th>Unidades</th><th>Versión</th><th class="l">Se puede modificar hasta</th></tr></thead><tbody id="mBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ CLIENTES NUEVOS (vendedor) ============ -->
+  <section id="t-misclientes" hidden>
+    <div class="card">
+      <h2>Mis clientes nuevos</h2>
+      <p class="nota">Los clientes que diste de alta. Administración los carga en Finnegans; mientras tanto ya les podés pasar pedidos.</p>
+      <div class="filtros"><button type="button" class="pri" id="mcNuevo">+ Cliente nuevo</button></div>
+      <div class="scroll"><table><thead><tr><th class="l">Fecha</th><th class="l">Razón social</th><th class="l">CUIT</th><th class="l">Localidad</th><th class="l">Estado</th></tr></thead><tbody id="mcBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ PEDIDOS (administración y despacho) ============ -->
+  <section id="t-pedidos" hidden>
+    <div class="banda" id="pBanda" hidden></div>
+    <div class="card">
+      <div class="filtros" style="margin-top:0">
+        <label class="campo">Entrega desde<input type="date" id="pDesde"></label>
+        <label class="campo">hasta<input type="date" id="pHasta"></label>
+        <label class="campo">Estado<select id="pEstado"><option value="activos">Enviados y demorados</option><option value="">Todos</option><option value="enviado">Enviados</option><option value="demorado">Demorados</option><option value="facturado">Facturados</option><option value="cancelado">Cancelados</option></select></label>
+        <label class="campo">Vendedor<select id="pVend"><option value="">Todos</option></select></label>
+        <label class="campo" style="flex:1;min-width:180px">Cliente<input type="search" id="pCli" placeholder="Buscar"></label>
+      </div>
+      <div class="filtros">
+        <label class="chk" style="display:inline-flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="pSoloAv" style="width:20px;height:20px;min-height:0;accent-color:var(--acc)"> Solo cambios sin ver</label>
+        <span class="esp" style="flex:1"></span>
+        <button type="button" id="pAct">Actualizar</button>
+        <button type="button" id="pImp">Imprimir los de la lista</button>
+        <button type="button" id="pFact" data-roles="admin">Buscar facturas</button>
+      </div>
+      <p class="nota" id="pRes"></p>
+      <div class="scroll"><table class="clic"><thead><tr><th>N°</th><th class="l">Aviso</th><th>Entrega</th><th class="l">Cliente</th><th class="l">Vendedor</th><th class="l">Estado</th><th>Unidades</th><th>Versión</th><th class="l">Cargado</th><th class="l">Factura</th></tr></thead><tbody id="pBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ CONTROL PEDIDO vs FACTURA ============ -->
+  <section id="t-control" hidden>
+    <div class="card">
+      <h2>Pedido contra factura</h2>
+      <p class="nota">Compara los kilos estimados del pedido (unidades × peso aproximado) con los kilos facturados al mismo cliente entre 3 días antes y 3 días después de la entrega. Tolerancia: ±15 %. Solo lo ve administración.</p>
+      <div class="filtros">
+        <label class="campo">Entrega desde<input type="date" id="cDesde"></label>
+        <label class="campo">hasta<input type="date" id="cHasta"></label>
+        <label class="campo">Resultado<select id="cRes"><option value="">Todos</option><option>Completo</option><option>Parcial</option><option>Diferencia</option><option>Sin factura</option><option>Faltan pesos</option></select></label>
+        <button type="button" id="cAct">Actualizar</button>
+      </div>
+      <div class="aviso" id="cAvPesos" hidden></div>
+      <div class="kpis" style="margin-top:14px" id="cKpis"></div>
+      <div class="scroll"><table class="clic"><thead><tr><th>N°</th><th>Entrega</th><th class="l">Cliente</th><th class="l">Vendedor</th><th class="l">Estado</th><th>Unidades</th><th>Kg estimados</th><th>Kg facturados</th><th>Diferencia</th><th class="l">Resultado</th><th class="l">Comprobantes</th></tr></thead><tbody id="cBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ CLIENTES (administración) ============ -->
+  <section id="t-clientes" hidden>
+    <div class="card">
+      <h2>Clientes nuevos cargados por los vendedores</h2>
+      <p class="nota">Descargá los pendientes para importarlos en Finnegans. Cuando el cliente ya está en Finnegans, tocá "Dar de alta" y escribí el nombre exacto con que quedó: así se asigna al vendedor y sus pedidos se cruzan con las facturas.</p>
+      <div class="filtros">
+        <select id="cnEstado"><option value="pendiente">Pendientes</option><option value="exportado">Exportados (falta el alta)</option><option value="alta">Dados de alta</option><option value="">Todos</option></select>
+        <button type="button" id="cnExp">Descargar pendientes (Excel)</button>
+      </div>
+      <p class="nota" style="font-size:13px">El archivo es provisorio: cuando llegue el formato de importación de Finnegans se ajustan las columnas.</p>
+      <div class="scroll"><table><thead><tr><th class="l">Fecha</th><th class="l">Vendedor</th><th class="l">Razón social</th><th class="l">CUIT</th><th class="l">IVA</th><th class="l">Localidad</th><th class="l">Teléfono</th><th class="l">Estado</th><th class="l">En Finnegans</th><th></th></tr></thead><tbody id="cnBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Clientes asignados a cada vendedor</h2>
+      <p class="nota" id="asRes">Cada vendedor ve solo los clientes que tiene asignados. Elegí clientes, el vendedor de destino y tocá "Reasignar".</p>
+      <div class="filtros">
+        <select id="asFiltro"><option value="">Todos los vendedores</option><option value="sin">Sin asignar</option></select>
+        <input type="search" id="asBuscar" placeholder="Buscar cliente" style="flex:1;min-width:180px">
+      </div>
+      <div class="filtros">
+        <span id="asSel" class="mut">Ninguno elegido</span>
+        <span style="flex:1"></span>
+        <select id="asDestino"></select>
+        <button type="button" class="pri" id="asReasignar">Reasignar</button>
+      </div>
+      <div class="scroll"><table><thead><tr><th class="l"><input type="checkbox" id="asTodos" aria-label="Elegir todos los de la lista"></th><th class="l">Cliente</th><th class="l">Vendedor</th><th class="l">Desde</th><th class="l">Origen</th></tr></thead><tbody id="asBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ VENDEDORES Y PESOS (administración) ============ -->
+  <section id="t-config" hidden>
+    <div class="card">
+      <h2>Vendedores</h2>
+      <p class="nota">Asociá cada vendedor (como figura en Finnegans) con su usuario del sistema. El usuario tiene que tener rol "ventas". "Ve quesos" habilita la sección de quesos en su proforma.</p>
+      <div class="scroll"><table><thead><tr><th class="l">Vendedor en Finnegans</th><th class="l">Usuario</th><th class="l">Teléfono</th><th class="l">Ve quesos</th><th class="l">Activo</th><th></th></tr></thead><tbody id="vBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Peso aproximado por unidad</h2>
+      <p class="nota">Kilos aproximados de cada unidad, para comparar el pedido con la factura. Los vendedores no los ven. Dejá vacío lo que todavía no sabés.</p>
+      <div class="filtros"><input type="search" id="wBuscar" placeholder="Buscar producto" style="flex:1;min-width:180px"><span class="mut" id="wRes"></span><button type="button" class="pri" id="wGuardar">Guardar pesos</button></div>
+      <div class="scroll"><table><thead><tr><th class="l">Rubro</th><th class="l">Producto</th><th>Kg por unidad</th></tr></thead><tbody id="wBody"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<!-- Detalle de un pedido -->
+<dialog id="dDet"><div class="cab"><h2 id="dTit">Pedido</h2><button type="button" data-cerrar>Cerrar</button></div><div class="cuerpo" id="dCuerpo"></div></dialog>
+<!-- Formulario genérico (motivo, fecha, alta) -->
+<dialog id="dForm" class="chico"><form method="dialog"><div class="cab"><h2 id="fTit"></h2></div><div class="cuerpo"><p class="nota" id="fNota"></p><div id="fCampos" class="form" style="margin-top:0"></div><p class="msg" id="fMsg" style="color:var(--bad);min-height:1.2em;margin:0"></p><div class="acciones"><button type="submit" class="pri" value="ok" id="fOk">Aceptar</button><button type="submit" value="no" formnovalidate>Volver</button></div></div></form></dialog>
+<!-- WhatsApp después de cancelar o reenviar -->
+<dialog id="dWa" class="chico"><div class="cab"><h2 id="wTit">Avisar por WhatsApp</h2><button type="button" data-cerrar>Cerrar</button></div><div class="cuerpo"><p id="wTxt"></p><a class="wa" id="wLnk" target="_blank" rel="noopener">Enviar por WhatsApp</a></div></dialog>
+
+<div id="toast" hidden role="status"></div>
+<div id="imp"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="comun.js"></script>
+<script src="util.js"></script>
+<script>
+(async () => {
+const WA_DESPACHO = '5491138453626';          // +54 9 11 3845-3626 (despacho)
+const EMPRESA = 'Frigorífico Jerona SRL · Coronel Cárdenas 2585, CABA';
+const $ = (s) => document.querySelector(s);
+const { fmt, hoyISO, traerTodo } = U;
+const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const h = (tag, at = {}, ...hijos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(at)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'selected') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of hijos.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  return e;
+};
+const rc = (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false));
+const sumarDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const diaLargo = (iso) => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+const diaCorto = (iso) => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit' }) : '—';
+// Límite para modificar: 6:00 (hora Argentina) del día anterior a la entrega
+const limite = (iso) => new Date(sumarDias(iso, -1) + 'T06:00:00-03:00');
+const limiteTxt = (iso) => diaCorto(sumarDias(iso, -1)) + ' a las 6:00';
+const n0 = (v) => Math.round(Number(v) || 0).toLocaleString('es-AR');
+const kg = (v) => v == null ? '—' : (Number(v) || 0).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ESTADOS = { enviado: 'Enviado', demorado: 'Demorado', facturado: 'Facturado', cancelado: 'Cancelado' };
+const chip = (e) => h('span', { class: 'chip e-' + e }, ESTADOS[e] || e);
+
+let toastT;
+function toast(txt, mal) { const t = $('#toast'); t.textContent = txt; t.className = mal ? 'mal' : ''; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), mal ? 7000 : 3500); }
+const errTxt = (e) => (e && (e.message || e.error_description)) || String(e);
+async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data; }
+async function rpcTodo(fn, args) { return traerTodo(() => sb.rpc(fn, args || {})); }
+document.querySelectorAll('dialog [data-cerrar]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
+
+// ---------- Sesión y rol ----------
+const s = await exigirPanel('pedidos'); if (!s) return;
+const rol = s.perfil.rol;
+const ES_ADMIN = ['admin', 'direccion', 'administracion'].includes(rol);
+const ES_DESP = rol === 'despacho';
+const ES_VEND = !ES_ADMIN && !ES_DESP;
+const tipo = ES_ADMIN ? 'admin' : ES_DESP ? 'despacho' : 'vendedor';
+$('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
+document.querySelectorAll('[data-roles]').forEach((el) => { if (!el.dataset.roles.split(' ').includes(tipo)) el.hidden = true; });
+
+let VENDS = [];            // vendedores visibles
+let miVend = null;         // fila del vendedor conectado
+const vendNom = (id) => (VENDS.find((v) => v.id === id) || {}).nombre || '—';
+async function cargarVendedores() {
+  const { data, error } = await sb.from('vendedores').select('*').order('nombre');
+  if (error) throw error; VENDS = data || [];
+  if (ES_VEND) miVend = VENDS.find((v) => v.usuario_id === s.user.id && v.activo) || null;
+}
+await cargarVendedores().catch((e) => toast('No se pudieron leer los vendedores: ' + errTxt(e), true));
+
+// Fecha de la última carga de ventas (de ahí sale el facturado automático)
+(async () => {
+  const { data } = await sb.from('cargas').select('cargado').eq('tabla', 'ventas_articulos').order('cargado', { ascending: false }).limit(1);
+  const ult = data && data[0] && data[0].cargado;
+  const quien = ES_VEND ? (miVend ? miVend.nombre : s.perfil.nombre) : (s.perfil.nombre || '');
+  $('#sub').textContent = quien + (ult ? ' · Última carga de ventas de Finnegans: ' + fmt.fechaHora(ult) : '');
+})().catch(() => {});
+
+if (ES_VEND && !miVend) { $('#sinVend').hidden = false; $('#tabs').hidden = true; $('#sub').textContent = s.perfil.nombre || ''; return; }
+
+// ---------- Solapas ----------
+const tabs = [...document.querySelectorAll('#tabs button')].filter((b) => !b.hidden);
+const cargadas = {};
+function irA(t) {
+  tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  document.querySelectorAll('main > section').forEach((sec) => (sec.hidden = sec.id !== 't-' + t));
+  if (!cargadas[t] || ['mios', 'pedidos'].includes(t)) { cargadas[t] = true; (CARGAR[t] || (() => {}))(); }
+}
+tabs.forEach((b) => (b.onclick = () => irA(b.dataset.t)));
+
+// =====================================================================
+// NUEVO / MODIFICAR PEDIDO
+// =====================================================================
+const N = { editando: null, version: null, clientes: [], cliente: null, prods: [], cant: new Map(), vendedor: null };
+
+function fechaSugerida() { let d = sumarDias(hoyISO(), 1); if (new Date(d + 'T12:00:00').getDay() === 0) d = sumarDias(d, 1); return d; }
+
+async function prepararNuevo() {
+  if (ES_ADMIN) {
+    $('#nVendWrap').hidden = false;
+    const sel = $('#nVend'); sel.replaceChildren(h('option', { value: '' }, 'Elegí el vendedor'), ...VENDS.filter((v) => v.activo).map((v) => h('option', { value: v.id }, v.nombre)));
+    sel.onchange = async () => { N.vendedor = sel.value ? +sel.value : null; N.cliente = null; pintarElegido(); await cargarListasNuevo(); };
+  } else N.vendedor = miVend.id;
+  $('#nFecha').min = hoyISO();
+  if (!$('#nFecha').value) $('#nFecha').value = fechaSugerida();
+  await cargarListasNuevo();
+}
+async function cargarListasNuevo() {
+  if (ES_ADMIN && !N.vendedor) { N.clientes = []; N.prods = []; pintarProductos(); return; }
+  try {
+    const arg = ES_ADMIN ? { p_vendedor_id: N.vendedor } : {};
+    const [cl, pr] = await Promise.all([rpcTodo('mis_clientes', arg), rpcTodo('pedidos_productos', arg)]);
+    N.clientes = cl; N.prods = pr;
+    // Si se modifica un pedido con un producto que ya no está en la lista de 6 meses, se agrega igual
+    for (const [p] of N.cant) if (!N.prods.some((x) => x.producto === p)) N.prods.push({ producto: p, rubro: (N.extra && N.extra[p]) || 'Otros', es_queso: false });
+    pintarProductos();
+  } catch (e) { $('#nProds').replaceChildren(h('p', { class: 'mut' }, 'No se pudo cargar: ' + errTxt(e))); }
+}
+
+// Buscador de clientes
+const opc = $('#nOpc'), cliIn = $('#nCli');
+function opcionesCliente() {
+  const q = norm(cliIn.value);
+  const lista = N.clientes.filter((c) => !q || norm(c.cliente).includes(q)).slice(0, 40);
+  opc.replaceChildren(...lista.map((c) => h('button', { type: 'button', role: 'option', onclick: () => elegirCliente(c) }, c.cliente, c.nuevo ? h('span', { class: 'nuevo' }, 'cliente nuevo') : null)));
+  if (!lista.length) opc.append(h('p', { class: 'mut', style: 'padding:10px 14px;margin:0' }, N.clientes.length ? 'Ningún cliente coincide. Si es nuevo, tocá "+ Cliente nuevo".' : (ES_ADMIN && !N.vendedor ? 'Primero elegí el vendedor.' : 'No tenés clientes asignados todavía.')));
+  opc.hidden = false; cliIn.setAttribute('aria-expanded', 'true');
+}
+function elegirCliente(c) { N.cliente = c; cliIn.value = ''; opc.hidden = true; cliIn.setAttribute('aria-expanded', 'false'); pintarElegido(); }
+function pintarElegido() { $('#nElegido').textContent = N.cliente ? '✓ ' + N.cliente.cliente + (N.cliente.nuevo ? ' (cliente nuevo)' : '') : ''; }
+cliIn.addEventListener('input', opcionesCliente);
+cliIn.addEventListener('focus', opcionesCliente);
+cliIn.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); const b = opc.querySelector('button'); if (b) b.click(); }
+  if (e.key === 'Escape') opc.hidden = true;
+  if (e.key === 'ArrowDown') { const b = opc.querySelector('button'); if (b) { e.preventDefault(); b.focus(); } }
+});
+opc.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' && document.activeElement.nextElementSibling) { e.preventDefault(); document.activeElement.nextElementSibling.focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); (document.activeElement.previousElementSibling || cliIn).focus(); }
+  if (e.key === 'Escape') { opc.hidden = true; cliIn.focus(); }
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('.cli')) opc.hidden = true; });
+
+// Lista de productos agrupada por rubro, quesos al final
+function pintarProductos() {
+  const cont = $('#nProds'); cont.replaceChildren();
+  if (ES_ADMIN && !N.vendedor) { cont.append(h('p', { class: 'mut' }, 'Elegí el vendedor para ver sus clientes y productos.')); return; }
+  if (!N.prods.length) { cont.append(h('p', { class: 'mut' }, 'No hay productos vendidos en los últimos 6 meses.')); return; }
+  const orden = [...N.prods].sort((a, b) => (a.es_queso - b.es_queso) || String(a.rubro).localeCompare(String(b.rubro)) || a.producto.localeCompare(b.producto));
+  let rub = null;
+  for (const p of orden) {
+    const r = p.es_queso ? 'Quesos' : (p.rubro || 'Otros');
+    if (r !== rub) { rub = r; cont.append(h('div', { class: 'rubro' + (p.es_queso ? ' queso' : ''), 'data-rubro': r }, r)); }
+    const inp = h('input', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: N.cant.get(p.producto) || '', 'aria-label': 'Unidades de ' + p.producto });
+    const fila = h('div', { class: 'prod', 'data-n': norm(p.producto), 'data-rubro': r },
+      h('span', { class: 'nom' }, p.producto),
+      h('div', { class: 'cant' },
+        h('button', { type: 'button', 'aria-label': 'Restar uno', onclick: () => { inp.value = Math.max(0, (+inp.value || 0) - 1) || ''; cambio(); } }, '−'),
+        inp,
+        h('button', { type: 'button', 'aria-label': 'Sumar uno', onclick: () => { inp.value = (+inp.value || 0) + 1; cambio(); } }, '+')));
+    function cambio() {
+      const v = Math.max(0, Math.floor(+inp.value || 0));
+      if (v) N.cant.set(p.producto, v); else N.cant.delete(p.producto);
+      fila.classList.toggle('con', !!v); resumen();
+    }
+    inp.addEventListener('input', cambio);
+    fila.classList.toggle('con', !!N.cant.get(p.producto));
+    cont.append(fila);
+  }
+  filtrarProductos(); resumen();
+}
+function filtrarProductos() {
+  const q = norm($('#nBuscar').value), solo = $('#nSolo').checked;
+  const vis = new Set();
+  document.querySelectorAll('#nProds .prod').forEach((f) => {
+    const ok = (!q || f.dataset.n.includes(q)) && (!solo || f.classList.contains('con'));
+    f.hidden = !ok; if (ok) vis.add(f.dataset.rubro);
+  });
+  document.querySelectorAll('#nProds .rubro').forEach((r) => (r.hidden = !vis.has(r.dataset.rubro)));
+}
+$('#nBuscar').addEventListener('input', filtrarProductos);
+$('#nSolo').addEventListener('change', filtrarProductos);
+function resumen() {
+  const np = N.cant.size, nu = [...N.cant.values()].reduce((a, b) => a + b, 0);
+  $('#nRes').textContent = np ? np + (np === 1 ? ' producto · ' : ' productos · ') + n0(nu) + ' unidades' : 'Sin productos cargados';
+}
+
+function limpiarForm() {
+  N.editando = null; N.version = null; N.cliente = null; N.cant = new Map(); N.extra = null;
+  $('#nCom').value = ''; $('#nBuscar').value = ''; $('#nSolo').checked = false; $('#nFecha').value = fechaSugerida();
+  $('#nTit').textContent = 'Nuevo pedido'; $('#nNota').textContent = 'Cargá las cantidades en unidades. Solo se guardan los productos con cantidad.';
+  $('#nGuardar').textContent = 'Guardar pedido'; $('#nCancelarEd').hidden = true; $('#nVend').disabled = false;
+  pintarElegido(); pintarProductos();
+}
+$('#nCancelarEd').onclick = () => { limpiarForm(); irA(ES_VEND ? 'mios' : 'pedidos'); };
+
+async function editarPedido(num) {
+  const [{ data: p, error }, { data: it }] = await Promise.all([
+    sb.from('pedidos').select('*').eq('numero', num).single(),
+    sb.from('pedidos_items').select('producto,rubro,unidades').eq('pedido_numero', num)]);
+  if (error) return toast(errTxt(error), true);
+  $('#dDet').close();
+  irA('nuevo'); $('#nListo').hidden = true; $('#nForm').hidden = false;
+  N.editando = num; N.version = p.version; N.vendedor = p.vendedor_id;
+  N.cant = new Map((it || []).map((i) => [i.producto, i.unidades])); N.extra = Object.fromEntries((it || []).map((i) => [i.producto, i.rubro]));
+  N.cliente = { cliente: p.cliente, cliente_nuevo_id: p.cliente_nuevo_id, nuevo: !!p.cliente_nuevo_id };
+  $('#nFecha').value = p.fecha_entrega; $('#nCom').value = p.comentario || '';
+  if (ES_ADMIN) { $('#nVend').value = p.vendedor_id; $('#nVend').disabled = true; }
+  $('#nTit').textContent = 'Modificar pedido N° ' + p.numero + ' (versión ' + p.version + ')';
+  $('#nNota').textContent = ES_ADMIN ? 'Al guardar se crea una versión nueva y despacho ve el aviso.' : 'Lo podés modificar hasta el ' + limiteTxt(p.fecha_entrega) + '. Al guardar, despacho ve el aviso y le mandás el cambio por WhatsApp.';
+  $('#nGuardar').textContent = 'Guardar cambios'; $('#nCancelarEd').hidden = false;
+  pintarElegido(); await cargarListasNuevo(); window.scrollTo(0, 0);
+}
+
+$('#nGuardar').onclick = async () => {
+  if (ES_ADMIN && !N.vendedor) return toast('Elegí el vendedor.', true);
+  if (!N.cliente) return toast('Elegí el cliente.', true);
+  if (!$('#nFecha').value) return toast('Poné la fecha de entrega.', true);
+  if (!N.cant.size) return toast('Cargá al menos un producto.', true);
+  const b = $('#nGuardar'); b.disabled = true; b.textContent = 'Guardando…';
+  try {
+    const num = await rpc('pedido_guardar', {
+      p_numero: N.editando, p_cliente: N.cliente.cliente_nuevo_id ? null : N.cliente.cliente, p_cliente_nuevo_id: N.cliente.cliente_nuevo_id || null,
+      p_fecha: $('#nFecha').value, p_comentario: $('#nCom').value, p_items: [...N.cant].map(([producto, unidades]) => ({ producto, unidades })),
+      p_vendedor_id: ES_ADMIN ? N.vendedor : null });
+    const d = await datosPedido(num);
+    if (N.editando && d.p.version === N.version) { toast('No hubo cambios.'); }
+    else mostrarListo(d);
+    limpiarForm();
+  } catch (e) { toast(errTxt(e), true); }
+  finally { b.disabled = false; b.textContent = N.editando ? 'Guardar cambios' : 'Guardar pedido'; }
+};
+function mostrarListo(d) {
+  const mod = d.p.version > 1;
+  $('#lTit').textContent = (mod ? 'Pedido N° ' + d.p.numero + ' modificado (versión ' + d.p.version + ')' : 'Pedido N° ' + d.p.numero + ' guardado');
+  $('#lTxt').textContent = d.p.cliente + ' · entrega ' + diaLargo(d.p.fecha_entrega) + ' · ' + n0(d.items.reduce((a, i) => a + i.unidades, 0)) + ' unidades';
+  prepararWa($('#lWa'), d);
+  $('#nForm').hidden = true; $('#nListo').hidden = false; window.scrollTo(0, 0);
+}
+$('#lOtro').onclick = () => { $('#nListo').hidden = true; $('#nForm').hidden = false; };
+$('#lVer').onclick = () => { $('#nListo').hidden = true; $('#nForm').hidden = false; irA(ES_VEND ? 'mios' : 'pedidos'); };
+
+// ---------- Cliente nuevo ----------
+const COND_IVA = ['Responsable inscripto', 'Monotributo', 'Consumidor final', 'Exento'];
+async function altaCliente(vendedorId) {
+  const r = await formulario('Cliente nuevo', 'Los datos van a administración para cargarlo en Finnegans. Mientras tanto ya le podés pasar pedidos.', [
+    { id: 'razon_social', label: 'Razón social *', req: true },
+    { id: 'nombre_fantasia', label: 'Nombre de fantasía' },
+    { id: 'cuit', label: 'CUIT', ph: '30-12345678-9' },
+    { id: 'condicion_iva', label: 'Condición de IVA', opciones: ['', ...COND_IVA] },
+    { id: 'domicilio', label: 'Domicilio' }, { id: 'localidad', label: 'Localidad' }, { id: 'provincia', label: 'Provincia' }, { id: 'codigo_postal', label: 'Código postal' },
+    { id: 'telefono', label: 'Teléfono', type: 'tel' }, { id: 'email', label: 'Email', type: 'email' }, { id: 'contacto', label: 'Persona de contacto' },
+    { id: 'condicion_pago', label: 'Condición de pago', ph: 'Contado, 15 días…' }, { id: 'comentario', label: 'Comentario', area: true },
+  ], async (v) => {
+    const cuit = (v.cuit || '').replace(/\D/g, '');
+    if (v.cuit && cuit.length !== 11) throw new Error('El CUIT tiene que tener 11 números.');
+    const fila = { ...v, vendedor_id: vendedorId, cuit: cuit ? cuit.slice(0, 2) + '-' + cuit.slice(2, 10) + '-' + cuit.slice(10) : null, condicion_iva: v.condicion_iva || null };
+    for (const k in fila) if (fila[k] === '') fila[k] = null;
+    const { data, error } = await sb.from('clientes_nuevos').insert(fila).select('id,razon_social,estado').single();
+    if (error) throw error;
+    return data;
+  });
+  return r;
+}
+$('#nCliNuevo').onclick = async () => {
+  if (ES_ADMIN && !N.vendedor) return toast('Primero elegí el vendedor.', true);
+  const c = await altaCliente(N.vendedor); if (!c) return;
+  toast('Cliente nuevo cargado.');
+  await cargarListasNuevo();
+  elegirCliente({ cliente: c.razon_social, cliente_nuevo_id: c.id, nuevo: true, estado_alta: c.estado });
+};
+
+// =====================================================================
+// DATOS DE UN PEDIDO, WHATSAPP E IMPRESIÓN
+// =====================================================================
+async function datosPedido(num) {
+  const [p, it, ve, hi, fa] = await Promise.all([
+    sb.from('pedidos').select('*').eq('numero', num).single(),
+    sb.from('pedidos_items').select('producto,rubro,es_queso,unidades').eq('pedido_numero', num),
+    sb.from('pedidos_versiones').select('*').eq('pedido_numero', num).order('version'),
+    sb.from('pedidos_historial').select('*').eq('pedido_numero', num).order('id'),
+    sb.from('pedidos_facturas').select('*').eq('pedido_numero', num).order('fecha')]);
+  if (p.error) throw p.error;
+  return { p: p.data, items: ordenarItems(it.data || []), versiones: ve.data || [], historial: hi.data || [], facturas: fa.data || [] };
+}
+const ordenarItems = (arr) => [...arr].sort((a, b) => (a.es_queso - b.es_queso) || String(a.rubro).localeCompare(String(b.rubro)) || a.producto.localeCompare(b.producto));
+const rubroDe = (i) => i.es_queso ? 'Quesos' : (i.rubro || 'Otros');
+
+function textoWa(d) {
+  const p = d.p, L = [];
+  const ult = d.versiones[d.versiones.length - 1];
+  if (p.estado === 'cancelado') {
+    L.push('*PEDIDO N° ' + p.numero + ' – CANCELADO*', 'Cliente: ' + p.cliente, 'Entrega: ' + diaLargo(p.fecha_entrega), 'Vendedor: ' + vendNom(p.vendedor_id));
+    if (p.motivo) L.push('Motivo: ' + p.motivo);
+    return L.join('\n');
+  }
+  if (p.version > 1) {
+    L.push('*PEDIDO N° ' + p.numero + ' – MODIFICADO (versión ' + p.version + ')*');
+    if (ult && ult.cambios) L.push('', '*Cambios:*', ult.cambios, '', '*Pedido completo:*');
+  } else L.push('*PEDIDO N° ' + p.numero + '*');
+  L.push('Vendedor: ' + vendNom(p.vendedor_id), 'Cliente: ' + p.cliente + (p.cliente_nuevo_id ? ' (cliente nuevo)' : ''), 'Entrega: ' + diaLargo(p.fecha_entrega));
+  if (p.estado === 'demorado') L.push('DEMORADO' + (p.motivo ? ': ' + p.motivo : ''));
+  let rub = null;
+  for (const i of d.items) { const r = rubroDe(i); if (r !== rub) { rub = r; L.push('', '_' + r + '_'); } L.push('• ' + i.unidades + ' × ' + i.producto); }
+  L.push('', 'Total: ' + d.items.reduce((a, i) => a + i.unidades, 0) + ' unidades');
+  if (p.comentario) L.push('', 'Comentario: ' + p.comentario);
+  return L.join('\n');
+}
+function prepararWa(a, d) {
+  a.href = 'https://wa.me/' + WA_DESPACHO + '?text=' + encodeURIComponent(textoWa(d));
+  a.onclick = () => { rpc('pedido_whatsapp', { p_numero: d.p.numero }).catch(() => {}); };
+}
+
+function proforma(d) {
+  const p = d.p;
+  const tb = h('tbody');
+  let rub = null;
+  for (const i of d.items) {
+    const r = rubroDe(i);
+    if (r !== rub) { rub = r; tb.append(h('tr', { class: 'rb' }, h('td', { colspan: '3' }, r))); }
+    tb.append(h('tr', {}, h('td', {}, i.producto), h('td', { class: 'u' }, n0(i.unidades)), h('td', { class: 'ck' }, '')));
+  }
+  return h('div', { class: 'proforma' },
+    h('div', { class: 'emp' }, h('div', {}, h('h1', {}, 'PEDIDO N° ' + String(p.numero).padStart(6, '0')), h('div', {}, EMPRESA)),
+      h('div', { style: 'text-align:right' }, 'Cargado: ' + fmt.fechaHora(p.creado_en), h('br'), 'Impreso: ' + fmt.fechaHora(new Date()))),
+    p.version > 1 ? h('div', { class: 'mod' }, 'VERSIÓN ' + p.version + ' (modificado el ' + fmt.fechaHora(p.modificado_en) + ') · Reemplaza a las impresiones anteriores') : null,
+    p.estado !== 'enviado' ? h('div', { class: 'mod' }, (ESTADOS[p.estado] || p.estado).toUpperCase() + (p.motivo ? ': ' + p.motivo : '')) : null,
+    h('table', {}, h('tbody', {},
+      h('tr', {}, h('th', {}, 'Cliente'), h('td', {}, p.cliente + (p.cliente_nuevo_id ? ' (cliente nuevo)' : ''))),
+      h('tr', {}, h('th', {}, 'Entrega'), h('td', {}, diaLargo(p.fecha_entrega))),
+      h('tr', {}, h('th', {}, 'Vendedor'), h('td', {}, vendNom(p.vendedor_id))))),
+    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', { class: 'u' }, 'Unidades'), h('th', {}, 'Preparado'))), tb,
+      h('tfoot', {}, h('tr', {}, h('th', {}, 'Total'), h('th', { class: 'u' }, n0(d.items.reduce((a, i) => a + i.unidades, 0))), h('th', {}, '')))),
+    p.comentario ? h('p', {}, h('b', {}, 'Comentarios: '), p.comentario) : null,
+    h('div', { class: 'firmas' }, h('div', {}, 'Preparó'), h('div', {}, 'Controló')));
+}
+function imprimir(lista) {
+  const imp = $('#imp'); imp.replaceChildren(...lista.map(proforma));
+  setTimeout(() => window.print(), 50);
+}
+
+// ---------- Formulario genérico en un cuadro ----------
+function formulario(titulo, nota, campos, alAceptar) {
+  return new Promise((resolve) => {
+    const dlg = $('#dForm'), cont = $('#fCampos');
+    $('#fTit').textContent = titulo; $('#fNota').textContent = nota || ''; $('#fNota').hidden = !nota; $('#fMsg').textContent = '';
+    cont.replaceChildren(...campos.map((c) => {
+      let inp;
+      if (c.opciones) inp = h('select', { name: c.id }, ...c.opciones.map((o) => h('option', { value: o, selected: o === c.valor }, o || '—')));
+      else if (c.area) inp = h('textarea', { name: c.id, required: c.req }, c.valor || '');
+      else inp = h('input', { name: c.id, type: c.type || 'text', required: c.req, placeholder: c.ph, value: c.valor || '', min: c.min });
+      return h('label', { class: 'campo', style: c.area ? 'grid-column:1/-1' : null }, c.label, inp);
+    }));
+    let listo = false;
+    const form = dlg.querySelector('form');
+    form.onsubmit = async (e) => {
+      if (e.submitter && e.submitter.value === 'no') return;
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      const v = {}; campos.forEach((c) => (v[c.id] = form.elements[c.id].value.trim()));
+      $('#fOk').disabled = true;
+      try { const r = alAceptar ? await alAceptar(v) : v; listo = true; dlg.close(); resolve(r || v); }
+      catch (err) { $('#fMsg').textContent = errTxt(err); }
+      finally { $('#fOk').disabled = false; }
+    };
+    dlg.onclose = () => { if (!listo) resolve(null); };
+    dlg.showModal();
+    const pri = cont.querySelector('input,select,textarea'); if (pri) pri.focus();
+  });
+}
+
+// =====================================================================
+// DETALLE DE UN PEDIDO
+// =====================================================================
+async function verPedido(num) {
+  let d;
+  try { d = await datosPedido(num); } catch (e) { return toast(errTxt(e), true); }
+  const p = d.p, c = $('#dCuerpo');
+  $('#dTit').textContent = 'Pedido N° ' + p.numero + (p.version > 1 ? ' · versión ' + p.version : '');
+  const abierto = ['enviado', 'demorado'].includes(p.estado);
+  const aTiempo = new Date() < limite(p.fecha_entrega);
+  const propio = ES_VEND && p.vendedor_id === miVend.id;
+
+  const acc = h('div', { class: 'acciones' });
+  const wa = h('a', { class: 'wa' }, p.estado === 'cancelado' ? 'Avisar cancelación por WhatsApp' : p.version > 1 ? 'Enviar modificación por WhatsApp' : 'Enviar por WhatsApp');
+  wa.target = '_blank'; wa.rel = 'noopener'; prepararWa(wa, d);
+  if (!ES_DESP) acc.append(wa);
+  if (abierto && (ES_ADMIN || (propio && aTiempo))) acc.append(h('button', { type: 'button', onclick: () => editarPedido(p.numero) }, 'Modificar'));
+  if (abierto && (ES_ADMIN || (propio && aTiempo))) acc.append(h('button', { type: 'button', onclick: () => accion('cancelar', d) }, 'Cancelar pedido'));
+  if (ES_ADMIN && p.estado === 'enviado') acc.append(h('button', { type: 'button', onclick: () => accion('demorado', d) }, 'Marcar demorado'));
+  if (ES_ADMIN && ['demorado', 'cancelado'].includes(p.estado)) acc.append(h('button', { type: 'button', onclick: () => accion('enviado', d) }, p.estado === 'demorado' ? 'Sacar de demorado' : 'Reactivar'));
+  if (ES_ADMIN && abierto) acc.append(h('button', { type: 'button', onclick: () => accion('facturado', d) }, 'Marcar facturado a mano'));
+  if ((ES_ADMIN || ES_DESP) && p.estado !== 'cancelado') acc.append(h('button', { type: 'button', onclick: () => accion('fecha', d) }, 'Cambiar fecha de entrega'));
+  if ((ES_ADMIN || ES_DESP) && p.aviso) acc.append(h('button', { type: 'button', class: 'pri', onclick: () => accion('visto', d) }, 'Visto'));
+  acc.append(h('button', { type: 'button', onclick: () => imprimir([d]) }, 'Imprimir proforma'));
+
+  const tb = h('tbody'); let rub = null;
+  for (const i of d.items) { const r = rubroDe(i); if (r !== rub) { rub = r; tb.append(h('tr', {}, h('td', { class: 'l', colspan: '2', style: 'color:var(--dusk);font-weight:600' }, r))); } tb.append(h('tr', {}, h('td', { class: 'l' }, i.producto), h('td', {}, n0(i.unidades)))); }
+
+  rc(c,
+    p.aviso ? h('div', { class: 'banda' }, 'Aviso para despacho: ' + p.aviso + ' (' + fmt.fechaHora(p.aviso_en) + '). Falta que despacho toque "Visto".') : null,
+    h('div', { class: 'kpis' },
+      h('div', { class: 'kpi' }, h('div', { class: 'et' }, 'Cliente'), h('div', { style: 'font-size:19px;font-weight:600;margin-top:6px' }, p.cliente), h('div', { class: 's' }, p.cliente_nuevo_id ? 'Cliente nuevo' : vendNom(p.vendedor_id))),
+      h('div', { class: 'kpi' }, h('div', { class: 'et' }, 'Entrega'), h('div', { style: 'font-size:19px;font-weight:600;margin-top:6px' }, diaLargo(p.fecha_entrega)), h('div', { class: 's' }, abierto ? (aTiempo ? (ES_VEND ? 'Lo podés modificar hasta el ' : 'El vendedor puede modificar hasta el ') + limiteTxt(p.fecha_entrega) : (ES_VEND ? 'Ya no lo podés modificar: avisá a administración' : 'Ya no lo puede modificar el vendedor')) : '')),
+      h('div', { class: 'kpi' }, h('div', { class: 'et' }, 'Estado'), h('div', { style: 'margin-top:8px' }, chip(p.estado)), h('div', { class: 's' }, p.motivo || (p.estado === 'facturado' ? (p.facturado_auto ? 'Detectado solo' : 'Marcado a mano') : '')))),
+    acc,
+    h('div', {}, h('h3', {}, 'Productos'), h('div', { class: 'scroll', style: 'max-height:none' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', {}, 'Unidades'))), tb,
+      h('tfoot', {}, h('tr', {}, h('th', { class: 'l' }, 'Total'), h('th', {}, n0(d.items.reduce((a, i) => a + i.unidades, 0)))))))),
+    p.comentario ? h('p', {}, h('b', {}, 'Comentarios: '), p.comentario) : null,
+    d.facturas.length ? h('p', { class: 'nota' }, 'Facturas vinculadas: ' + d.facturas.map((f) => f.comprobante + ' (' + fmt.fecha(f.fecha) + ')').join(', ')) : null,
+    d.versiones.length > 1 ? compararVersiones(d) : null,
+    historial(d));
+  $('#dDet').showModal();
+}
+
+function compararVersiones(d) {
+  const vs = d.versiones, cont = h('div', {});
+  const selA = h('select', {}, ...vs.map((v) => h('option', { value: v.version, selected: v.version === 1 }, 'Versión ' + v.version + (v.version === 1 ? ' (original)' : ''))));
+  const selB = h('select', {}, ...vs.map((v) => h('option', { value: v.version, selected: v.version === vs[vs.length - 1].version }, 'Versión ' + v.version)));
+  const out = h('div', {});
+  function pintar() {
+    const A = vs.find((v) => v.version === +selA.value), B = vs.find((v) => v.version === +selB.value);
+    const ma = new Map(A.items.map((i) => [i.producto, i])), mb = new Map(B.items.map((i) => [i.producto, i]));
+    const prods = ordenarItems([...new Map([...A.items, ...B.items].map((i) => [i.producto, i])).values()]);
+    const tb = h('tbody');
+    for (const i of prods) {
+      const a = ma.get(i.producto), b = mb.get(i.producto);
+      const cls = !a ? 'dif-mas' : !b ? 'dif-fuera' : a.unidades !== b.unidades ? 'dif-menos' : '';
+      tb.append(h('tr', { class: cls }, h('td', { class: 'l' }, i.producto), h('td', {}, a ? n0(a.unidades) : '—'), h('td', {}, b ? n0(b.unidades) : '—')));
+    }
+    const fila = (t, x, y) => x !== y ? h('p', { class: 'nota' }, t + ': ' + (x || '—') + ' → ' + (y || '—')) : null;
+    rc(out,
+      h('p', { class: 'nota' }, 'Versión ' + A.version + ': ' + fmt.fechaHora(A.creado_en) + ' por ' + (A.usuario_nombre || '—') + ' · Versión ' + B.version + ': ' + fmt.fechaHora(B.creado_en) + ' por ' + (B.usuario_nombre || '—')),
+      fila('Cliente', A.cliente, B.cliente), fila('Entrega', fmt.fecha(A.fecha_entrega), fmt.fecha(B.fecha_entrega)), fila('Comentario', A.comentario, B.comentario),
+      h('div', { class: 'scroll', style: 'max-height:none' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', {}, 'Versión ' + A.version), h('th', {}, 'Versión ' + B.version))), tb)),
+      h('p', { class: 'nota' }, 'Verde: producto agregado · Amarillo: cambió la cantidad · Rojo tachado: se quitó.'));
+  }
+  selA.onchange = selB.onchange = pintar; pintar();
+  cont.append(h('h3', {}, 'Versiones del pedido'), h('div', { class: 'filtros' }, selA, h('span', {}, 'contra'), selB), out);
+  return cont;
+}
+
+function historial(d) {
+  const TIT = { alta: 'Pedido cargado', modificacion: 'Modificado', estado: 'Cambio de estado', fecha: 'Cambio de fecha de entrega', visto: 'Despacho vio el cambio', whatsapp: 'WhatsApp', facturado: 'Facturado' };
+  return h('div', {}, h('h3', {}, 'Historial'), h('ul', { class: 'hist' }, ...d.historial.map((x) =>
+    h('li', {}, h('b', {}, TIT[x.tipo] || x.tipo), ' · ', h('span', { class: 'q' }, fmt.fechaHora(x.cuando) + ' · ' + (x.usuario_nombre || '—')),
+      x.antes || x.despues ? h('div', {}, [x.antes, x.despues].filter(Boolean).join(' → ')) : null,
+      x.motivo ? h('div', { class: x.tipo === 'modificacion' ? 'cambios' : 'q' }, x.tipo === 'modificacion' ? x.motivo : 'Motivo: ' + x.motivo) : null))));
+}
+
+async function accion(que, d) {
+  const p = d.p, num = p.numero;
+  try {
+    if (que === 'cancelar') {
+      const r = await formulario('Cancelar el pedido N° ' + num, null, [{ id: 'motivo', label: 'Motivo *', req: true, area: true }], (v) => rpc('pedido_cancelar', { p_numero: num, p_motivo: v.motivo }).then(() => v));
+      if (!r) return;
+      const nd = await datosPedido(num); $('#dDet').close();
+      $('#wTit').textContent = 'Pedido N° ' + num + ' cancelado'; $('#wTxt').textContent = 'Avisale a despacho por WhatsApp para que no lo prepare.';
+      prepararWa($('#wLnk'), nd); $('#dWa').showModal();
+    } else if (que === 'demorado') {
+      const r = await formulario('Marcar demorado el pedido N° ' + num, 'Por ejemplo: esperando un pago.', [{ id: 'motivo', label: 'Motivo *', req: true, area: true }], (v) => rpc('pedido_cambiar_estado', { p_numero: num, p_estado: 'demorado', p_motivo: v.motivo }).then(() => v));
+      if (!r) return; toast('Pedido demorado. Despacho ve el aviso.');
+    } else if (que === 'enviado' || que === 'facturado') {
+      const r = await formulario(que === 'facturado' ? 'Marcar facturado a mano' : 'Volver a "enviado"', que === 'facturado' ? 'Normalmente se marca solo al cargar el reporte de ventas. Usalo si la factura no se detectó.' : null,
+        [{ id: 'motivo', label: 'Comentario', area: true }], (v) => rpc('pedido_cambiar_estado', { p_numero: num, p_estado: que, p_motivo: v.motivo }).then(() => v));
+      if (!r) return; toast('Listo.');
+    } else if (que === 'fecha') {
+      const r = await formulario('Cambiar la fecha de entrega', 'Fecha actual: ' + diaLargo(p.fecha_entrega) + '. Queda registrado en el historial.',
+        [{ id: 'fecha', label: 'Nueva fecha *', type: 'date', req: true, valor: p.fecha_entrega }, { id: 'motivo', label: 'Motivo *', req: true, area: true }],
+        (v) => rpc('pedido_cambiar_fecha', { p_numero: num, p_fecha: v.fecha, p_motivo: v.motivo }).then(() => v));
+      if (!r) return; toast('Fecha cambiada.');
+    } else if (que === 'visto') {
+      await rpc('pedido_visto', { p_numero: num }); toast('Marcado como visto.');
+    }
+    $('#dDet').close(); refrescar();
+  } catch (e) { toast(errTxt(e), true); }
+}
+function refrescar() { const t = (tabs.find((b) => b.getAttribute('aria-selected') === 'true') || {}).dataset; if (t && CARGAR[t.t]) CARGAR[t.t](); }
+
+// =====================================================================
+// MIS PEDIDOS (vendedor)
+// =====================================================================
+async function cargarMios() {
+  const est = $('#mEstado').value;
+  try {
+    let q = () => { let x = sb.from('pedidos').select('numero,cliente,fecha_entrega,estado,version,motivo,pedidos_items(unidades)').gte('fecha_entrega', sumarDias(hoyISO(), -90)).order('fecha_entrega', { ascending: false }).order('numero', { ascending: false });
+      if (est === 'activos') x = x.in('estado', ['enviado', 'demorado']); else if (est) x = x.eq('estado', est); return x; };
+    const filas = await traerTodo(q);
+    const tb = $('#mBody'); tb.replaceChildren();
+    if (!filas.length) tb.append(h('tr', {}, h('td', { colspan: '7', class: 'vacio' }, 'No hay pedidos.')));
+    for (const p of filas) {
+      const ab = ['enviado', 'demorado'].includes(p.estado), at = new Date() < limite(p.fecha_entrega);
+      tb.append(h('tr', { onclick: () => verPedido(p.numero) },
+        h('td', {}, p.numero), h('td', { class: 'l' }, p.cliente), h('td', {}, diaCorto(p.fecha_entrega)),
+        h('td', { class: 'l' }, chip(p.estado), p.motivo && p.estado === 'demorado' ? ' ' + p.motivo : ''),
+        h('td', {}, n0(p.pedidos_items.reduce((a, i) => a + i.unidades, 0))), h('td', {}, p.version),
+        h('td', { class: 'l ' + (ab && !at ? 'warn' : '') }, ab ? (at ? limiteTxt(p.fecha_entrega) : 'Ya no (avisá a administración)') : '—')));
+    }
+  } catch (e) { toast(errTxt(e), true); }
+}
+$('#mEstado').onchange = cargarMios; $('#mAct').onclick = cargarMios;
+
+async function cargarMisClientes() {
+  const { data, error } = await sb.from('clientes_nuevos').select('*').order('creado_en', { ascending: false });
+  if (error) return toast(errTxt(error), true);
+  const EST = { pendiente: 'Pendiente de alta', exportado: 'En carga en Finnegans', alta: 'Dado de alta' };
+  U.tabla($('#mcBody'), data, [{ k: 'creado_en', f: fmt.fechaHora, l: 1 }, { k: 'razon_social', l: 1 }, { k: 'cuit', l: 1 }, { k: 'localidad', l: 1 }, { k: 'estado', f: (v) => EST[v] || v, l: 1 }], 'Todavía no cargaste clientes nuevos.');
+}
+$('#mcNuevo').onclick = async () => { const c = await altaCliente(miVend.id); if (c) { toast('Cliente nuevo cargado.'); cargarMisClientes(); cargadas.nuevo = false; } };
+
+// =====================================================================
+// PEDIDOS (administración y despacho)
+// =====================================================================
+if (ES_ADMIN || ES_DESP) {
+  $('#pDesde').value = sumarDias(hoyISO(), ES_DESP ? -1 : -7);
+  $('#pHasta').value = sumarDias(hoyISO(), 30);
+  $('#pVend').append(...VENDS.map((v) => h('option', { value: v.id }, v.nombre + (v.activo ? '' : ' (baja)'))));
+}
+let LISTA = [];
+async function cargarPedidos() {
+  try {
+    const est = $('#pEstado').value, ven = $('#pVend').value;
+    const filas = await traerTodo(() => {
+      let x = sb.from('pedidos').select('*,pedidos_items(unidades),pedidos_facturas(comprobante)').gte('fecha_entrega', $('#pDesde').value).lte('fecha_entrega', $('#pHasta').value);
+      if (est === 'activos') x = x.in('estado', ['enviado', 'demorado']); else if (est) x = x.eq('estado', est);
+      if (ven) x = x.eq('vendedor_id', +ven);
+      return x.order('fecha_entrega').order('numero');
+    });
+    // Los cambios sin ver se muestran aunque estén fuera del filtro de fechas
+    const { data: avs } = await sb.from('pedidos').select('*,pedidos_items(unidades),pedidos_facturas(comprobante)').not('aviso', 'is', null);
+    const vistos = new Set(filas.map((f) => f.numero));
+    for (const a of avs || []) if (!vistos.has(a.numero)) filas.push(a);
+    LISTA = filas; pintarPedidos();
+    const nav = (avs || []).length;
+    $('#pBanda').hidden = !nav;
+    $('#pBanda').textContent = nav === 1 ? 'Hay 1 pedido con cambios que despacho todavía no vio. Está arriba de todo, en rojo.' : 'Hay ' + nav + ' pedidos con cambios que despacho todavía no vio. Están arriba de todo, en rojo.';
+  } catch (e) { toast(errTxt(e), true); }
+}
+function pintarPedidos() {
+  const q = norm($('#pCli').value), solo = $('#pSoloAv').checked;
+  const filas = LISTA.filter((p) => (!q || norm(p.cliente).includes(q) || String(p.numero) === q) && (!solo || p.aviso))
+    .sort((a, b) => (!!b.aviso - !!a.aviso) || a.fecha_entrega.localeCompare(b.fecha_entrega) || a.numero - b.numero);
+  const tb = $('#pBody'); tb.replaceChildren();
+  if (!filas.length) tb.append(h('tr', {}, h('td', { colspan: '10', class: 'vacio' }, 'No hay pedidos con estos filtros.')));
+  let uds = 0;
+  for (const p of filas) {
+    const u = p.pedidos_items.reduce((a, i) => a + i.unidades, 0); uds += u;
+    tb.append(h('tr', { class: p.aviso ? 'aviso' : '', onclick: () => verPedido(p.numero) },
+      h('td', {}, p.numero), h('td', { class: 'l av' }, p.aviso || ''), h('td', {}, diaCorto(p.fecha_entrega)), h('td', { class: 'l' }, p.cliente),
+      h('td', { class: 'l' }, vendNom(p.vendedor_id)), h('td', { class: 'l' }, chip(p.estado)), h('td', {}, n0(u)), h('td', {}, p.version),
+      h('td', { class: 'l' }, fmt.fechaHora(p.creado_en)), h('td', { class: 'l' }, p.pedidos_facturas.map((f) => f.comprobante).join(', ') || '—')));
+  }
+  $('#pRes').textContent = filas.length + (filas.length === 1 ? ' pedido · ' : ' pedidos · ') + n0(uds) + ' unidades';
+  return filas;
+}
+['pDesde', 'pHasta', 'pEstado', 'pVend'].forEach((id) => ($('#' + id).onchange = cargarPedidos));
+$('#pCli').addEventListener('input', pintarPedidos); $('#pSoloAv').onchange = pintarPedidos; $('#pAct').onclick = cargarPedidos;
+$('#pImp').onclick = async () => {
+  const filas = pintarPedidos().filter((p) => p.estado !== 'cancelado');
+  if (!filas.length) return toast('No hay pedidos para imprimir.', true);
+  if (filas.length > 60) return toast('Son ' + filas.length + ' pedidos. Achicá el filtro (máximo 60).', true);
+  try {
+    const nums = filas.map((p) => p.numero);
+    const { data: it, error } = await sb.from('pedidos_items').select('pedido_numero,producto,rubro,es_queso,unidades').in('pedido_numero', nums);
+    if (error) throw error;
+    imprimir(filas.map((p) => ({ p, items: ordenarItems(it.filter((i) => i.pedido_numero === p.numero)) })));
+  } catch (e) { toast(errTxt(e), true); }
+};
+$('#pFact').onclick = async () => {
+  try { const n = await rpc('pedidos_buscar_facturas'); toast(n ? n + ' pedidos pasaron a facturado.' : 'No se encontraron facturas nuevas para pedidos abiertos.'); cargarPedidos(); }
+  catch (e) { toast(errTxt(e), true); }
+};
+// Despacho: se actualiza solo cada 2 minutos
+if (ES_DESP) setInterval(() => { if (!$('#t-pedidos').hidden && !$('#dDet').open && !$('#dForm').open) cargarPedidos(); }, 120000);
+
+// =====================================================================
+// PEDIDO vs FACTURA (administración)
+// =====================================================================
+if (ES_ADMIN) { $('#cDesde').value = sumarDias(hoyISO(), -30); $('#cHasta').value = hoyISO(); }
+async function cargarControl() {
+  try {
+    const filas = await rpcTodo('pedidos_control', { p_desde: $('#cDesde').value, p_hasta: $('#cHasta').value });
+    const rf = $('#cRes').value, vis = filas.filter((r) => !rf || r.resultado === rf);
+    const cuenta = (r) => filas.filter((x) => x.resultado === r).length;
+    $('#cKpis').replaceChildren(...['Completo', 'Parcial', 'Diferencia', 'Sin factura', 'Faltan pesos'].map((r) =>
+      h('div', { class: 'kpi' }, h('div', { class: 'et' }, r), h('div', { class: 'v' + (r === 'Completo' ? ' ok' : (r === 'Parcial' || r === 'Diferencia') && cuenta(r) ? ' bad' : '') }, cuenta(r)), h('div', { class: 's' }, 'de ' + filas.length + ' pedidos'))));
+    const sinPeso = filas.reduce((a, r) => a + Number(r.productos_sin_peso || 0), 0);
+    $('#cAvPesos').hidden = !sinPeso;
+    $('#cAvPesos').textContent = (sinPeso === 1 ? 'Hay 1 producto pedido' : 'Hay ' + sinPeso + ' productos pedidos') + ' sin peso aproximado. Cargalos en "Vendedores y pesos" para que el control sea completo.';
+    const CLS = { Completo: 'ok', Parcial: 'warn', Diferencia: 'bad' };
+    U.tabla($('#cBody'), vis, [
+      { k: 'numero' }, { k: 'fecha_entrega', f: diaCorto }, { k: 'cliente', l: 1 }, { k: 'vendedor', l: 1 }, { k: 'estado', f: (v) => ESTADOS[v] || v, l: 1 },
+      { k: 'unidades', f: n0 }, { k: 'kg_estimados', f: kg }, { k: 'kg_facturados', f: kg },
+      { k: (r) => r.kg_estimados == null ? null : Number(r.kg_facturados) - Number(r.kg_estimados), f: (v) => v == null ? '—' : (v > 0 ? '+' : '') + kg(v) },
+      { k: 'resultado', l: 1, cls: (v) => CLS[v] }, { k: 'comprobantes', l: 1 }], 'No hay pedidos en este período.');
+    [...$('#cBody').children].forEach((tr, i) => { if (vis[i]) tr.onclick = () => verControl(vis[i]); });
+  } catch (e) { toast(errTxt(e), true); }
+}
+['cDesde', 'cHasta', 'cRes'].forEach((id) => ($('#' + id).onchange = cargarControl)); $('#cAct').onclick = cargarControl;
+async function verControl(r) {
+  try {
+    const det = await rpc('pedido_control_detalle', { p_numero: r.numero });
+    const CLS = { OK: 'ok', Parcial: 'warn', 'No salió': 'bad', 'De más': 'bad', 'No pedido': 'bad' };
+    const tb = h('tbody');
+    U.tabla(tb, det, [{ k: 'producto', l: 1 }, { k: 'unidades', f: n0 }, { k: 'kg_unidad', f: (v) => v == null ? '—' : Number(v).toLocaleString('es-AR') }, { k: 'kg_estimados', f: kg }, { k: 'kg_facturados', f: kg }, { k: 'resultado', l: 1, cls: (v) => CLS[v] }]);
+    $('#dTit').textContent = 'Pedido N° ' + r.numero + ' contra factura';
+    rc($('#dCuerpo'),
+      h('p', { class: 'lead' }, r.cliente + ' · entrega ' + diaLargo(r.fecha_entrega) + ' · ', h('b', {}, r.resultado)),
+      h('p', { class: 'nota' }, 'Comprobantes: ' + (r.comprobantes || 'ninguno') + '. Tolerancia ±15 % por producto.'),
+      h('div', { class: 'scroll', style: 'max-height:none' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', {}, 'Unidades pedidas'), h('th', {}, 'Kg por unidad'), h('th', {}, 'Kg estimados'), h('th', {}, 'Kg facturados'), h('th', { class: 'l' }, 'Resultado'))), tb)),
+      h('div', { class: 'acciones' }, h('button', { type: 'button', onclick: () => { $('#dDet').close(); verPedido(r.numero); } }, 'Ver el pedido')));
+    $('#dDet').showModal();
+  } catch (e) { toast(errTxt(e), true); }
+}
+
+// =====================================================================
+// CLIENTES (administración)
+// =====================================================================
+let CN = [], ASIG = [];
+async function cargarClientes() {
+  try {
+    const [{ data: cn, error: e1 }, as] = await Promise.all([
+      sb.from('clientes_nuevos').select('*').order('creado_en', { ascending: false }),
+      traerTodo(() => sb.from('clientes_asignados').select('*').order('cliente'))]);
+    if (e1) throw e1; CN = cn || []; ASIG = as;
+    pintarCN(); prepararAsignacion(); pintarAsig();
+  } catch (e) { toast(errTxt(e), true); }
+}
+function pintarCN() {
+  const est = $('#cnEstado').value, filas = CN.filter((c) => !est || c.estado === est);
+  const EST = { pendiente: 'Pendiente', exportado: 'Exportado', alta: 'Dado de alta' };
+  const tb = $('#cnBody'); tb.replaceChildren();
+  if (!filas.length) tb.append(h('tr', {}, h('td', { colspan: '10', class: 'vacio' }, 'No hay clientes nuevos en este estado.')));
+  for (const c of filas) tb.append(h('tr', {},
+    h('td', { class: 'l' }, fmt.fechaHora(c.creado_en)), h('td', { class: 'l' }, vendNom(c.vendedor_id)), h('td', { class: 'l' }, c.razon_social + (c.nombre_fantasia ? ' (' + c.nombre_fantasia + ')' : '')),
+    h('td', { class: 'l' }, c.cuit || '—'), h('td', { class: 'l' }, c.condicion_iva || '—'), h('td', { class: 'l' }, [c.localidad, c.provincia].filter(Boolean).join(', ') || '—'),
+    h('td', { class: 'l' }, c.telefono || '—'), h('td', { class: 'l' }, EST[c.estado] || c.estado), h('td', { class: 'l' }, c.nombre_finnegans || '—'),
+    h('td', {}, c.estado !== 'alta' ? h('button', { type: 'button', onclick: () => darDeAlta(c) }, 'Dar de alta') : '')));
+}
+$('#cnEstado').onchange = pintarCN;
+async function darDeAlta(c) {
+  const r = await formulario('Dar de alta: ' + c.razon_social, 'Escribí el nombre exacto con que quedó en Finnegans (como aparece en el reporte de ventas). El cliente queda asignado a ' + vendNom(c.vendedor_id) + ' y sus pedidos se cruzan con las facturas.',
+    [{ id: 'nombre', label: 'Nombre en Finnegans *', req: true, valor: c.razon_social.toUpperCase() }],
+    async (v) => { const { error } = await sb.from('clientes_nuevos').update({ nombre_finnegans: v.nombre }).eq('id', c.id); if (error) throw error; return v; });
+  if (r) { toast('Cliente dado de alta.'); cargarClientes(); }
+}
+$('#cnExp').onclick = async () => {
+  const pend = CN.filter((c) => c.estado === 'pendiente');
+  if (!pend.length) return toast('No hay clientes pendientes.', true);
+  const cols = [['Razón social', 'razon_social'], ['Nombre de fantasía', 'nombre_fantasia'], ['CUIT', 'cuit'], ['Condición de IVA', 'condicion_iva'], ['Domicilio', 'domicilio'], ['Localidad', 'localidad'], ['Provincia', 'provincia'], ['Código postal', 'codigo_postal'],
+    ['Teléfono', 'telefono'], ['Email', 'email'], ['Contacto', 'contacto'], ['Condición de pago', 'condicion_pago'], ['Vendedor', (c) => vendNom(c.vendedor_id)], ['Comentario', 'comentario'], ['Fecha de carga', (c) => fmt.fecha(c.creado_en.slice(0, 10))]];
+  const esc = (v) => { const t = v == null ? '' : String(v).replace(/\r?\n/g, ' '); return /[;"]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const csv = [cols.map((c) => c[0]).join(';'), ...pend.map((c) => cols.map(([, k]) => esc(typeof k === 'function' ? k(c) : c[k])).join(';'))].join('\r\n');
+  const a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })), download: 'clientes_nuevos_' + hoyISO() + '.csv' });
+  document.body.append(a); a.click(); a.remove();
+  const r = await formulario('¿Marcarlos como exportados?', 'Se descargaron ' + pend.length + ' clientes. Si los vas a importar en Finnegans, marcalos como exportados para que no se descarguen de nuevo.', [],
+    async () => { const { error } = await sb.from('clientes_nuevos').update({ estado: 'exportado', exportado_en: new Date().toISOString() }).in('id', pend.map((c) => c.id)); if (error) throw error; return true; });
+  if (r) { toast('Marcados como exportados.'); cargarClientes(); }
+};
+
+const asSel = new Set();
+function prepararAsignacion() {
+  const f = $('#asFiltro'), cur = f.value;
+  f.replaceChildren(h('option', { value: '' }, 'Todos los vendedores'), h('option', { value: 'sin' }, 'Sin asignar (' + ASIG.filter((a) => !a.vendedor_id).length + ')'),
+    ...VENDS.map((v) => h('option', { value: v.id }, v.nombre + (v.activo ? '' : ' (baja)') + ' (' + ASIG.filter((a) => a.vendedor_id === v.id).length + ')')));
+  f.value = cur;
+  $('#asDestino').replaceChildren(h('option', { value: '' }, 'Pasar a…'), ...VENDS.filter((v) => v.activo).map((v) => h('option', { value: v.id }, v.nombre)), h('option', { value: 'sin' }, 'Sin asignar'));
+}
+function asigVisibles() {
+  const f = $('#asFiltro').value, q = norm($('#asBuscar').value);
+  return ASIG.filter((a) => (!f || (f === 'sin' ? !a.vendedor_id : a.vendedor_id === +f)) && (!q || norm(a.cliente).includes(q)));
+}
+function pintarAsig() {
+  const vis = asigVisibles(), ORI = { inicial: 'Carga inicial', finnegans: 'Finnegans', manual: 'Reasignado', alta: 'Cliente nuevo' };
+  const tb = $('#asBody'); tb.replaceChildren();
+  if (!vis.length) tb.append(h('tr', {}, h('td', { colspan: '5', class: 'vacio' }, 'No hay clientes con este filtro.')));
+  for (const a of vis.slice(0, 1000)) {
+    const ck = h('input', { type: 'checkbox', checked: asSel.has(a.cliente), 'aria-label': 'Elegir ' + a.cliente, onchange: (e) => { e.target.checked ? asSel.add(a.cliente) : asSel.delete(a.cliente); contarSel(); } });
+    tb.append(h('tr', {}, h('td', { class: 'l' }, ck), h('td', { class: 'l' }, a.cliente), h('td', { class: 'l ' + (a.vendedor_id ? '' : 'warn') }, a.vendedor_id ? vendNom(a.vendedor_id) : 'Sin asignar'),
+      h('td', { class: 'l' }, fmt.fecha(String(a.desde).slice(0, 10))), h('td', { class: 'l' }, ORI[a.origen] || a.origen)));
+  }
+  $('#asTodos').checked = vis.length > 0 && vis.every((a) => asSel.has(a.cliente));
+  contarSel();
+}
+function contarSel() { $('#asSel').textContent = asSel.size ? asSel.size + (asSel.size === 1 ? ' cliente elegido' : ' clientes elegidos') : 'Ninguno elegido'; }
+$('#asFiltro').onchange = pintarAsig; $('#asBuscar').addEventListener('input', pintarAsig);
+$('#asTodos').onchange = (e) => { for (const a of asigVisibles()) e.target.checked ? asSel.add(a.cliente) : asSel.delete(a.cliente); pintarAsig(); };
+$('#asReasignar').onclick = async () => {
+  const d = $('#asDestino').value;
+  if (!asSel.size) return toast('Elegí al menos un cliente.', true);
+  if (!d) return toast('Elegí a qué vendedor pasarlos.', true);
+  try {
+    const n = await rpc('clientes_reasignar', { p_clientes: [...asSel], p_vendedor_id: d === 'sin' ? null : +d });
+    toast(n + (n === 1 ? ' cliente reasignado.' : ' clientes reasignados.')); asSel.clear(); cargarClientes(); cargadas.nuevo = false;
+  } catch (e) { toast(errTxt(e), true); }
+};
+
+// =====================================================================
+// VENDEDORES Y PESOS (administración)
+// =====================================================================
+let PESOS = new Map(), PRODS_W = [];
+async function cargarConfig() {
+  try {
+    const [us, pr, { data: pw, error: e3 }] = await Promise.all([rpcTodo('pd_usuarios_ventas'), rpcTodo('pedidos_productos'), sb.from('pesos_pedido').select('producto,kg_unidad')]);
+    if (e3) throw e3;
+    await cargarVendedores();
+    const tb = $('#vBody'); tb.replaceChildren();
+    if (!VENDS.length) tb.append(h('tr', {}, h('td', { colspan: '6', class: 'vacio' }, 'No hay vendedores. Se cargan solos del reporte de ventas por artículo.')));
+    for (const v of VENDS) {
+      const su = h('select', {}, h('option', { value: '' }, '— Sin usuario —'), ...us.map((u) => h('option', { value: u.id, selected: u.id === v.usuario_id }, u.nombre || u.id)));
+      const tel = h('input', { type: 'tel', value: v.telefono || '', style: 'width:150px' });
+      const q = h('input', { type: 'checkbox', checked: v.ve_quesos, 'aria-label': 'Ve quesos' }), ac = h('input', { type: 'checkbox', checked: v.activo, 'aria-label': 'Activo' });
+      const b = h('button', { type: 'button', onclick: async () => {
+        const { error } = await sb.from('vendedores').update({ usuario_id: su.value || null, telefono: tel.value.trim() || null, ve_quesos: q.checked, activo: ac.checked }).eq('id', v.id);
+        if (error) return toast(/unique|duplicate/i.test(error.message) ? 'Ese usuario ya está asociado a otro vendedor.' : errTxt(error), true);
+        toast('Guardado: ' + v.nombre); cargadas.nuevo = false;
+      } }, 'Guardar');
+      tb.append(h('tr', {}, h('td', { class: 'l' }, v.nombre), h('td', { class: 'l' }, su), h('td', { class: 'l' }, tel), h('td', { class: 'l' }, q), h('td', { class: 'l' }, ac), h('td', {}, b)));
+    }
+    PESOS = new Map((pw || []).map((r) => [r.producto, r.kg_unidad])); PRODS_W = pr;
+    pintarPesos();
+  } catch (e) { toast(errTxt(e), true); }
+}
+function pintarPesos() {
+  const q = norm($('#wBuscar').value), tb = $('#wBody'); tb.replaceChildren();
+  const lista = PRODS_W.filter((p) => !q || norm(p.producto).includes(q));
+  for (const p of lista) {
+    const actual = PESOS.has(p.producto) ? Number(PESOS.get(p.producto)).toLocaleString('es-AR', { maximumFractionDigits: 3 }) : '';
+    const inp = h('input', { type: 'text', inputmode: 'decimal', value: actual, placeholder: '—', style: 'width:110px;text-align:right', 'data-p': p.producto, 'aria-label': 'Kg por unidad de ' + p.producto });
+    tb.append(h('tr', {}, h('td', { class: 'l' }, p.es_queso ? 'Quesos' : p.rubro), h('td', { class: 'l' }, p.producto), h('td', {}, inp)));
+  }
+  $('#wRes').textContent = PESOS.size + ' de ' + PRODS_W.length + ' productos con peso';
+}
+$('#wBuscar').addEventListener('input', pintarPesos);
+$('#wGuardar').onclick = async () => {
+  const sube = [], borra = [], malos = [];
+  document.querySelectorAll('#wBody input[data-p]').forEach((i) => {
+    const t = i.value.trim().replace(/\./g, (m, o, str) => (str.includes(',') ? '' : '.')).replace(',', '.');
+    const p = i.dataset.p, v = t === '' ? null : Number(t), ant = PESOS.has(p) ? Number(PESOS.get(p)) : null;
+    if (t !== '' && !(v > 0)) { malos.push(p); return; }
+    if (v === ant) return;
+    if (v == null || !(v > 0)) { if (ant != null) borra.push(p); } else sube.push({ producto: p, kg_unidad: v, actualizado_en: new Date().toISOString() });
+  });
+  if (malos.length) return toast('Revisá el peso de: ' + malos.join(', ') + '. Tiene que ser un número mayor que 0, por ejemplo 4,2.', true);
+  if (!sube.length && !borra.length) return toast('No hay cambios.');
+  try {
+    if (sube.length) { const { error } = await sb.from('pesos_pedido').upsert(sube); if (error) throw error; }
+    if (borra.length) { const { error } = await sb.from('pesos_pedido').delete().in('producto', borra); if (error) throw error; }
+    toast('Pesos guardados (' + (sube.length + borra.length) + ' cambios).'); cargarConfig();
+  } catch (e) { toast(errTxt(e), true); }
+};
+
+// =====================================================================
+const CARGAR = { nuevo: prepararNuevo, mios: cargarMios, misclientes: cargarMisClientes, pedidos: cargarPedidos, control: cargarControl, clientes: cargarClientes, config: cargarConfig };
+irA(ES_VEND ? 'nuevo' : 'pedidos');
+})();
+</script>
+</body>
+</html>
