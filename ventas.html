@@ -20,6 +20,16 @@ table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(-
 #t-productos .kpi .v{font-size:clamp(24px,2.3vw,32px)}
 .kpi .v.vk{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 #t-productos .kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+/* Buscador de clientes: muestra los que coinciden mientras se escribe */
+.ac{position:relative;flex:1 1 320px;max-width:480px}
+.ac input{width:100%}
+.ac ul{position:absolute;z-index:30;top:100%;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg2);border:1px solid var(--line);border-radius:10px;max-height:340px;overflow:auto;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.ac li{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 12px;border-radius:8px;cursor:pointer}
+.ac li small{margin-left:auto;color:var(--mut);font-size:13px;white-space:nowrap}
+.ac li[aria-selected=true],.ac li:hover{background:var(--bg3);color:var(--acc)}
+.ac li.nada{cursor:default;color:var(--mut)}
+.conc{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.conc input{width:90px}
 </style>
 </head>
 <body>
@@ -71,21 +81,17 @@ table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(-
       </div>
       <div class="kpis">
         <div class="kpi"><div class="et" id="vk1e">Kilos del mes</div><div class="v" id="vk1">—</div><div class="s" id="vk1s">—</div></div>
-        <div class="kpi"><div class="et" id="vk2e">$ con IVA del mes</div><div class="v" id="vk2">—</div><div class="s" id="vk2s">—</div></div>
         <div class="kpi"><div class="et">Proyección en kilos</div><div class="v" id="vk3">—</div><div class="s" id="vk3s">—</div></div>
-        <div class="kpi"><div class="et">Proyección en $</div><div class="v" id="vk4">—</div><div class="s" id="vk4s">—</div></div>
+        <div class="kpi"><div class="et" id="vk2e">$ con IVA del mes</div><div class="v" id="vk2">—</div><div class="s" id="vk2s">—</div></div>
         <div class="kpi"><div class="et">Clientes activos</div><div class="v ok" id="vk5">—</div><div class="s">Compraron en los últimos 90 días</div></div>
         <div class="kpi"><div class="et">Clientes perdidos</div><div class="v bad" id="vk6">—</div><div class="s">Compraban en los 90 días anteriores y en los últimos 90 no</div></div>
       </div>
-      <div class="grid2">
-        <div class="card"><h2 id="vgTK">Kilos acumulados del mes</h2><p class="nota">Rosa: este mes. Violeta punteado: proyección. Gris: el mismo mes del año anterior.</p><div class="graf" style="height:300px"><canvas id="vgK" role="img" aria-label="Kilos acumulados contra el año anterior"></canvas></div></div>
-        <div class="card"><h2 id="vgTP">$ con IVA acumulados del mes</h2><p class="nota">Rosa: este mes. Violeta punteado: proyección. Gris: el mismo mes del año anterior.</p><div class="graf" style="height:300px"><canvas id="vgP" role="img" aria-label="Pesos acumulados contra el año anterior"></canvas></div></div>
-      </div>
+      <div class="card"><h2 id="vgTK">Kilos acumulados del mes</h2><p class="nota">Rosa: este mes. Violeta punteado: proyección. Gris: el mismo mes del año anterior.</p><div class="graf" style="height:320px"><canvas id="vgK" role="img" aria-label="Kilos acumulados contra el año anterior"></canvas></div></div>
       <div class="card" id="vListaC" hidden><h2 id="vListaT">Clientes perdidos</h2>
         <div class="scroll"><table><thead><tr><th>Cliente</th><th>Última compra</th><th>Kilos en los 90 días anteriores</th><th>$ en los 90 días anteriores</th></tr></thead><tbody id="vLista"></tbody></table></div></div>
-      <div class="card"><h2 id="vTablaT">Mes en curso contra el mismo mes del año anterior</h2>
-        <p class="nota">"Año anterior" compara los mismos días del mes (del 1 al día de hoy). Tocá una fila para ver el detalle de ese vendedor.</p>
-        <div class="scroll"><table class="clic"><thead><tr><th>Vendedor</th><th>Kilos mes</th><th>Kilos año ant.</th><th>Var.</th><th>$ mes</th><th>$ año ant.</th><th>Var.</th><th>Proyección kg</th><th>Proyección $</th><th>Mes completo año ant. kg</th><th>Mes completo año ant. $</th><th>Clientes activos</th><th>Clientes perdidos</th></tr></thead><tbody id="vTabla"></tbody></table></div></div>
+      <div class="card"><h2 id="vTablaT">Mes en curso contra el mismo mes del año anterior, en kilos</h2>
+        <p class="nota" id="vTablaN">Se comparan los mismos días corridos de los dos años. Tocá una fila para ver el detalle de ese vendedor.</p>
+        <div class="scroll"><table class="clic"><thead id="vHead"></thead><tbody id="vTabla"></tbody></table></div></div>
     </div>
   </section>
 
@@ -98,27 +104,33 @@ table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(-
             <button type="button" data-clinea="chacinados" aria-pressed="true">Chacinados</button>
             <button type="button" data-clinea="quesos" aria-pressed="false">Quesos</button>
           </div>
-          <input id="cSel" type="search" list="cSelLista" placeholder="Elegí un cliente (vacío = todos)" aria-label="Cliente" style="min-width:300px"><datalist id="cSelLista"></datalist><select id="cVend" aria-label="Vendedor"><option value="">Todos los vendedores</option></select><select id="cEst" aria-label="Estado"><option value="">Todos los estados</option><option>Activo</option><option>Perdido</option></select>
+          <div class="ac"><input id="cSel" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cSelOpc" placeholder="Buscá un cliente (vacío = todos)" aria-label="Cliente"><ul id="cSelOpc" role="listbox" aria-label="Clientes que coinciden" hidden></ul></div>
+          <select id="cVend" aria-label="Vendedor"><option value="">Todos los vendedores</option></select><select id="cEst" aria-label="Estado"><option value="">Todos los estados</option><option>Activo</option><option>Perdido</option></select>
         </div>
+        <div class="filtros">
+          <span class="conc"><label class="mut" for="cConc">Clientes que hacen el</label><input id="cConc" type="number" min="1" max="100" step="1" placeholder="%" inputmode="numeric"><span class="mut">% de las compras, en</span></span>
+          <div class="seg" role="group" aria-label="Medida de la concentración">
+            <button type="button" data-cconc="kilos" aria-pressed="true">Kilos</button>
+            <button type="button" data-cconc="total" aria-pressed="false">Pesos</button>
+          </div>
+          <button type="button" id="cConcBorrar" hidden>Quitar</button>
+        </div>
+        <p class="nota" id="cConcNota" hidden></p>
         <p class="nota" id="cNota">Cargando…</p>
       </div>
       <div class="kpis">
         <div class="kpi"><div class="et" id="ck1e">Kilos del mes</div><div class="v" id="ck1">—</div><div class="s" id="ck1s">—</div></div>
-        <div class="kpi"><div class="et" id="ck2e">$ con IVA del mes</div><div class="v" id="ck2">—</div><div class="s" id="ck2s">—</div></div>
         <div class="kpi"><div class="et">Proyección en kilos</div><div class="v" id="ck3">—</div><div class="s" id="ck3s">—</div></div>
-        <div class="kpi"><div class="et">Proyección en $</div><div class="v" id="ck4">—</div><div class="s" id="ck4s">—</div></div>
+        <div class="kpi"><div class="et" id="ck2e">$ con IVA del mes</div><div class="v" id="ck2">—</div><div class="s" id="ck2s">—</div></div>
         <div class="kpi"><div class="et">Productos activos</div><div class="v ok" id="ck5">—</div><div class="s" id="ck5s">Clientes que compraron en los últimos 90 días</div></div>
         <div class="kpi"><div class="et">Productos que dejó de comprar</div><div class="v bad" id="ck6">—</div><div class="s" id="ck6s">Clientes que compraban en los 90 días anteriores y en los últimos 90 no</div></div>
       </div>
-      <div class="grid2">
-        <div class="card"><h2 id="cgTK">Kilos acumulados del mes</h2><p class="nota">Rosa: este mes. Violeta punteado: proyección. Gris: el mismo mes del año anterior.</p><div class="graf" style="height:300px"><canvas id="cgK" role="img" aria-label="Kilos acumulados contra el año anterior"></canvas></div></div>
-        <div class="card"><h2 id="cgTP">$ con IVA acumulados del mes</h2><p class="nota">Rosa: este mes. Violeta punteado: proyección. Gris: el mismo mes del año anterior.</p><div class="graf" style="height:300px"><canvas id="cgP" role="img" aria-label="Pesos acumulados contra el año anterior"></canvas></div></div>
-      </div>
+      <div class="card"><h2 id="cgTK">Kilos acumulados del mes</h2><p class="nota">Rosa: este mes. Violeta punteado: proyección. Gris: el mismo mes del año anterior.</p><div class="graf" style="height:320px"><canvas id="cgK" role="img" aria-label="Kilos acumulados contra el año anterior"></canvas></div></div>
       <div class="card" id="cListaC" hidden><h2 id="cListaT">Productos que dejó de comprar</h2>
         <div class="scroll"><table><thead><tr><th>Producto</th><th>Última compra</th><th>Kilos en los 90 días anteriores</th><th>$ en los 90 días anteriores</th></tr></thead><tbody id="cLista"></tbody></table></div></div>
-      <div class="card"><h2 id="cTablaT">Mes en curso contra el mismo mes del año anterior</h2>
-        <p class="nota">"Año anterior" compara los mismos días del mes (del 1 al día de hoy). Tocá una fila para ver el detalle de ese cliente.</p>
-        <div class="scroll"><table class="clic"><thead><tr><th>Cliente</th><th class="l">Vendedor</th><th>Kilos mes</th><th>Kilos año ant.</th><th>Var.</th><th>$ mes</th><th>$ año ant.</th><th>Var.</th><th>Proyección kg</th><th>Proyección $</th><th>Mes completo año ant. kg</th><th class="l">Estado</th><th>Última compra</th></tr></thead><tbody id="cTabla"></tbody></table></div></div>
+      <div class="card"><h2 id="cTablaT">Mes en curso contra el mismo mes del año anterior, en kilos</h2>
+        <p class="nota" id="cTablaN">Se comparan los mismos días corridos de los dos años. Tocá una fila para ver el detalle de ese cliente.</p>
+        <div class="scroll"><table class="clic"><thead id="cHead"></thead><tbody id="cTabla"></tbody></table></div></div>
     </div>
   </section>
 
@@ -175,7 +187,10 @@ table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(-
         <div class="kpi" id="pk5c"><div class="et">Clientes que compraron</div><div class="v" id="pk5">—</div><div class="s" id="pk5s">—</div></div>
         <div class="kpi" id="pk6c" hidden><div class="et">Unidades (queso saborizado)</div><div class="v" id="pk6">—</div><div class="s">Se compra y se revende: va solo en unidades</div></div>
       </div>
-      <div class="card"><h2 id="pgT">Por mes y circuito</h2><div class="graf" style="height:320px"><canvas id="gProdMes" role="img" aria-label="Ventas por fecha y circuito"></canvas></div></div>
+      <div class="grid2">
+        <div class="card"><h2 id="pgT">Por mes y circuito</h2><p class="nota">Siempre los últimos 12 meses, en la medida elegida arriba. Respeta la línea, los circuitos y los demás filtros, pero no las fechas. Con asterisco, el mes en curso.</p><div class="graf" style="height:320px"><canvas id="gProdMes" role="img" aria-label="Ventas por mes y circuito, últimos 12 meses"></canvas></div></div>
+        <div class="card"><h2 id="pgR">Kilos por mes y rubro</h2><p class="nota">Siempre los últimos 12 meses y en kilos. Respeta la línea, los circuitos y los demás filtros, pero no las fechas. Con asterisco, el mes en curso.</p><div class="graf" style="height:320px"><canvas id="gRubro" role="img" aria-label="Kilos por mes y rubro, últimos 12 meses"></canvas></div></div>
+      </div>
       <div class="card"><h2>Por rubro, familia y subfamilia</h2>
         <div class="scroll"><table><thead><tr><th>Rubro / familia / subfamilia</th><th>Kilos</th><th>Bonificados</th><th>$ con IVA</th><th>$ sin IVA</th><th>$ por kilo</th><th>Margen</th><th id="hPart">% del total</th></tr></thead><tbody id="tClasif"></tbody></table></div></div>
       <div class="grid2">
@@ -381,6 +396,20 @@ const dow = (f) => new Date(f + 'T12:00:00').getDay();
 const corrMes = (m, k) => { let y = +m.slice(0, 4), mm = +m.slice(5, 7) + k; while (mm < 1) { mm += 12; y--; } while (mm > 12) { mm -= 12; y++; } return y + '-' + pad(mm); };
 const finMes = (m) => m + '-' + pad(U.diasDelMes(m));
 const rangoTxt = (a, b) => (a === b ? fmt.fecha(a) : fmt.fecha(a).slice(0, 5) + ' al ' + fmt.fecha(b));
+const sinAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// Vendedores que ya no están: sus ventas y sus clientes pasan a "Sin vendedor" en todo el panel.
+// Se reconocen aunque Finnegans los escriba en otro orden, con mayúsculas o con acentos.
+const YA_NO_ESTAN = ['Diego Mezquita', 'Alan Kiersz', 'Antonella Leto'];
+const palabras = (s) => sinAcento(s).replace(/[^a-z]+/g, ' ').trim().split(' ').filter(Boolean);
+const fueraPal = YA_NO_ESTAN.map(palabras);
+const memoVend = new Map();
+const vendedorDe = (v) => {
+  if (!v) return 'Sin vendedor';
+  if (!memoVend.has(v)) { const p = new Set(palabras(v)); memoVend.set(v, fueraPal.some((f) => f.every((x) => p.has(x))) ? 'Sin vendedor' : v); }
+  return memoVend.get(v);
+};
+let crudosSinVend = []; // nombres como están en la base que se muestran como "Sin vendedor" (para filtrar en los gráficos)
 
 let rol = null;
 let dias = null, primFecha = null, ultFecha = null, ultCarga = null, cargando = null;
@@ -404,7 +433,9 @@ async function cargarBase() {
     const [d, ult] = await Promise.all([
       traerDias(),
       sb.from('cargas').select('cargado').eq('tabla', 'ventas_articulos').order('cargado', { ascending: false }).limit(1)]);
-    d.forEach((r) => { r.kilos = n(r.kilos); r.kilos_bonif = n(r.kilos_bonif); r.neto = n(r.neto); r.total = n(r.total); });
+    const crudos = new Set();
+    d.forEach((r) => { r.kilos = n(r.kilos); r.kilos_bonif = n(r.kilos_bonif); r.neto = n(r.neto); r.total = n(r.total); if (r.vendedor && vendedorDe(r.vendedor) === 'Sin vendedor') crudos.add(r.vendedor); r.vendedor = vendedorDe(r.vendedor); });
+    crudosSinVend = [...crudos];
     dias = d; ultCarga = ult.data && ult.data[0] && ult.data[0].cargado;
     if (d.length) { primFecha = d[0].fecha; ultFecha = d[d.length - 1].fecha; }
   })();
@@ -429,7 +460,7 @@ function rapido(r) {
   $('#pDesde').value = rg[0]; $('#pHasta').value = rg[1];
   recargar();
 }
-const norm = (r) => { for (const k of ['kilos', 'unidades', 'kilos_bonif', 'unidades_bonif', 'neto', 'total', 'kilos_costeados', 'neto_costeado']) r[k] = n(r[k]); r.costo = r.costo == null ? 0 : n(r.costo); r.vendedor = r.vendedor || 'Sin vendedor'; return r; };
+const norm = (r) => { for (const k of ['kilos', 'unidades', 'kilos_bonif', 'unidades_bonif', 'neto', 'total', 'kilos_costeados', 'neto_costeado']) r[k] = n(r[k]); r.costo = r.costo == null ? 0 : n(r.costo); r.vendedor = vendedorDe(r.vendedor); return r; };
 async function recargar() {
   let d = $('#pDesde').value, h = $('#pHasta').value; if (!d || !h) return;
   if (d > h) [d, h] = [h, d];
@@ -545,24 +576,69 @@ function dibujar() {
   pedirSerie();
 }
 
-// Gráfico: por día si el período es de hasta 62 días, si no por mes
+// Gráficos de Productos y kilos: siempre mensuales, de los últimos 12 meses (no dependen de las fechas elegidas)
+const COL_RUBRO = ['#ff8fa3', '#6fd3c7', '#ffc46b', '#8f7aa8', '#7fd8a6', '#9ecbff', '#e0a3ff', '#ff6b81'];
+let gRubro = null, artsRubro = null;
+const meses12 = () => { const M = ultFecha.slice(0, 7), out = []; for (let k = 11; k >= 0; k--) out.push(corrMes(M, -k)); return out; };
+const etiqMes = (m) => fmt.mes(m) + (m === ultFecha.slice(0, 7) && ultFecha < finMes(m) ? ' *' : '');
+const nomMed = () => (st.med === 'kilos' ? 'Kilos' : st.med === 'total' ? '$ con IVA' : '$ sin IVA');
+const hayFiltroProducto = (f) => !!(f.ru || f.fa || f.sf || f.pr || f.cl);
+// Pide la serie mensual a Supabase con los filtros actuales. Devuelve Map "aaaa-mm|circuito" → {kilos, total, neto}
+async function serieRPC(extra) {
+  const f = filtros(), ms = meses12();
+  const p = { desde: ms[0] + '-01', hasta: ultFecha, por: 'mes', p_queso: st.linea === 'quesos', p_circuitos: [...st.circ],
+    p_rubro: f.ru || null, p_familia: f.fa || null, p_subfamilia: f.sf || null, p_producto: f.pr || null, p_vendedor: f.ve || null, p_cliente: f.cl || null, ...extra };
+  // "Sin vendedor" junta a los que ya no están: se pide uno por uno y se suma
+  const lista = p.p_vendedor === 'Sin vendedor' ? crudosSinVend.map((v) => ({ ...p, p_vendedor: v })) : [p];
+  const out = new Map();
+  for (const { data, error } of await Promise.all(lista.map((x) => sb.rpc('ventas_serie', x)))) {
+    if (error) throw error;
+    for (const r of data || []) { const k = String(r.bucket).slice(0, 7) + '|' + r.circuito, a = out.get(k) || { kilos: 0, total: 0, neto: 0 }; a.kilos += n(r.kilos); a.total += n(r.total); a.neto += n(r.neto); out.set(k, a); }
+  }
+  return out;
+}
+async function serieCircuitos(id) {
+  const f = filtros(), ms = meses12(), q = st.linea === 'quesos';
+  let idx;
+  if (!hayFiltroProducto(f)) { // sin filtros de producto o cliente alcanza con las ventas por día que ya están cargadas
+    idx = new Map();
+    for (const r of dias) if (r.periodo >= ms[0] && !!r.es_queso === q && st.circ.has(r.circuito) && (!f.ve || r.vendedor === f.ve)) {
+      const k = r.periodo + '|' + r.circuito, a = idx.get(k) || { kilos: 0, total: 0, neto: 0 }; a.kilos += r.kilos; a.total += r.total; a.neto += r.neto; idx.set(k, a);
+    }
+  } else idx = await serieRPC({});
+  if (id !== serieId) return;
+  const ds = Object.keys(CIRC).filter((c) => st.circ.has(c)).map((c) => ({ label: CIRC[c].nombre, data: ms.map((m) => n((idx.get(m + '|' + c) || {})[st.med])), backgroundColor: CIRC[c].color, borderRadius: 3, stack: 's', maxBarThickness: 60 }));
+  $('#pgT').textContent = nomMed() + ' por mes y circuito · ' + (q ? 'Quesos' : 'Chacinados');
+  if (grafico) grafico.destroy();
+  grafico = new Chart($('#gProdMes'), { type: 'bar', data: { labels: ms.map(etiqMes), datasets: ds },
+    options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: (v) => (st.med === 'kilos' ? Math.round(v).toLocaleString('es-AR') : fmt.corto(v)) } } },
+      plugins: { tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmtMed(c.parsed.y), footer: (it) => 'Total: ' + fmtMed(it.reduce((a, c) => a + c.parsed.y, 0)) } } } } });
+}
+async function serieRubros(id) {
+  const f = filtros(), ms = meses12(), q = st.linea === 'quesos';
+  if (!artsRubro) { const { data, error } = await sb.from('articulos').select('rubro,es_queso'); if (error) throw error; artsRubro = data || []; }
+  const rubros = f.ru ? [f.ru] : [...new Set(artsRubro.filter((a) => !!a.es_queso === q && a.rubro).map((a) => a.rubro))];
+  const kilosMes = (idx) => ms.map((m) => [...st.circ].reduce((s, c) => s + n((idx.get(m + '|' + c) || {}).kilos), 0));
+  const [tot, ...por] = await Promise.all([f.ru ? Promise.resolve(null) : serieRPC({}), ...rubros.map((r) => serieRPC({ p_rubro: r }))]);
+  if (id !== serieId) return;
+  let series = rubros.map((r, i) => ({ r, v: kilosMes(por[i]) })).map((s) => ({ ...s, t: s.v.reduce((a, b) => a + b, 0) })).filter((s) => s.t > 0.5).sort((a, b) => b.t - a.t);
+  const otros = Array(ms.length).fill(0);
+  if (series.length > COL_RUBRO.length) { for (const s of series.slice(COL_RUBRO.length - 1)) s.v.forEach((x, i) => { otros[i] += x; }); series = series.slice(0, COL_RUBRO.length - 1); }
+  if (tot) { const t = kilosMes(tot); for (let i = 0; i < ms.length; i++) { const resto = t[i] - otros[i] - series.reduce((a, s) => a + s.v[i], 0); if (resto > 0.5) otros[i] += resto; } }
+  const ds = series.map((s, i) => ({ label: s.r, data: s.v, backgroundColor: COL_RUBRO[i], borderRadius: 3, stack: 's', maxBarThickness: 60 }));
+  if (otros.some((x) => x > 0.5)) ds.push({ label: 'Otros rubros', data: otros, backgroundColor: '#5a4866', borderRadius: 3, stack: 's', maxBarThickness: 60 });
+  $('#pgR').textContent = 'Kilos por mes y rubro · ' + (q ? 'Quesos' : 'Chacinados');
+  if (gRubro) gRubro.destroy();
+  gRubro = new Chart($('#gRubro'), { type: 'bar', data: { labels: ms.map(etiqMes), datasets: ds },
+    options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: (v) => Math.round(v).toLocaleString('es-AR') } } },
+      plugins: { tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + kgCorto(c.parsed.y), footer: (it) => 'Total: ' + kgCorto(it.reduce((a, c) => a + c.parsed.y, 0)) } } } } });
+}
 function pedirSerie() { clearTimeout(serieTimer); serieTimer = setTimeout(serie, 200); }
 async function serie() {
-  const id = ++serieId, f = filtros(), porDia = R.nd <= 62;
-  const { data, error } = await sb.rpc('ventas_serie', { desde: R.d, hasta: R.h, por: porDia ? 'dia' : 'mes', p_queso: st.linea === 'quesos', p_circuitos: [...st.circ],
-    p_rubro: f.ru || null, p_familia: f.fa || null, p_subfamilia: f.sf || null, p_producto: f.pr || null, p_vendedor: f.ve || null, p_cliente: f.cl || null });
-  if (id !== serieId) return;
-  if (error) { $('#pgT').textContent = 'No se pudo armar el gráfico: ' + error.message; return; }
-  const claves = [];
-  if (porDia) { for (let x = R.d; x <= R.h; x = masDias(x, 1)) if (dow(x) !== 0) claves.push(x); }
-  else { for (let m = R.d.slice(0, 7); m <= R.h.slice(0, 7); m = corrMes(m, 1)) claves.push(m + '-01'); }
-  const idx = new Map(); for (const r of data || []) idx.set(String(r.bucket).slice(0, 10) + '|' + r.circuito, r);
-  const ds = Object.keys(CIRC).filter((c) => st.circ.has(c)).map((c) => ({ label: CIRC[c].nombre, data: claves.map((k) => n((idx.get(k + '|' + c) || {})[st.med])), backgroundColor: CIRC[c].color, borderRadius: 3, stack: 's', maxBarThickness: 90 }));
-  $('#pgT').textContent = (st.med === 'kilos' ? 'Kilos' : st.med === 'total' ? '$ con IVA' : '$ sin IVA') + (porDia ? ' por día' : ' por mes') + ' y circuito · ' + (st.linea === 'quesos' ? 'Quesos' : 'Chacinados');
-  if (grafico) grafico.destroy();
-  grafico = new Chart($('#gProdMes'), { type: 'bar', data: { labels: claves.map((k) => (porDia ? k.slice(8, 10) + '/' + k.slice(5, 7) : fmt.mes(k))), datasets: ds },
-    options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: (v) => (st.med === 'kilos' ? Math.round(v).toLocaleString('es-AR') : fmt.corto(v)) } } },
-      plugins: { tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmtMed(c.parsed.y) } } } } });
+  const id = ++serieId;
+  await Promise.all([
+    serieCircuitos(id).catch((e) => { if (id === serieId) $('#pgT').textContent = 'No se pudo armar el gráfico: ' + (e.message || e); }),
+    serieRubros(id).catch((e) => { if (id === serieId) $('#pgR').textContent = 'No se pudo armar el gráfico por rubro: ' + (e.message || e); })]);
 }
 
 document.querySelectorAll('[data-linea]').forEach((b) => b.onclick = () => {
@@ -855,17 +931,29 @@ function agrupar(rows, campo, q, filtro) {
 }
 const varTxt = (a, b, hay) => (!hay ? 'Sin datos del año anterior' : b ? fmt.var(a / b - 1) + ' contra ' : 'Sin ventas en ');
 const vr = (a, b) => (b ? a / b - 1 : null);
+CF.c.conc = 'kilos';
+let cliOpc = []; // clientes para el buscador: { k: nombre, vend, b: nombre sin acentos }
+
+function encabezado(thead, cols) {
+  const tr = document.createElement('tr');
+  for (const c of cols) { const th = document.createElement('th'); th.textContent = c.t; if (c.l) th.className = 'l'; tr.append(th); }
+  thead.replaceChildren(tr);
+}
 
 async function dibujarComp(pref) {
   const cfg = CF[pref], q = cfg.linea === 'quesos', esV = pref === 'v';
   let r;
   try { r = await cargarComp(); } catch (e) { $('#' + pref + 'Nota').textContent = 'No se pudieron leer los datos: ' + (e.message || e); return; }
   $('#' + pref + 'SinDatos').hidden = !!r; $('#' + pref + 'Cont').hidden = !r; if (!r) return;
-  const fK = fracMes(r.M, q, 'kilos'), fP = fracMes(r.M, q, 'total');
-  const proy = (x, fr) => (fr.frac > 0 ? x / fr.frac : null);
-  const lyTxt = r.hayLY ? fmt.mes(r.LY) : fmt.mes(r.LY) + ' (sin datos cargados)';
-  $('#' + pref + 'Nota').textContent = 'Mes en curso: ' + fmt.mes(r.M) + ', del 1 al ' + +r.dc.slice(8, 10) + '. Se compara con los mismos días de ' + lyTxt + '.' +
-    (r.hayLY ? '' : ' Para comparar con el año anterior, cargá en Cargar datos el reporte de Finnegans de ventas por artículo de ' + r.LY.slice(0, 4) + '.') + ' Activos y perdidos: últimos 90 días contra los 90 anteriores.';
+  const fK = fracMes(r.M, q, 'kilos');
+  const proy = (x) => (fK.frac > 0 ? x / fK.frac : null);
+  const dia = +r.dc.slice(8, 10);
+  const lyR = r.hayLY ? rangoTxt(r.ly1, r.lyc) : '';
+  $('#' + pref + 'Nota').textContent = 'Mes en curso: ' + fmt.mes(r.M) + ', del 1 al ' + dia + ' (último día con ventas cargadas). ' +
+    (r.hayLY ? 'Se compara en kilos con los mismos días corridos de ' + fmt.mes(r.LY) + ' (' + lyR + '). Por la inflación, la comparación con el año anterior es solo en kilos.'
+      : 'Todavía no hay datos de ' + fmt.mes(r.LY) + ' para comparar: cargá en Cargar datos el reporte de ventas por artículo de ' + r.LY.slice(0, 4) + '.') +
+    ' Activos y perdidos: últimos 90 días contra los 90 anteriores.';
+  $('#' + pref + 'TablaN').textContent = 'Kilos del 1 al ' + dia + ' de ' + fmt.mes(r.M) + (r.hayLY ? ' contra los mismos días de ' + fmt.mes(r.LY) + ' (' + lyR + ')' : '') + '. Tocá una fila para ver el detalle de ese ' + (esV ? 'vendedor' : 'cliente') + '.';
 
   // Filtro de la selección (vendedor o cliente)
   const sel = cfg.sel, enSel = (x) => !sel || x[cfg.campo] === sel;
@@ -874,12 +962,10 @@ async function dibujarComp(pref) {
   const f = (x) => enSel(x) && enVend(x);
   const sumar1 = (rows) => { const a = { kilos: 0, total: 0 }; for (const x of rows) if (!!x.es_queso === q && f(x)) { a.kilos += x.kilos; a.total += x.total; } return a; };
   const A = sumar1(r.act), Lp = sumar1(r.lyp), Lm = sumar1(r.lym);
-  const pk = proy(A.kilos, fK), pp = proy(A.total, fP);
-  const lyR = r.hayLY ? (r.ly1 === r.lyc ? fmt.fecha(r.ly1) : rangoTxt(r.ly1, r.lyc)) : '';
+  const pk = proy(A.kilos);
   $('#' + pref + 'k1').textContent = kgCorto(A.kilos); $('#' + pref + 'k1s').textContent = varTxt(A.kilos, Lp.kilos, r.hayLY) + (r.hayLY ? lyR + ' (' + kgCorto(Lp.kilos) + ')' : '');
-  $('#' + pref + 'k2').textContent = fmt.millones(A.total); $('#' + pref + 'k2s').textContent = varTxt(A.total, Lp.total, r.hayLY) + (r.hayLY ? lyR + ' (' + fmt.millones(Lp.total) + ')' : '');
   $('#' + pref + 'k3').textContent = pk == null ? '—' : kgCorto(pk); $('#' + pref + 'k3s').textContent = r.hayLY && pk != null ? varTxt(pk, Lm.kilos, true) + fmt.mes(r.LY) + ' completo (' + kgCorto(Lm.kilos) + ')' : 'Sin datos del año anterior';
-  $('#' + pref + 'k4').textContent = pp == null ? '—' : fmt.millones(pp); $('#' + pref + 'k4s').textContent = r.hayLY && pp != null ? varTxt(pp, Lm.total, true) + fmt.mes(r.LY) + ' completo (' + fmt.millones(Lm.total) + ')' : 'Sin datos del año anterior';
+  $('#' + pref + 'k2').textContent = fmt.millones(A.total); $('#' + pref + 'k2s').textContent = 'Del ' + rangoTxt(r.d1, r.dc) + '. Sin comparar con el año anterior, por la inflación';
 
   // Activos y perdidos
   const u90 = r.u90.filter((x) => !!x.es_queso === q && conVenta(x)), p90 = r.p90.filter((x) => !!x.es_queso === q && conVenta(x));
@@ -891,9 +977,8 @@ async function dibujarComp(pref) {
   const perdidos = [...prev.values()].filter((x) => !actTodos.has(x.k)).sort((a, b) => b.kilos - a.kilos);
   $('#' + pref + 'k5').textContent = act.size.toLocaleString('es-AR'); $('#' + pref + 'k6').textContent = perdidos.length.toLocaleString('es-AR');
   if (pref === 'c') {
-    document.querySelector('#ck5s').textContent = sel ? 'Productos que compró en los últimos 90 días' : 'Clientes que compraron en los últimos 90 días';
-    document.querySelector('#ck6s').textContent = sel ? 'Productos que compraba en los 90 días anteriores y en los últimos 90 no' : 'Clientes que compraban en los 90 días anteriores y en los últimos 90 no';
-    document.querySelector('#cTablaT').closest('.card').querySelector('h2').textContent = 'Mes en curso contra el mismo mes del año anterior';
+    $('#ck5s').textContent = sel ? 'Productos que compró en los últimos 90 días' : 'Clientes que compraron en los últimos 90 días';
+    $('#ck6s').textContent = sel ? 'Productos que compraba en los 90 días anteriores y en los últimos 90 no' : 'Clientes que compraban en los 90 días anteriores y en los últimos 90 no';
     $('#ck5').previousElementSibling.textContent = sel ? 'Productos activos' : 'Clientes activos';
     $('#ck6').previousElementSibling.textContent = sel ? 'Productos que dejó de comprar' : 'Clientes perdidos';
   }
@@ -904,72 +989,94 @@ async function dibujarComp(pref) {
     U.tabla($('#' + pref + 'Lista'), perdidos, [{ k: 'k' }, { k: 'ultima', f: fmt.fecha }, { k: 'kilos', f: kgCorto }, { k: 'total', f: fmt.pesos }], unidad === 'cliente' ? 'No perdió clientes en los últimos 90 días' : 'No dejó de comprar ningún producto');
   }
 
-  // Gráficos
+  // Gráfico de kilos acumulados del mes contra el mismo mes del año anterior
   let diario;
   if (pref === 'c' && sel) {
     const { data, error } = await sb.rpc('ventas_dia_cliente', { p_cliente: sel, desde: r.ly1, hasta: r.dc });
     if (error) { $('#cNota').textContent = 'No se pudo leer el detalle del cliente: ' + error.message + ' (¿corriste 06_ventas_cliente_dia.sql?)'; diario = []; }
-    else diario = (data || []).filter((x) => !!x.es_queso === q).map((x) => ({ fecha: x.fecha, kilos: n(x.kilos), total: n(x.total) }));
+    else diario = (data || []).filter((x) => !!x.es_queso === q).map((x) => ({ fecha: x.fecha, kilos: n(x.kilos) }));
   } else diario = dias.filter((x) => !!x.es_queso === q && (pref === 'v' ? enSel(x) : enVend(x)));
-  for (const [m, fr, id, fm] of [['kilos', fK, '#' + pref + 'gK', 'kg'], ['total', fP, '#' + pref + 'gP', '$']]) {
-    const nd = U.diasDelMes(r.M), cur = Array(nd + 1).fill(0), ly = Array(nd + 1).fill(0);
-    for (const x of diario) { const d = +x.fecha.slice(8, 10); if (x.fecha.slice(0, 7) === r.M) cur[d] += x[m]; else if (x.fecha.slice(0, 7) === r.LY && d <= nd) ly[d] += x[m]; }
-    const real = cur.reduce((a, b) => a + b, 0), P = fr.frac > 0 ? real / fr.frac : null, dc = +r.dc.slice(8, 10);
+  {
+    const id = '#' + pref + 'gK', nd = U.diasDelMes(r.M), cur = Array(nd + 1).fill(0), ly = Array(nd + 1).fill(0);
+    for (const x of diario) { const d = +x.fecha.slice(8, 10); if (x.fecha.slice(0, 7) === r.M) cur[d] += x.kilos; else if (x.fecha.slice(0, 7) === r.LY && d <= nd) ly[d] += x.kilos; }
+    const real = cur.reduce((a, b) => a + b, 0), P = fK.frac > 0 ? real / fK.frac : null;
     const lab = [], a1 = [], a2 = [], a3 = []; let s1 = 0, s2 = 0, cw = 0;
     for (let d = 1; d <= nd; d++) {
-      const fecha = r.M + '-' + pad(d); s1 += cur[d]; s2 += ly[d]; cw += fr.peso(fecha);
-      lab.push(pad(d)); a1.push(d <= dc ? Math.round(s1) : null); a2.push(r.hayLY ? Math.round(s2) : null);
-      a3.push(d === dc ? Math.round(real) : d > dc && P != null && fr.W > fr.Wh ? Math.round(real + (P - real) * (cw - fr.Wh) / (fr.W - fr.Wh)) : null);
+      const fecha = r.M + '-' + pad(d); s1 += cur[d]; s2 += ly[d]; cw += fK.peso(fecha);
+      lab.push(pad(d)); a1.push(d <= dia ? Math.round(s1) : null); a2.push(r.hayLY ? Math.round(s2) : null);
+      a3.push(d === dia ? Math.round(real) : d > dia && P != null && fK.W > fK.Wh ? Math.round(real + (P - real) * (cw - fK.Wh) / (fK.W - fK.Wh)) : null);
     }
     if (gComp[id]) gComp[id].destroy();
     gComp[id] = new Chart($(id), { type: 'line', data: { labels: lab, datasets: [
       { label: fmt.mes(r.M), data: a1, borderColor: '#ff8fa3', backgroundColor: '#ff8fa3', pointRadius: 2, tension: 0.2 },
       { label: 'Proyección', data: a3, borderColor: '#8f7aa8', borderDash: [2, 3], pointRadius: 0 },
       { label: fmt.mes(r.LY), data: a2, borderColor: '#8a8193', pointRadius: 0, tension: 0.2 }] },
-      options: { maintainAspectRatio: false, spanGaps: true, scales: { x: { title: { display: true, text: 'Día del mes' } }, y: { beginAtZero: true, ticks: { callback: (v) => (fm === 'kg' ? Math.round(v).toLocaleString('es-AR') : fmt.corto(v)) } } },
-        plugins: { tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + (fm === 'kg' ? kgCorto(c.parsed.y) : fmt.millones(c.parsed.y)) } } } } });
+      options: { maintainAspectRatio: false, spanGaps: true, scales: { x: { title: { display: true, text: 'Día del mes' } }, y: { beginAtZero: true, ticks: { callback: (v) => Math.round(v).toLocaleString('es-AR') } } },
+        plugins: { tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + kgCorto(c.parsed.y) } } } } });
   }
   const quien = sel || fv || (esV ? 'Todos los vendedores' : 'Todos los clientes');
-  $('#' + pref + 'gTK').textContent = 'Kilos acumulados · ' + quien; $('#' + pref + 'gTP').textContent = '$ con IVA acumulados · ' + quien;
+  $('#' + pref + 'gTK').textContent = 'Kilos acumulados · ' + quien;
 
-  // Tabla
+  // Tabla (solo kilos)
   const campo = cfg.campo, filtroT = pref === 'c' ? enVend : null;
   const GA = agrupar(r.act, campo, q, filtroT), GP = agrupar(r.lyp, campo, q, filtroT), GM = agrupar(r.lym, campo, q, filtroT);
   const keys = new Set([...GA.keys(), ...GP.keys(), ...GM.keys()]);
   const vendDe = new Map(), ultDe = new Map();
   for (const x of [...r.p90, ...r.u90, ...r.act]) if (!!x.es_queso === q) { vendDe.set(x.cliente, x.vendedor); if (x.ultima_fecha > (ultDe.get(x.cliente) || '')) ultDe.set(x.cliente, x.ultima_fecha); }
   const act90 = new Set(u90.map((x) => x.cliente)), prev90 = new Set(p90.map((x) => x.cliente));
-  let filas;
+  const ly = (v) => (r.hayLY ? v : null);
+  const cV = (k) => ({ k, f: varFmt, cls: varCls }), kgN = (v) => (v == null ? '—' : kgCorto(v));
+  const base3 = (k) => { const a = GA.get(k) || { kilos: 0 }, p = GP.get(k) || { kilos: 0 }, m = GM.get(k) || { kilos: 0 }; return { k, ka: a.kilos, kp: p.kilos, vk: r.hayLY ? vr(a.kilos, p.kilos) : null, pk: proy(a.kilos), km: m.kilos }; };
+  let filas, cols, heads;
   if (esV) {
     const actV = new Map(), perV = new Map();
     for (const x of u90) { if (!actV.has(x.vendedor)) actV.set(x.vendedor, new Set()); actV.get(x.vendedor).add(x.cliente); }
     for (const x of p90) if (!act90.has(x.cliente)) { if (!perV.has(x.vendedor)) perV.set(x.vendedor, new Set()); perV.get(x.vendedor).add(x.cliente); keys.add(x.vendedor); }
     for (const k of actV.keys()) keys.add(k);
-    filas = [...keys].map((k) => {
-      const a = GA.get(k) || { kilos: 0, total: 0 }, p = GP.get(k) || { kilos: 0, total: 0 }, m = GM.get(k) || { kilos: 0, total: 0 };
-      return { k, ka: a.kilos, kp: p.kilos, vk: r.hayLY ? vr(a.kilos, p.kilos) : null, ta: a.total, tp: p.total, vt: r.hayLY ? vr(a.total, p.total) : null, pk: proy(a.kilos, fK), pp: proy(a.total, fP), km: m.kilos, tm: m.total, ac: (actV.get(k) || new Set()).size, pe: (perV.get(k) || new Set()).size };
-    });
+    filas = [...keys].map((k) => ({ ...base3(k), ac: (actV.get(k) || new Set()).size, pe: (perV.get(k) || new Set()).size }));
+    filas.sort((a, b) => b.ka - a.ka || b.km - a.km);
+    heads = [{ t: 'Vendedor' }, { t: 'Kilos mes' }, { t: 'Kilos año ant. (mismos días)' }, { t: 'Var. %' }, { t: 'Proyección kg' }, { t: 'Mes completo año ant. kg' }, { t: 'Clientes activos' }, { t: 'Clientes perdidos' }];
+    cols = [{ k: 'k' }, { k: 'ka', f: kgCorto }, { k: (x) => ly(x.kp), f: kgN }, cV('vk'), { k: 'pk', f: kgN }, { k: (x) => ly(x.km), f: kgN }, { k: 'ac', cls: () => 'ok' }, { k: 'pe', cls: (v) => (v ? 'bad' : '') }];
   } else {
     for (const c of prev90) if (!act90.has(c) && (!fv || vendDe.get(c) === fv)) keys.add(c);
+    // Concentración: los clientes más grandes de los últimos 90 días hasta llegar al % pedido
+    const pct = Math.min(100, Math.max(0, parseFloat($('#cConc').value) || 0)), mc = CF.c.conc;
+    let top = null;
+    $('#cConcBorrar').hidden = !pct;
+    if (pct > 0) {
+      const g = new Map(); for (const x of u90) if (enVend(x)) g.set(x.cliente, (g.get(x.cliente) || 0) + x[mc]);
+      const orden = [...g].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), T = orden.reduce((s, [, v]) => s + v, 0);
+      top = new Map(); let acc = 0;
+      for (const [k, v] of orden) { if (T && acc / T >= pct / 100 - 1e-9) break; acc += v; top.set(k, { v, part: T ? v / T : 0, acum: T ? acc / T : 0 }); }
+      for (const k of top.keys()) keys.add(k);
+      const fm = mc === 'kilos' ? kgCorto : fmt.millones;
+      $('#cConcNota').hidden = false;
+      $('#cConcNota').textContent = top.size.toLocaleString('es-AR') + ' de ' + orden.length.toLocaleString('es-AR') + ' clientes hacen el ' + pct.toLocaleString('es-AR') + '% de las compras en ' + (mc === 'kilos' ? 'kilos' : 'pesos') +
+        ' de los últimos 90 días (' + rangoTxt(r.a90, r.dc) + (fv ? ', de ' + fv : '') + '). Juntos suman ' + fm(acc) + ', el ' + fmt.pct(T ? acc / T : 0) + ' de ' + fm(T) + '. La tabla muestra solo esos clientes, de mayor a menor.';
+    } else $('#cConcNota').hidden = true;
     const est = $('#cEst').value;
-    filas = [...keys].map((k) => {
-      const a = GA.get(k) || { kilos: 0, total: 0 }, p = GP.get(k) || { kilos: 0, total: 0 }, m = GM.get(k) || { kilos: 0, total: 0 };
-      return { k, vend: vendDe.get(k) || '—', ka: a.kilos, kp: p.kilos, vk: r.hayLY ? vr(a.kilos, p.kilos) : null, ta: a.total, tp: p.total, vt: r.hayLY ? vr(a.total, p.total) : null, pk: proy(a.kilos, fK), pp: proy(a.total, fP), km: m.kilos,
-        est: act90.has(k) ? 'Activo' : prev90.has(k) ? 'Perdido' : 'Sin compras recientes', ult: ultDe.get(k) || '' };
-    }).filter((x) => !est || x.est === est);
+    filas = [...keys].map((k) => ({ ...base3(k), vend: vendDe.get(k) || '—', est: act90.has(k) ? 'Activo' : prev90.has(k) ? 'Perdido' : 'Sin compras recientes', ult: ultDe.get(k) || '', c: top && top.get(k) }))
+      .filter((x) => (!est || x.est === est) && (!top || x.c));
+    if (top) filas.sort((a, b) => b.c.v - a.c.v); else filas.sort((a, b) => b.ka - a.ka || b.km - a.km);
+    heads = [{ t: 'Cliente' }, { t: 'Vendedor', l: true }, { t: 'Kilos mes' }, { t: 'Kilos año ant. (mismos días)' }, { t: 'Var. %' }, { t: 'Proyección kg' }, { t: 'Mes completo año ant. kg' }, { t: 'Estado', l: true }, { t: 'Última compra' }];
+    cols = [{ k: 'k' }, { k: 'vend', l: true }, { k: 'ka', f: kgCorto }, { k: (x) => ly(x.kp), f: kgN }, cV('vk'), { k: 'pk', f: kgN }, { k: (x) => ly(x.km), f: kgN }, { k: 'est', l: true, cls: (v) => (v === 'Perdido' ? 'bad' : v === 'Activo' ? 'ok' : '') }, { k: 'ult', f: fmt.fecha }];
+    if (top) {
+      const p1 = (v) => (v * 100).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+      heads.splice(2, 0, { t: (mc === 'kilos' ? 'Kilos' : '$ con IVA') + ' 90 días' }, { t: '% del total' }, { t: '% acumulado' });
+      cols.splice(2, 0, { k: (x) => x.c.v, f: mc === 'kilos' ? kgCorto : fmt.pesos }, { k: (x) => x.c.part, f: p1 }, { k: (x) => x.c.acum, f: p1 });
+    }
   }
-  filas.sort((a, b) => b.ka - a.ka || b.km - a.km);
-  const ly = (v) => (r.hayLY ? v : null);
-  const cV = (k) => ({ k, f: varFmt, cls: varCls }), kgN = (v) => (v == null ? '—' : kgCorto(v)), pN = (v) => (v == null ? '—' : fmt.pesos(v));
-  const cols = esV
-    ? [{ k: 'k' }, { k: 'ka', f: kgCorto }, { k: (x) => ly(x.kp), f: kgN }, cV('vk'), { k: 'ta', f: fmt.pesos }, { k: (x) => ly(x.tp), f: pN }, cV('vt'), { k: 'pk', f: kgN }, { k: 'pp', f: pN }, { k: (x) => ly(x.km), f: kgN }, { k: (x) => ly(x.tm), f: pN }, { k: 'ac', cls: () => 'ok' }, { k: 'pe', cls: (v) => (v ? 'bad' : '') }]
-    : [{ k: 'k' }, { k: 'vend', l: true }, { k: 'ka', f: kgCorto }, { k: (x) => ly(x.kp), f: kgN }, cV('vk'), { k: 'ta', f: fmt.pesos }, { k: (x) => ly(x.tp), f: pN }, cV('vt'), { k: 'pk', f: kgN }, { k: 'pp', f: pN }, { k: (x) => ly(x.km), f: kgN }, { k: 'est', l: true, cls: (v) => (v === 'Perdido' ? 'bad' : v === 'Activo' ? 'ok' : '') }, { k: 'ult', f: fmt.fecha }];
+  encabezado($('#' + pref + 'Head'), heads);
   const tb = $('#' + pref + 'Tabla');
   U.tabla(tb, filas, cols, 'Sin ventas');
   [...tb.children].forEach((tr, i) => { if (!filas[i]) return; if (filas[i].k === sel) tr.classList.add('sel'); tr.onclick = () => elegir(pref, filas[i].k === sel ? '' : filas[i].k); });
   if (pref === 'v') { const s = $('#vSel'), cur = s.value; s.replaceChildren(new Option('Todos', ''), ...[...keys].sort((a, b) => a.localeCompare(b, 'es')).map((k) => new Option(k, k))); s.value = cur; }
-  else { $('#cSelLista').replaceChildren(...[...new Set([...act90, ...prev90, ...GA.keys()])].sort().map((k) => new Option(k)));
-    const sv = $('#cVend'), cv = sv.value; sv.replaceChildren(new Option('Todos los vendedores', ''), ...[...new Set([...r.u90, ...r.p90].map((x) => x.vendedor))].sort((a, b) => a.localeCompare(b, 'es')).map((k) => new Option(k, k))); sv.value = cv; }
+  else {
+    // Lista para el buscador: todos los clientes del período, con su vendedor
+    const vd = new Map(); for (const x of [...r.lym, ...r.lyp, ...r.p90, ...r.u90, ...r.act]) if (x.cliente) vd.set(x.cliente, x.vendedor);
+    cliOpc = [...vd].map(([k, v]) => ({ k, vend: v, b: sinAcento(k) })).sort((a, b) => a.k.localeCompare(b.k, 'es'));
+    const sv = $('#cVend'), cv = sv.value; sv.replaceChildren(new Option('Todos los vendedores', ''), ...[...new Set([...r.u90, ...r.p90].map((x) => x.vendedor))].sort((a, b) => a.localeCompare(b, 'es')).map((k) => new Option(k, k))); sv.value = cv;
+  }
 }
 function elegir(pref, val) {
   CF[pref].sel = val;
@@ -982,10 +1089,47 @@ for (const pref of ['v', 'c']) {
   document.querySelector('[data-t="' + (pref === 'v' ? 'vendedores' : 'clientes') + '"]').addEventListener('click', () => dibujarComp(pref));
 }
 $('#vSel').onchange = () => elegir('v', $('#vSel').value);
-$('#cSel').onchange = () => { const v = $('#cSel').value.trim(); if (!v || (comp && [...comp.u90, ...comp.p90, ...comp.act, ...comp.lym].some((x) => x.cliente === v))) elegir('c', v); };
-$('#cSel').addEventListener('search', () => { if (!$('#cSel').value) elegir('c', ''); });
 $('#cVend').onchange = () => dibujarComp('c');
 $('#cEst').onchange = () => dibujarComp('c');
+
+// Buscador de clientes: a medida que se escribe muestra los que coinciden (con todas las palabras, sin importar acentos)
+{
+  const inp = $('#cSel'), ul = $('#cSelOpc');
+  let res = [], pos = -1;
+  const cerrar = () => { ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); pos = -1; };
+  const marcar = () => { [...ul.children].forEach((li, i) => li.setAttribute('aria-selected', i === pos)); if (pos >= 0 && ul.children[pos]) { ul.children[pos].scrollIntoView({ block: 'nearest' }); inp.setAttribute('aria-activedescendant', ul.children[pos].id); } };
+  const tomar = (k) => { cerrar(); inp.value = k; elegir('c', k); };
+  const mostrar = () => {
+    if (!cliOpc.length) return;
+    const t = sinAcento(inp.value).trim(), pal = t.split(/\s+/).filter(Boolean), fv = $('#cVend').value;
+    res = cliOpc.filter((c) => (!fv || c.vend === fv) && pal.every((p) => c.b.includes(p)));
+    if (t) res.sort((a, b) => (b.b.startsWith(t) - a.b.startsWith(t)) || a.k.localeCompare(b.k, 'es'));
+    const total = res.length; res = res.slice(0, 50);
+    ul.replaceChildren(...res.map((c, i) => {
+      const li = document.createElement('li'); li.id = 'cOpc' + i; li.setAttribute('role', 'option'); li.append(c.k);
+      if (c.vend) { const s = document.createElement('small'); s.textContent = c.vend; li.append(s); }
+      li.onmousedown = (e) => { e.preventDefault(); tomar(c.k); };
+      return li;
+    }));
+    if (!total) { const li = document.createElement('li'); li.className = 'nada'; li.textContent = 'Ningún cliente coincide con "' + inp.value.trim() + '"'; ul.append(li); }
+    else if (total > res.length) { const li = document.createElement('li'); li.className = 'nada'; li.textContent = 'Y ' + (total - res.length).toLocaleString('es-AR') + ' más: seguí escribiendo para achicar la lista'; ul.append(li); }
+    pos = -1; ul.hidden = false; inp.setAttribute('aria-expanded', 'true');
+  };
+  inp.addEventListener('input', () => { mostrar(); if (!inp.value && CF.c.sel) elegir('c', ''); });
+  inp.addEventListener('focus', mostrar);
+  inp.addEventListener('blur', () => setTimeout(cerrar, 150));
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (ul.hidden) mostrar(); if (!res.length) return; e.preventDefault(); pos = e.key === 'ArrowDown' ? Math.min(res.length - 1, pos + 1) : Math.max(0, pos - 1); marcar(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (pos >= 0 && res[pos]) tomar(res[pos].k); else if (res.length === 1) tomar(res[0].k); else if (!inp.value.trim()) { cerrar(); elegir('c', ''); } }
+    else if (e.key === 'Escape') cerrar();
+  });
+}
+
+// Filtro de concentración
+let concTimer = null;
+$('#cConc').addEventListener('input', () => { clearTimeout(concTimer); concTimer = setTimeout(() => dibujarComp('c'), 300); });
+document.querySelectorAll('[data-cconc]').forEach((b) => b.onclick = () => { CF.c.conc = b.dataset.cconc; document.querySelectorAll('[data-cconc]').forEach((x) => x.setAttribute('aria-pressed', x === b)); dibujarComp('c'); });
+$('#cConcBorrar').onclick = () => { $('#cConc').value = ''; dibujarComp('c'); };
 
 // ===== Cargar datos =====
 let previa = null;
@@ -1048,7 +1192,7 @@ $('#vImportar').onclick = async () => {
     }
     log('✓ Listo: ' + p.ventas.length.toLocaleString('es-AR') + ' renglones guardados.');
     $('#vEstado').textContent = 'Importación terminada ✓'; previa = null;
-    dias = null; cargando = null; datos = null; iniciadoP = false; iniciadoO = false; armarCostos();
+    dias = null; cargando = null; datos = null; comp = null; compCargando = null; artsRubro = null; iniciadoP = false; iniciadoO = false; armarCostos();
   } catch (e) {
     $('#vEstado').textContent = 'Error en la importación';
     log('✗ ' + (e.message || e) + (e.code === '42501' ? ' (tu usuario no tiene permiso para cargar datos)' : '') +
