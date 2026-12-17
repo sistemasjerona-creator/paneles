@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usuarios · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=20261217b">
+<style>
+label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
+label.campo input,label.campo select{width:100%}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid currentColor}
+.c-ok{color:var(--ok)}.c-baja{color:var(--mut)}.c-warn{color:var(--warn)}.c-bad{color:var(--bad)}
+.acc{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.acc button{min-height:38px;padding:0 12px;font-size:14px}
+dialog{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:0;width:min(560px,96vw);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog .cab{padding:16px 18px;border-bottom:1px solid var(--line)}
+dialog .cab h2{font-size:22px}
+dialog .cuerpo{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.acciones{display:flex;gap:8px;flex-wrap:wrap}
+.cred{background:var(--bg3);border-radius:12px;padding:14px 16px;font-size:17px;line-height:1.6}
+.cred b{font-family:ui-monospace,Consolas,monospace;font-size:19px;color:var(--acc)}
+a.wa{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:12px;background:#25d366;color:#0b2a17;font-weight:700;text-decoration:none}
+table.grilla th,table.grilla td{text-align:center}
+table.grilla th:first-child,table.grilla td:first-child{text-align:left}
+table.grilla input{width:22px;height:22px;min-height:0;accent-color:var(--acc);cursor:pointer}
+table.grilla input:disabled{cursor:default;opacity:.55}
+table.grilla th small{display:block;color:var(--dusk);font-weight:400}
+td .sin{display:block;font-size:11px;color:var(--warn);line-height:1.1}
+td input[type=text]{min-height:38px;padding:4px 8px;width:100%}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;background:var(--bg3);border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 18px;border-radius:12px;max-width:min(560px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.mal{border-left-color:var(--bad)}
+</style>
+</head>
+<body>
+<header class="barra">
+  <a class="volver" href="index.html">← Inicio</a>
+  <div><h1>Usuarios</h1><p class="mut" id="sub">Cargando…</p></div>
+  <span class="esp"></span>
+  <button type="button" id="salir">Salir</button>
+</header>
+<nav class="tabs" role="tablist">
+  <button type="button" data-t="usuarios" aria-selected="true">Usuarios</button>
+  <button type="button" data-t="perfiles" aria-selected="false">Perfiles y accesos</button>
+</nav>
+
+<main>
+  <section id="t-usuarios">
+    <div class="card">
+      <div class="filtros" style="margin-top:0">
+        <button type="button" class="pri" id="uNuevo">+ Agregar usuario</button>
+        <input type="search" id="uBuscar" placeholder="Buscar por nombre o mail" style="flex:1;min-width:200px">
+        <select id="uFiltro"><option value="activos">Activos</option><option value="bajas">Dados de baja</option><option value="">Todos</option></select>
+        <select id="uRol"><option value="">Todos los perfiles</option></select>
+      </div>
+      <p class="nota" id="uRes"></p>
+      <div class="scroll"><table><thead><tr><th class="l">Nombre</th><th class="l">Mail</th><th class="l">Perfil</th><th class="l">Vendedor en Finnegans</th><th class="l">Último ingreso</th><th class="l">Estado</th><th></th></tr></thead><tbody id="uBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="t-perfiles" hidden>
+    <div class="card">
+      <h2>Qué módulo ve cada perfil</h2>
+      <p class="nota">Tildá los módulos que aparecen en el menú de cada perfil. El Administrador ve todo siempre y Usuarios es solo para Administrador y Dirección. Lo que cada uno puede leer adentro de un módulo lo controla la base de datos: donde dice <span style="color:var(--warn)">"sin datos"</span>, ese perfil ve el módulo en el menú pero no le aparece información. Los módulos marcados "Pronto" todavía no están armados.</p>
+      <div class="scroll"><table class="grilla"><thead id="gHead"></thead><tbody id="gBody"></tbody></table></div>
+      <div class="filtros"><span class="mut" id="gRes"></span><span style="flex:1"></span><button type="button" class="pri" id="gGuardar">Guardar accesos</button></div>
+    </div>
+    <div class="card">
+      <h2>Perfiles</h2>
+      <p class="nota">Podés cambiar el nombre y la descripción que se ven en el sistema. El código no cambia, porque es el que usa la base de datos para los permisos.</p>
+      <div class="scroll"><table><thead><tr><th class="l">Código</th><th class="l">Nombre</th><th class="l">Descripción</th><th>Usuarios</th><th></th></tr></thead><tbody id="rBody"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dForm"><form method="dialog">
+  <div class="cab"><h2 id="fTit"></h2></div>
+  <div class="cuerpo">
+    <p class="nota" id="fNota" style="margin:0"></p>
+    <div class="form" id="fCampos"></div>
+    <p id="fMsg" style="color:var(--bad);min-height:1.2em;margin:0"></p>
+    <div class="acciones"><button type="submit" class="pri" value="ok" id="fOk">Aceptar</button><button type="submit" value="no" formnovalidate>Volver</button></div>
+  </div>
+</form></dialog>
+
+<dialog id="dCred">
+  <div class="cab"><h2 id="cTit">Usuario creado</h2></div>
+  <div class="cuerpo">
+    <p class="nota" style="margin:0">Mandale estos datos a la persona. La contraseña es provisoria: al entrar por primera vez el sistema le pide que elija una nueva. <b>No se vuelve a mostrar</b>: si se pierde, se blanquea otra vez.</p>
+    <div class="cred" id="cDatos"></div>
+    <div class="acciones">
+      <a class="wa" id="cWa" target="_blank" rel="noopener">Mandar por WhatsApp</a>
+      <button type="button" id="cCopiar">Copiar mensaje</button>
+      <button type="button" id="cCerrar">Listo</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" hidden role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=20261217b"></script>
+<script src="comun.js?v=20261217b"></script>
+<script src="util.js?v=20261217b"></script>
+<script>
+(async () => {
+const SITIO = 'https://sistemasjerona-creator.github.io/paneles/';
+// Qué perfiles pueden leer datos en cada módulo (según los permisos de la base de datos)
+const DATOS = {
+  finanzas: ['direccion', 'administracion'],
+  ventas: ['direccion', 'administracion'],
+  pedidos: ['direccion', 'administracion', 'ventas', 'despacho'],
+};
+const $ = (s) => document.querySelector(s);
+const { fmt } = U;
+const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const h = (tag, at = {}, ...hijos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(at)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (['value', 'checked', 'disabled', 'selected'].includes(k)) e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of hijos.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  return e;
+};
+let toastT;
+function toast(t, mal) { const x = $('#toast'); x.textContent = t; x.className = mal ? 'mal' : ''; x.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (x.hidden = true), mal ? 7000 : 3500); }
+const errTxt = (e) => (e && (e.message || e.error)) || String(e);
+async function rpc(fn, a) { const { data, error } = await sb.rpc(fn, a || {}); if (error) throw error; return data; }
+// Llama a la Edge Function que crea usuarios y cambia contraseñas
+async function funcion(cuerpo) {
+  const { data, error } = await sb.functions.invoke('usuarios-admin', { body: cuerpo });
+  if (error) {
+    let m = error.message;
+    try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (e) {}
+    if (/Failed to send|fetch|not found|404/i.test(m)) m = 'No se pudo hablar con la función "usuarios-admin" de Supabase. ¿Está creada con ese nombre exacto? (' + m + ')';
+    throw new Error(m);
+  }
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+
+// ---------- Sesión ----------
+const s = await exigirPanel('usuarios'); if (!s) return;
+const YO = s.user.id, SOY_ADMIN = s.perfil.rol === 'admin';
+$('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
+$('#sub').textContent = (s.perfil.nombre || '') + ' · Usuarios, perfiles y accesos a cada módulo';
+document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  $('#t-usuarios').hidden = b.dataset.t !== 'usuarios'; $('#t-perfiles').hidden = b.dataset.t !== 'perfiles';
+}));
+
+let ROLES = [], USU = [], VENDS = [], ACC = new Set();
+const rolNom = (c) => (ROLES.find((r) => r.codigo === c) || {}).nombre || c || '—';
+
+async function cargar() {
+  try {
+    const [r, u, v, a] = await Promise.all([
+      sb.from('roles').select('*').order('orden'),
+      rpc('usuarios_lista'),
+      sb.from('vendedores').select('id,nombre,usuario_id,activo').order('nombre'),
+      sb.from('roles_modulos').select('rol,modulo')]);
+    if (r.error) throw r.error; if (v.error) throw v.error; if (a.error) throw a.error;
+    ROLES = r.data; USU = u || []; VENDS = v.data || []; ACC = new Set(a.data.map((x) => x.rol + '|' + x.modulo));
+    const sel = $('#uRol'), cur = sel.value;
+    sel.replaceChildren(h('option', { value: '' }, 'Todos los perfiles'), h('option', { value: '-' }, 'Sin perfil'), ...ROLES.map((x) => h('option', { value: x.codigo }, x.nombre)));
+    sel.value = cur;
+    pintarUsuarios(); pintarGrilla(); pintarRoles();
+  } catch (e) { toast(errTxt(e), true); }
+}
+
+// =====================================================================
+// USUARIOS
+// =====================================================================
+function pintarUsuarios() {
+  const q = norm($('#uBuscar').value), f = $('#uFiltro').value, rf = $('#uRol').value;
+  const filas = USU.filter((u) => (!q || norm(u.nombre).includes(q) || norm(u.email).includes(q))
+    && (!f || (f === 'activos' ? u.activo : !u.activo)) && (!rf || (rf === '-' ? !u.rol : u.rol === rf)));
+  const tb = $('#uBody'); tb.replaceChildren();
+  if (!filas.length) tb.append(h('tr', {}, h('td', { colspan: '7', class: 'vacio' }, 'No hay usuarios con estos filtros.')));
+  for (const u of filas) {
+    const estado = !u.activo ? h('span', { class: 'chip c-baja' }, 'Dado de baja')
+      : !u.rol ? h('span', { class: 'chip c-bad' }, 'Sin perfil')
+      : u.debe_cambiar_clave ? h('span', { class: 'chip c-warn' }, 'Falta que elija contraseña')
+      : h('span', { class: 'chip c-ok' }, 'Activo');
+    const esYo = u.id === YO, intocable = u.rol === 'admin' && !SOY_ADMIN;
+    tb.append(h('tr', {},
+      h('td', { class: 'l' }, u.nombre || '—', esYo ? h('span', { class: 'mut' }, ' (vos)') : null),
+      h('td', { class: 'l' }, u.email), h('td', { class: 'l' }, u.rol ? rolNom(u.rol) : '—'),
+      h('td', { class: 'l' }, u.vendedor || (u.rol === 'ventas' ? h('span', { style: 'color:var(--bad)' }, 'Falta asociar') : '—')),
+      h('td', { class: 'l' }, u.ultimo_ingreso ? fmt.fechaHora(u.ultimo_ingreso) : 'Nunca entró'),
+      h('td', { class: 'l' }, estado),
+      h('td', {}, intocable ? '' : h('div', { class: 'acc' },
+        h('button', { type: 'button', onclick: () => editar(u) }, u.rol ? 'Editar' : 'Asignar perfil'),
+        u.activo ? h('button', { type: 'button', onclick: () => blanquear(u) }, 'Blanquear contraseña') : null,
+        esYo ? null : h('button', { type: 'button', onclick: () => bajaReactivar(u) }, u.activo ? 'Dar de baja' : 'Reactivar')))));
+  }
+  const act = USU.filter((u) => u.activo).length;
+  $('#uRes').textContent = filas.length + ' de ' + USU.length + ' usuarios · ' + act + ' activos';
+}
+$('#uBuscar').addEventListener('input', pintarUsuarios); $('#uFiltro').onchange = pintarUsuarios; $('#uRol').onchange = pintarUsuarios;
+
+// Formulario en un cuadro. campos: [{id, label, type, req, valor, opciones:[[valor, texto]], ph}]
+function formulario(titulo, nota, campos, alAceptar, alCambiar) {
+  return new Promise((resolve) => {
+    const dlg = $('#dForm'), cont = $('#fCampos'), form = dlg.querySelector('form');
+    $('#fTit').textContent = titulo; $('#fNota').textContent = nota || ''; $('#fNota').hidden = !nota; $('#fMsg').textContent = '';
+    cont.replaceChildren(...campos.map((c) => {
+      const inp = c.opciones
+        ? h('select', { name: c.id, required: c.req }, ...c.opciones.map(([v, t]) => h('option', { value: v, selected: String(v) === String(c.valor ?? '') }, t)))
+        : h('input', { name: c.id, type: c.type || 'text', required: c.req, value: c.valor || '', placeholder: c.ph, autocomplete: 'off' });
+      return h('label', { class: 'campo', 'data-campo': c.id }, c.label, inp);
+    }));
+    const refrescar = () => alCambiar && alCambiar(form, cont);
+    form.onchange = refrescar; refrescar();
+    let listo = false;
+    form.onsubmit = async (e) => {
+      if (e.submitter && e.submitter.value === 'no') return;
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      const v = {}; campos.forEach((c) => (v[c.id] = form.elements[c.id].value.trim()));
+      $('#fOk').disabled = true; $('#fMsg').textContent = '';
+      try { const r = await alAceptar(v); listo = true; dlg.close(); resolve(r || v); }
+      catch (err) { $('#fMsg').textContent = errTxt(err); }
+      finally { $('#fOk').disabled = false; }
+    };
+    dlg.onclose = () => { if (!listo) resolve(null); };
+    dlg.showModal();
+  });
+}
+const opcionesRol = (actual) => ROLES.filter((r) => SOY_ADMIN || r.codigo !== 'admin' || r.codigo === actual).map((r) => [r.codigo, r.nombre + ' · ' + (r.descripcion || '')]);
+const opcionesVend = (uid) => [['', 'Elegí el vendedor…'], ...VENDS.filter((v) => !v.usuario_id || v.usuario_id === uid).map((v) => [v.id, v.nombre + (v.activo ? '' : ' (inactivo)')])];
+// El campo "vendedor" aparece solo si el perfil es Vendedor
+const mostrarVendedor = (form, cont) => {
+  const esV = form.elements.rol.value === 'ventas';
+  cont.querySelector('[data-campo=vendedor]').hidden = !esV; form.elements.vendedor.required = esV;
+};
+
+$('#uNuevo').onclick = async () => {
+  const r = await formulario('Agregar usuario', 'El sistema genera una contraseña provisoria. La persona la cambia en su primer ingreso.', [
+    { id: 'nombre', label: 'Nombre y apellido *', req: true },
+    { id: 'email', label: 'Mail *', type: 'email', req: true, ph: 'nombre@mail.com' },
+    { id: 'rol', label: 'Perfil *', req: true, opciones: [['', 'Elegí el perfil…'], ...opcionesRol()] },
+    { id: 'vendedor', label: 'Vendedor en Finnegans *', opciones: opcionesVend(null) },
+  ], (v) => funcion({ accion: 'crear', nombre: v.nombre, email: v.email, rol: v.rol, vendedor_id: v.rol === 'ventas' ? Number(v.vendedor) : null }).then((d) => ({ ...v, clave: d.clave })), mostrarVendedor);
+  if (!r) return;
+  mostrarCredenciales('Usuario creado', r.nombre, r.email, r.clave);
+  cargar();
+};
+
+async function editar(u) {
+  const r = await formulario(u.rol ? 'Editar usuario' : 'Asignar perfil', u.email, [
+    { id: 'nombre', label: 'Nombre y apellido *', req: true, valor: u.nombre || '' },
+    { id: 'rol', label: 'Perfil *', req: true, valor: u.rol || '', opciones: [['', 'Elegí el perfil…'], ...opcionesRol(u.rol)] },
+    { id: 'vendedor', label: 'Vendedor en Finnegans *', valor: u.vendedor_id || '', opciones: opcionesVend(u.id) },
+  ], (v) => rpc('usuario_guardar', { p_id: u.id, p_nombre: v.nombre, p_rol: v.rol, p_vendedor_id: v.rol === 'ventas' ? Number(v.vendedor) : null }), mostrarVendedor);
+  if (r) { toast('Guardado: ' + r.nombre); cargar(); }
+}
+
+async function blanquear(u) {
+  const r = await formulario('Blanquear contraseña', 'Se genera una contraseña provisoria nueva para ' + (u.nombre || u.email) + '. La anterior deja de funcionar y en su próximo ingreso tiene que elegir una nueva.', [],
+    () => funcion({ accion: 'blanquear', id: u.id }));
+  if (r) { mostrarCredenciales('Contraseña blanqueada', u.nombre || '', u.email, r.clave); cargar(); }
+}
+
+async function bajaReactivar(u) {
+  const baja = u.activo;
+  const r = await formulario(baja ? 'Dar de baja a ' + (u.nombre || u.email) : 'Reactivar a ' + (u.nombre || u.email),
+    baja ? 'No va a poder entrar más al sistema. No se borra nada: su historial (pedidos que cargó, cambios que hizo) queda guardado y se puede reactivar cuando quieras.' : 'Va a poder entrar de nuevo con su contraseña de siempre.', [],
+    () => funcion({ accion: baja ? 'baja' : 'reactivar', id: u.id }));
+  if (r) { toast(baja ? 'Usuario dado de baja.' : 'Usuario reactivado.'); cargar(); }
+}
+
+function mostrarCredenciales(tit, nombre, email, clave) {
+  const nom = (nombre || '').split(' ')[0];
+  const msg = 'Hola' + (nom ? ' ' + nom : '') + ', ya tenés usuario en el sistema de Frigorífico Jerona.\n\n' +
+    'Entrá a: ' + SITIO + '\nMail: ' + email + '\nContraseña provisoria: ' + clave + '\n\n' +
+    'Al entrar te va a pedir que elijas una contraseña nueva (mínimo 8 caracteres). Te conviene guardar el link en la pantalla de inicio del celular.';
+  $('#cTit').textContent = tit;
+  $('#cDatos').replaceChildren('Link: ', h('b', {}, SITIO), h('br'), 'Mail: ', h('b', {}, email), h('br'), 'Contraseña provisoria: ', h('b', {}, clave));
+  $('#cWa').href = 'https://wa.me/?text=' + encodeURIComponent(msg);
+  $('#cCopiar').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Mensaje copiado.'); } catch (e) { toast('No se pudo copiar. Seleccioná el texto a mano.', true); } };
+  $('#cCerrar').onclick = () => $('#dCred').close();
+  $('#dCred').showModal();
+}
+
+// =====================================================================
+// PERFILES Y ACCESOS
+// =====================================================================
+function pintarGrilla() {
+  const mods = PANELES;
+  $('#gHead').replaceChildren(h('tr', {}, h('th', {}, 'Perfil'), ...mods.map((m) => h('th', {}, m.nombre, h('small', {}, PANELES_LISTOS.includes(m.id) ? m.grupo : 'Pronto')))));
+  const tb = $('#gBody'); tb.replaceChildren();
+  for (const r of ROLES) {
+    tb.append(h('tr', {}, h('td', {}, r.nombre), ...mods.map((m) => {
+      const fijo = r.codigo === 'admin' || m.id === 'usuarios';
+      const val = r.codigo === 'admin' || ACC.has(r.codigo + '|' + m.id);
+      const ck = h('input', { type: 'checkbox', checked: val, disabled: fijo, 'data-rol': r.codigo, 'data-mod': m.id, 'aria-label': r.nombre + ' ve ' + m.nombre });
+      const td = h('td', {}, ck);
+      const aviso = () => { td.querySelector('.sin')?.remove(); if (ck.checked && r.codigo !== 'admin' && DATOS[m.id] && !DATOS[m.id].includes(r.codigo)) td.append(h('span', { class: 'sin' }, 'sin datos')); };
+      ck.onchange = () => { aviso(); $('#gRes').textContent = 'Hay cambios sin guardar.'; };
+      aviso();
+      return td;
+    })));
+  }
+  $('#gRes').textContent = '';
+}
+$('#gGuardar').onclick = async () => {
+  const acc = [...document.querySelectorAll('#gBody input:checked:not(:disabled)')].map((i) => ({ rol: i.dataset.rol, modulo: i.dataset.mod }));
+  try { await rpc('accesos_guardar', { p_accesos: acc }); toast('Accesos guardados. Cada usuario los ve la próxima vez que entra o actualiza la página.'); cargar(); }
+  catch (e) { toast(errTxt(e), true); }
+};
+
+function pintarRoles() {
+  const tb = $('#rBody'); tb.replaceChildren();
+  for (const r of ROLES) {
+    const n = h('input', { type: 'text', value: r.nombre, 'aria-label': 'Nombre del perfil ' + r.codigo });
+    const d = h('input', { type: 'text', value: r.descripcion || '', 'aria-label': 'Descripción del perfil ' + r.codigo });
+    tb.append(h('tr', {}, h('td', { class: 'l mut' }, r.codigo), h('td', { class: 'l', style: 'min-width:170px' }, n), h('td', { class: 'l', style: 'min-width:320px;white-space:normal' }, d),
+      h('td', {}, USU.filter((u) => u.rol === r.codigo && u.activo).length),
+      h('td', {}, h('button', { type: 'button', onclick: async () => {
+        try { await rpc('rol_guardar', { p_codigo: r.codigo, p_nombre: n.value, p_descripcion: d.value }); toast('Perfil guardado.'); cargar(); } catch (e) { toast(errTxt(e), true); }
+      } }, 'Guardar'))));
+  }
+}
+
+cargar();
+})();
+</script>
+</body>
+</html>

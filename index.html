@@ -6,7 +6,7 @@
 <title>Sistema de gestión · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=20261217b">
 <style>
 /* ---------- Login ---------- */
 #login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
@@ -93,6 +93,7 @@
     </form>
     <form id="fNueva" hidden>
       <h2>Contraseña nueva</h2>
+      <p class="mut" id="nAviso" style="margin:0" hidden>Es tu primer ingreso (o te blanquearon la contraseña). Elegí una contraseña nueva para seguir.</p>
       <label>Contraseña nueva (mínimo 8 caracteres)<input id="nPass" type="password" autocomplete="new-password" minlength="8" required></label>
       <button class="pri" type="submit">Guardar y entrar</button>
       <div class="msg" id="nMsg" role="status"></div>
@@ -136,9 +137,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js"></script>
-<script src="comun.js"></script>
-<script src="util.js"></script>
+<script src="config.js?v=20261217b"></script>
+<script src="comun.js?v=20261217b"></script>
+<script src="util.js?v=20261217b"></script>
 <script>
 {
 const $ = (s) => document.querySelector(s);
@@ -183,7 +184,7 @@ function abrir() {
   $('#inicio').hidden = true;
   if (!PANELES_LISTOS.includes(p.id)) { $('#pronto').hidden = false; marco.hidden = true; $('#prontoTit').textContent = p.nombre; $('#prontoDesc').textContent = p.desc; return; }
   $('#pronto').hidden = true; marco.hidden = false;
-  if (marco.dataset.id !== p.id) { marco.dataset.id = p.id; $('#cargando').hidden = false; marco.src = p.archivo; marco.title = p.nombre; }
+  if (marco.dataset.id !== p.id) { marco.dataset.id = p.id; $('#cargando').hidden = false; marco.src = p.archivo + '?v=' + (window.VERSION || ''); marco.title = p.nombre; }
 }
 $('#marco').addEventListener('load', () => { $('#cargando').hidden = true; });
 window.addEventListener('hashchange', abrir);
@@ -212,6 +213,9 @@ async function entrar(){
   if (!s) { $('#login').hidden = false; $('#app').hidden = true; return; }
   perfil = s.perfil;
   if (!perfil) { $('#login').hidden = false; $('#app').hidden = true; show('fLogin'); $('#lMsg').textContent = 'Tu usuario todavía no tiene un rol asignado. Pedíselo al administrador.'; await sb.auth.signOut(); return; }
+  if (perfil.activo === false) { $('#login').hidden = false; $('#app').hidden = true; show('fLogin'); $('#lMsg').textContent = 'Tu usuario está dado de baja. Hablá con administración.'; await sb.auth.signOut(); return; }
+  if (perfil.debe_cambiar_clave) { $('#login').hidden = false; $('#app').hidden = true; show('fNueva'); $('#nAviso').hidden = false; $('#nPass').focus(); return; }
+  try { const { data: rs } = await sb.from('roles').select('codigo,nombre'); for (const r of rs || []) ROLES[r.codigo] = r.nombre; } catch (e) {}
   if (perfil.rol === 'tablet' && PANELES_LISTOS.includes('fichador')) { location.href = 'fichador.html'; return; }
   $('#login').hidden = true; $('#app').hidden = false;
   $('#yoNombre').textContent = perfil.nombre || s.user.email; $('#yoRol').textContent = ROLES[perfil.rol] || perfil.rol;
@@ -242,7 +246,9 @@ $('#fReset').addEventListener('submit', async (e) => {
 $('#fNueva').addEventListener('submit', async (e) => {
   e.preventDefault();
   const { error } = await sb.auth.updateUser({ password: $('#nPass').value });
-  if (error) { $('#nMsg').textContent = 'No se pudo guardar: ' + error.message; return; }
+  if (error) { $('#nMsg').textContent = /different|same/i.test(error.message) ? 'Tiene que ser distinta de la contraseña provisoria.' : 'No se pudo guardar: ' + error.message; return; }
+  await sb.rpc('mi_clave_cambiada');
+  $('#nAviso').hidden = true; $('#nPass').value = '';
   history.replaceState(null, '', location.pathname); show('fLogin'); entrar();
 });
 $('#salir').onclick = async () => { await sb.auth.signOut(); location.href = location.pathname; };
