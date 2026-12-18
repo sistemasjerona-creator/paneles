@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fichador · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=20261218f">
+<style>
+label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
+label.campo input,label.campo select,label.campo textarea{width:100%}
+label.tilde{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px}
+label.tilde input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+textarea{font:inherit;color:inherit;min-height:70px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:14px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
+.c-ok{color:var(--ok)}.c-bad{color:var(--bad)}.c-warn{color:var(--warn)}.c-mut{color:var(--mut)}.c-teal{color:var(--teal)}
+.grupoA{margin-top:6px}
+.grupoA h3{font:600 15px "Inter Tight",Inter,sans-serif;color:var(--dusk);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px}
+.personas{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.per{background:var(--bg3);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.per b{font-weight:600}
+.per span{color:var(--mut);font-size:13px}
+.per.tarde{border-color:var(--warn)}
+.per.falta{border-color:var(--bad)}
+table.clic tbody tr.fila{cursor:pointer}table.clic tbody tr.fila:hover td{background:var(--bg3)}
+tr.det td{background:var(--bg3);white-space:normal;text-align:left}
+.fichs{display:flex;gap:10px;flex-wrap:wrap}
+.fich{display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:6px 10px 6px 6px;font-size:14px}
+.fich.anul{opacity:.5;text-decoration:line-through}
+.fich img,.fich .sf{width:56px;height:56px;border-radius:8px;object-fit:cover;cursor:zoom-in;background:var(--bg);display:grid;place-items:center;color:var(--mut);font-size:11px;text-align:center}
+.fich .sf{cursor:default}
+.fich button{min-height:32px;padding:0 10px;font-size:13px}
+.plan select{min-height:36px;padding:2px 6px;font-size:14px;width:100%}
+.plan td{text-align:center}
+.plan td.l{text-align:left}
+.plan td.fin{background:rgba(143,122,168,.10)}
+.plan td.fer{background:rgba(255,196,107,.10)}
+.plan select.cambio{border-color:var(--acc)}
+dialog{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:0;width:min(760px,96vw);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog .cab{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg2);z-index:3}
+dialog .cab h2{flex:1;font-size:22px}
+dialog .cuerpo{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+#dFoto{width:auto;max-width:96vw}
+#dFoto img{display:block;max-width:90vw;max-height:76vh;border-radius:12px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;background:var(--bg3);border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 18px;border-radius:12px;max-width:min(560px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.mal{border-left-color:var(--bad)}
+td input,td select{min-height:38px;padding:4px 8px}
+</style>
+</head>
+<body>
+<header class="barra">
+  <a class="volver" href="index.html">← Inicio</a>
+  <div><h1>Fichador</h1><p class="mut" id="sub">Cargando…</p></div>
+  <span class="esp"></span>
+  <button type="button" id="salir">Salir</button>
+</header>
+<nav class="tabs" role="tablist" id="tabs">
+  <button type="button" data-t="ahora" aria-selected="false">Ahora</button>
+  <button type="button" data-t="dia" aria-selected="false">Día</button>
+  <button type="button" data-t="corr" aria-selected="false" data-edita>Correcciones</button>
+  <button type="button" data-t="emp" aria-selected="false" data-edita>Empleados</button>
+  <button type="button" data-t="turnos" aria-selected="false" data-edita>Turnos y planificación</button>
+</nav>
+
+<main>
+  <!-- ============ AHORA ============ -->
+  <section id="t-ahora" hidden>
+    <div class="kpis" id="aKpi"></div>
+    <div class="card">
+      <div class="filtros" style="margin-top:0">
+        <h2 style="flex:1">Hoy</h2>
+        <select id="aSector" aria-label="Sector"></select>
+        <button type="button" id="aAct">Actualizar</button>
+      </div>
+      <p class="nota" id="aNota"></p>
+      <div id="aGrupos"></div>
+    </div>
+  </section>
+
+  <!-- ============ DÍA ============ -->
+  <section id="t-dia" hidden>
+    <div class="card">
+      <div class="filtros" style="margin-top:0">
+        <button type="button" id="dAnt" aria-label="Día anterior">‹</button>
+        <input type="date" id="dFecha" aria-label="Día">
+        <button type="button" id="dSig" aria-label="Día siguiente">›</button>
+        <button type="button" id="dHoy">Hoy</button>
+        <select id="dSector" aria-label="Sector"></select>
+        <span class="esp" style="flex:1"></span>
+        <button type="button" id="dCopiar">Copiar para Excel</button>
+      </div>
+      <p class="nota" id="dNota"></p>
+      <div class="kpis" id="dKpi" style="margin-top:12px"></div>
+      <div class="scroll"><table class="clic"><thead><tr>
+        <th class="l">Legajo</th><th class="l">Empleado</th><th class="l">Turno</th><th>Entrada</th><th>Salida</th><th>Horas</th><th>Tarde</th><th>Salió antes</th><th class="l">Estado</th><th>Fichadas</th>
+      </tr></thead><tbody id="dBody"></tbody></table></div>
+      <p class="nota">Tocá una fila para ver cada fichada<span data-edita>, con la foto, y anularla si está mal</span>. Tarde: más de 5 minutos después del horario del turno.</p>
+    </div>
+  </section>
+
+  <!-- ============ CORRECCIONES ============ -->
+  <section id="t-corr" hidden>
+    <div class="card">
+      <h2>Cargar una fichada a mano</h2>
+      <p class="nota">Para olvidos o problemas con la tablet. Queda marcada como manual, con el motivo y quién la cargó. En el turno noche, la salida se pega sola a la entrada del día anterior.</p>
+      <form id="mForm" class="form">
+        <label class="campo">Empleado<select id="mEmp" required></select></label>
+        <label class="campo">Tipo<select id="mTipo"><option value="E">Entrada</option><option value="S">Salida</option></select></label>
+        <label class="campo">Día<input type="date" id="mFecha" required></label>
+        <label class="campo">Hora<input type="time" id="mHora" required></label>
+        <label class="campo" style="grid-column:1/-1">Motivo *<input id="mMotivo" required placeholder="Ej.: se olvidó de fichar la salida"></label>
+        <div><button class="pri" type="submit">Guardar fichada</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Últimas correcciones</h2>
+      <div class="scroll"><table><thead><tr><th class="l">Cuándo</th><th class="l">Empleado</th><th class="l">Fichada</th><th class="l">Qué se hizo</th><th class="l">Motivo</th></tr></thead><tbody id="cBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ EMPLEADOS ============ -->
+  <section id="t-emp" hidden>
+    <div class="card">
+      <div class="filtros" style="margin-top:0">
+        <h2 style="flex:1">Empleados</h2>
+        <input id="eBus" placeholder="Buscar…" aria-label="Buscar empleado">
+        <select id="eFil" aria-label="Filtro"><option value="act">Activos</option><option value="sinpin">Activos sin PIN</option><option value="baja">De baja</option><option value="">Todos</option></select>
+        <button class="pri" type="button" id="eNuevo">Nuevo empleado</button>
+      </div>
+      <div class="scroll"><table class="clic"><thead><tr><th class="l">Legajo</th><th class="l">Empleado</th><th class="l">Sector</th><th class="l">Turno</th><th class="l">Ficha</th><th class="l">Premio</th><th class="l">PIN</th><th class="l">Estado</th></tr></thead><tbody id="eBody"></tbody></table></div>
+      <p class="nota">El PIN no se puede ver después de guardarlo: si alguien se lo olvida, se le pone uno nuevo. Tocá una fila para editar.</p>
+    </div>
+  </section>
+
+  <!-- ============ TURNOS Y PLANIFICACIÓN ============ -->
+  <section id="t-turnos" hidden>
+    <div class="card">
+      <div class="filtros" style="margin-top:0"><h2 style="flex:1">Planificación de la semana</h2>
+        <button type="button" id="pAnt" aria-label="Semana anterior">‹</button>
+        <input type="date" id="pDesde" aria-label="Semana que empieza">
+        <button type="button" id="pSig" aria-label="Semana siguiente">›</button>
+        <input type="file" id="pArchivo" accept=".xlsx,.xls" hidden>
+        <button type="button" id="pImportar">Importar Excel de Naaloo</button>
+        <button class="pri" type="button" id="pGuardar" disabled>Guardar cambios</button>
+      </div>
+      <p class="nota">Cada celda muestra el turno del día. "Habitual" usa el turno del empleado de lunes a viernes; los sábados y domingos, sin turno salvo que se cargue uno. Licencia y franco no cuentan como "no vino".</p>
+      <div class="scroll"><table class="plan"><thead id="pHead"></thead><tbody id="pBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Turnos</h2>
+      <p class="nota">Horario de entrada y salida de cada turno. Con esto se calculan las llegadas tarde y las salidas antes de hora.</p>
+      <div class="scroll"><table><thead><tr><th class="l">Código</th><th class="l">Nombre</th><th>Entrada</th><th>Salida</th><th class="l">Activo</th><th></th></tr></thead><tbody id="tBody"></tbody></table></div>
+      <div class="filtros"><button type="button" id="tNuevo">Agregar turno</button></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dEmp">
+  <div class="cab"><h2 id="deTit">Empleado</h2><button type="button" data-cerrar>Cerrar</button></div>
+  <form class="cuerpo" id="deForm">
+    <div class="form" style="margin-top:0">
+      <label class="campo">Legajo *<input name="legajo" required></label>
+      <label class="campo">Apellido *<input name="apellido" required></label>
+      <label class="campo">Nombre *<input name="nombre" required></label>
+      <label class="campo">Sector<input name="sector" list="lSect"></label>
+      <label class="campo">Puesto<input name="puesto"></label>
+      <label class="campo">Turno habitual<select name="turno"></select></label>
+      <label class="campo">Fecha de ingreso<input type="date" name="fecha_ingreso"></label>
+      <label class="campo">PIN nuevo (4 números)<input name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="Vacío = no cambia"></label>
+    </div>
+    <datalist id="lSect"></datalist>
+    <div class="form" style="margin-top:0">
+      <label class="tilde"><input type="checkbox" name="ficha"> Usa el fichador</label>
+      <label class="tilde"><input type="checkbox" name="controla_horario"> Se controla el horario</label>
+      <label class="tilde"><input type="checkbox" name="participa_premio"> Participa del premio</label>
+      <label class="tilde"><input type="checkbox" name="activo"> Activo</label>
+    </div>
+    <label class="campo">Observaciones<textarea name="observaciones"></textarea></label>
+    <div class="acciones" style="display:flex;gap:8px"><button class="pri" type="submit">Guardar</button><button type="button" data-cerrar>Cancelar</button></div>
+    <p class="nota" id="deMsg" role="status"></p>
+  </form>
+</dialog>
+
+<dialog id="dAnular" style="width:min(520px,96vw)">
+  <div class="cab"><h2>Anular fichada</h2><button type="button" data-cerrar>Cerrar</button></div>
+  <form class="cuerpo" id="daForm">
+    <p id="daTxt" style="margin:0"></p>
+    <label class="campo">Motivo *<input name="motivo" required placeholder="Ej.: fichó dos veces la entrada"></label>
+    <div style="display:flex;gap:8px"><button class="pri" type="submit">Anular</button><button type="button" data-cerrar>Cancelar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dFoto"><div class="cab"><h2 id="dfTit">Foto</h2><button type="button" data-cerrar>Cerrar</button></div><div class="cuerpo"><img id="dfImg" alt="Foto de la fichada"></div></dialog>
+
+<div id="toast" hidden role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=20261218f"></script>
+<script src="comun.js?v=20261218f"></script>
+<script src="util.js?v=20261218f"></script>
+<script>
+(async () => {
+const $ = (s) => document.querySelector(s);
+const TZ = 'America/Argentina/Buenos_Aires';
+const TOL = 5;                     // minutos de tolerancia para llegada tarde (criterio del premio)
+const h = (tag, at = {}, ...hijos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(at)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'selected') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of hijos.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  return e;
+};
+const rc = (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false));
+let toastT;
+function toast(t, mal) { const x = $('#toast'); x.textContent = t; x.className = mal ? 'mal' : ''; x.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (x.hidden = true), mal ? 7000 : 3500); }
+const errTxt = (e) => (e && (e.message || e.error_description)) || String(e);
+async function rpc(fn, a) { const { data, error } = await sb.rpc(fn, a || {}); if (error) throw error; return data; }
+const hm = (t) => t ? new Date(t).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ }) : '—';
+const hhmm = (min) => min == null ? '—' : Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0');
+const pad = (n) => String(n).padStart(2, '0');
+const hoyAR = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+const sumar = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const diaTxt = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const nom = (r) => r.apellido + ' ' + r.nombre;
+document.querySelectorAll('dialog [data-cerrar]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
+
+// ---------- Sesión y permisos ----------
+const ROLES_VER = ['admin', 'direccion', 'rrhh', 'produccion'];
+const s = await sesion();
+const enConfig = window.PANELES && PANELES.some((p) => p.id === 'fichadas');
+if (!s || !s.perfil || s.perfil.activo === false || s.perfil.debe_cambiar_clave ||
+    !(enConfig ? puedeVer(s.perfil, 'fichadas') : ROLES_VER.includes(s.perfil.rol))) {
+  (window.EMBEBIDO ? window.top : window).location.href = 'index.html'; return;
+}
+const ROL = s.perfil.rol;
+const EDITA = ['admin', 'direccion', 'rrhh'].includes(ROL);    // fotos, correcciones, empleados, turnos
+if (!EDITA) document.querySelectorAll('[data-edita]').forEach((el) => (el.hidden = true));
+$('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
+
+// Última fichada registrada (fecha de la última carga de datos)
+async function ultimaFichada() {
+  const { data } = await sb.from('fichadas').select('momento,origen').order('momento', { ascending: false }).limit(1);
+  const u = data && data[0];
+  $('#sub').textContent = (s.perfil.nombre || '') + (u ? ' · Última fichada: ' + new Date(u.momento).toLocaleString('es-AR', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) + (u.origen === 'naaloo' ? ' (importada de Naaloo)' : '') : ' · Todavía no hay fichadas');
+}
+ultimaFichada().catch(() => {});
+
+// ---------- Datos comunes ----------
+let EMP = [], TURNOS = [], CONPIN = new Set();
+async function cargarBase() {
+  const [e, t, p] = await Promise.all([
+    sb.from('empleados').select('*').order('apellido').order('nombre'),
+    sb.from('turnos').select('*').order('orden').order('codigo'),
+    EDITA ? rpc('empleados_con_pin') : Promise.resolve([])]);
+  if (e.error) throw e.error; if (t.error) throw t.error;
+  EMP = e.data || []; TURNOS = t.data || []; CONPIN = new Set((p || []).map((x) => x.empleado_id));
+  const sects = [...new Set(EMP.map((x) => x.sector).filter(Boolean))].sort();
+  for (const id of ['#aSector', '#dSector']) {
+    const sel = $(id), v = sel.value;
+    rc(sel, h('option', { value: '' }, 'Todos los sectores'), sects.map((x) => h('option', { value: x }, x)));
+    sel.value = v;
+  }
+  rc($('#lSect'), sects.map((x) => h('option', { value: x })));
+}
+await cargarBase().catch((e) => toast('No se pudieron leer los empleados: ' + errTxt(e), true));
+const empDe = (id) => EMP.find((x) => x.id === id) || {};
+
+// ---------- Solapas ----------
+const tabs = [...document.querySelectorAll('#tabs button')].filter((b) => !b.hidden);
+const CARGAR = {};
+let actual = null;
+function irA(t) {
+  actual = t;
+  tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  document.querySelectorAll('main > section').forEach((x) => (x.hidden = x.id !== 't-' + t));
+  (CARGAR[t] || (() => {}))();
+}
+tabs.forEach((b) => (b.onclick = () => irA(b.dataset.t)));
+
+// =====================================================================
+// AHORA
+// =====================================================================
+async function cargarAhora() {
+  const hoy = hoyAR(), ayer = sumar(hoy, -1);
+  let filas;
+  try { filas = await rpc('asistencia', { p_desde: ayer, p_hasta: hoy }); }
+  catch (e) { toast('No se pudo leer la asistencia: ' + errTxt(e), true); return; }
+  const sec = $('#aSector').value;
+  const ahora = Date.now();
+  const deHoy = filas.filter((r) => r.jornada === hoy && (!sec || r.sector === sec));
+  // Turno noche: entraron ayer y siguen adentro (menos de 16 h)
+  const nocheAyer = filas.filter((r) => r.jornada === ayer && r.en_planta && r.entrada && ahora - Date.parse(r.entrada) < 16 * 3600e3 && (!sec || r.sector === sec));
+  const enPlanta = [...deHoy.filter((r) => r.en_planta), ...nocheAyer];
+  const seFueron = deHoy.filter((r) => r.entrada && !r.en_planta);
+  const tarde = deHoy.filter((r) => r.tarde_min > TOL);
+  // "No vino": tenía turno hoy y ya pasaron 30 minutos de la hora de entrada
+  const minAhora = (() => { const p = new Intl.DateTimeFormat('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':'); return +p[0] * 60 + +p[1]; })();
+  const minDe = (t) => t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : 0;
+  const esperados = deHoy.filter((r) => r.esperado);
+  const noVino = esperados.filter((r) => !r.entrada && minAhora > minDe(r.turno_entrada) + 30);
+  const porVenir = esperados.filter((r) => !r.entrada && minAhora <= minDe(r.turno_entrada) + 30);
+  const lic = deHoy.filter((r) => r.plan_tipo === 'licencia' || r.plan_tipo === 'franco');
+  const feriado = deHoy.find((r) => r.feriado);
+
+  const kpi = (et, v, sub, cls) => h('div', { class: 'kpi' }, h('div', { class: 'et' }, et), h('div', { class: 'v ' + (cls || '') }, v), h('div', { class: 's' }, sub));
+  rc($('#aKpi'),
+    kpi('Trabajando ahora', enPlanta.length, nocheAyer.length ? 'incluye ' + nocheAyer.length + ' del turno noche' : 'con entrada y sin salida', 'ok'),
+    kpi('Llegaron tarde', tarde.length, 'más de ' + TOL + ' min después del turno', tarde.length ? 'bad' : ''),
+    kpi('No vinieron', noVino.length, 'tenían turno y no ficharon', noVino.length ? 'bad' : ''),
+    kpi('Ya se fueron', seFueron.length, 'ficharon la salida'),
+    kpi('Esperados hoy', esperados.length, porVenir.length ? porVenir.length + ' todavía no llegan a su horario' : 'con turno asignado'));
+  $('#aNota').textContent = diaTxt(hoy) + (feriado ? ' · Feriado (' + feriado.feriado + ')' : '') + ' · Se actualiza solo cada minuto.';
+
+  const tarjeta = (r, extra, cls) => h('div', { class: 'per ' + (cls || '') },
+    h('b', {}, nom(r)), h('span', {}, [r.sector, r.turno ? 'Turno ' + r.turno + ' ' + (r.turno_entrada || '').slice(0, 5) : 'Sin turno'].filter(Boolean).join(' · ')), extra && h('span', {}, extra));
+  const grupo = (tit, arr, fn) => arr.length ? h('div', { class: 'grupoA' }, h('h3', {}, tit + ' (' + arr.length + ')'), h('div', { class: 'personas' }, arr.map(fn))) : null;
+  rc($('#aGrupos'),
+    grupo('Trabajando', enPlanta.sort((a, b) => Date.parse(a.entrada) - Date.parse(b.entrada)), (r) => tarjeta(r, 'Entró ' + hm(r.entrada) + (r.jornada !== hoy ? ' (ayer)' : '') + (r.tarde_min > TOL ? ' · ' + r.tarde_min + ' min tarde' : ''), r.tarde_min > TOL ? 'tarde' : '')),
+    grupo('No vinieron', noVino, (r) => tarjeta(r, 'Sin fichada de entrada', 'falta')),
+    grupo('Todavía no es su horario', porVenir, (r) => tarjeta(r, 'Entra a las ' + (r.turno_entrada || '').slice(0, 5))),
+    grupo('Se fueron', seFueron.sort((a, b) => Date.parse(b.salida) - Date.parse(a.salida)), (r) => tarjeta(r, hm(r.entrada) + ' a ' + hm(r.salida) + ' · ' + hhmm(r.minutos) + ' h' + (r.antes_min > 0 ? ' · salió ' + r.antes_min + ' min antes' : ''))),
+    grupo('Licencia o franco', lic, (r) => tarjeta(r, r.plan_tipo === 'licencia' ? 'Licencia' : 'Franco')),
+    !deHoy.length && !nocheAyer.length ? h('p', { class: 'vacio-grande' }, 'No hay empleados que fichen cargados.') : null);
+}
+CARGAR.ahora = cargarAhora;
+$('#aAct').onclick = cargarAhora; $('#aSector').onchange = cargarAhora;
+setInterval(() => { if (actual === 'ahora' && document.visibilityState === 'visible') cargarAhora(); }, 60000);
+
+// =====================================================================
+// DÍA
+// =====================================================================
+$('#dFecha').value = hoyAR();
+let DIA = [], FICH = [], COD = new Map(), abierto = null;
+async function cargarDia() {
+  const f = $('#dFecha').value || hoyAR();
+  try {
+    const [a, fx, nh] = await Promise.all([
+      rpc('asistencia', { p_desde: f, p_hasta: f }),
+      sb.from('fichadas').select('*').eq('jornada', f).order('momento'),
+      EDITA ? sb.from('naaloo_historico').select('legajo,codigo').eq('fecha', f) : Promise.resolve({ data: [] })]);
+    if (fx.error) throw fx.error;
+    DIA = a || []; FICH = fx.data || [];
+    COD = new Map(((nh && nh.data) || []).filter((x) => x.codigo).map((x) => [x.legajo, x.codigo]));
+  } catch (e) { toast('No se pudo leer el día: ' + errTxt(e), true); return; }
+  dibujarDia();
+}
+function estadoDe(r) {
+  const cod = COD.get(r.legajo);
+  if (cod && !r.entrada) return h('span', { class: 'chip c-teal', title: 'Código de Naaloo' }, cod);
+  if (cod && r.entrada) return [estadoBase(r), ' ', h('span', { class: 'chip c-warn', title: 'Tenía código de Naaloo y fichó' }, cod)];
+  return estadoBase(r);
+}
+function estadoBase(r) {
+  if (r.plan_tipo === 'licencia') return h('span', { class: 'chip c-teal' }, 'Licencia');
+  if (r.plan_tipo === 'franco') return h('span', { class: 'chip c-mut' }, 'Franco');
+  if (!r.entrada) return r.esperado ? h('span', { class: 'chip c-bad' }, 'No vino') : h('span', { class: 'mut' }, r.feriado ? 'Feriado' : 'Sin turno');
+  if (r.en_planta) return h('span', { class: 'chip c-ok' }, 'Adentro');
+  if (!r.salida) return h('span', { class: 'chip c-warn' }, 'Sin salida');
+  return h('span', { class: 'chip c-mut' }, 'Se fue');
+}
+function dibujarDia() {
+  const f = $('#dFecha').value, sec = $('#dSector').value;
+  const filas = DIA.filter((r) => (!sec || r.sector === sec));
+  const vinieron = filas.filter((r) => r.entrada);
+  const fer = filas.find((r) => r.feriado);
+  $('#dNota').textContent = diaTxt(f) + (fer ? ' · Feriado (' + fer.feriado + ')' : '');
+  const kpi = (et, v, cls) => h('div', { class: 'kpi' }, h('div', { class: 'et' }, et), h('div', { class: 'v ' + (cls || '') }, v));
+  const tardes = filas.filter((r) => r.tarde_min > TOL).length, faltas = filas.filter((r) => r.esperado && !r.entrada && !COD.has(r.legajo)).length;
+  const manu = FICH.filter((x) => x.origen === 'manual' && !x.anulada).length, sinf = FICH.filter((x) => x.origen === 'tablet' && !x.foto && !x.anulada).length;
+  rc($('#dKpi'), kpi('Vinieron', vinieron.length), kpi('Llegaron tarde', tardes, tardes ? 'bad' : ''), kpi('No vinieron', faltas, faltas ? 'bad' : ''),
+    kpi('Horas trabajadas', hhmm(vinieron.reduce((a, r) => a + (r.minutos || 0), 0))), EDITA ? kpi('Manuales / sin foto', manu + ' / ' + sinf) : null);
+  const tb = $('#dBody'); tb.replaceChildren();
+  if (!filas.length) { tb.append(h('tr', {}, h('td', { colspan: 10, class: 'vacio' }, 'Sin datos para este día.'))); return; }
+  for (const r of filas) {
+    const fs = FICH.filter((x) => x.empleado_id === r.empleado_id);
+    const tr = h('tr', { class: 'fila', tabindex: 0 },
+      h('td', {}, r.legajo), h('td', { class: 'l' }, nom(r)), h('td', { class: 'l' }, r.turno ? r.turno + ' ' + (r.turno_entrada || '').slice(0, 5) + '–' + (r.turno_salida || '').slice(0, 5) : '—'),
+      h('td', {}, hm(r.entrada)), h('td', {}, hm(r.salida)), h('td', {}, hhmm(r.minutos)),
+      h('td', { class: r.tarde_min > TOL ? 'bad' : '' }, r.tarde_min ? r.tarde_min + ' min' : '—'),
+      h('td', { class: r.antes_min > 0 ? 'warn' : '' }, r.antes_min ? r.antes_min + ' min' : '—'),
+      h('td', { class: 'l' }, estadoDe(r)), h('td', {}, fs.length || '—'));
+    const abrir = () => { abierto = abierto === r.empleado_id ? null : r.empleado_id; dibujarDia(); };
+    tr.onclick = abrir; tr.onkeydown = (e) => { if (e.key === 'Enter') abrir(); };
+    tb.append(tr);
+    if (abierto === r.empleado_id) tb.append(h('tr', { class: 'det' }, h('td', { colspan: 10 }, detalle(r, fs))));
+  }
+}
+function detalle(r, fs) {
+  if (!fs.length) return h('span', { class: 'mut' }, 'Sin fichadas este día.');
+  const cont = h('div', { class: 'fichs' });
+  for (const x of fs) {
+    const foto = x.foto && EDITA ? h('img', { alt: 'Foto', 'data-ruta': x.foto, onclick: (e) => { e.stopPropagation(); verFoto(x, r); } })
+      : h('span', { class: 'sf' }, x.origen === 'manual' ? 'manual' : x.origen === 'naaloo' ? 'Naaloo' : 'sin foto');
+    cont.append(h('div', { class: 'fich' + (x.anulada ? ' anul' : '') }, foto,
+      h('div', {}, h('b', {}, (x.tipo === 'E' ? 'Entrada ' : 'Salida ') + hm(x.momento)), h('br'),
+        h('span', { class: 'mut' }, x.origen === 'tablet' ? 'Tablet' : x.origen === 'manual' ? 'Manual: ' + (x.motivo || '') : 'Importada de Naaloo'),
+        x.anulada ? [h('br'), h('span', { class: 'mut' }, 'Anulada: ' + (x.anulada_motivo || ''))] : null),
+      EDITA && !x.anulada ? h('button', { type: 'button', onclick: (e) => { e.stopPropagation(); anular(x, r); } }, 'Anular') : null));
+  }
+  if (EDITA) fotosFirmadas(cont);
+  return cont;
+}
+async function fotosFirmadas(cont) {
+  const imgs = [...cont.querySelectorAll('img[data-ruta]')]; if (!imgs.length) return;
+  const { data } = await sb.storage.from('fichadas-fotos').createSignedUrls(imgs.map((i) => i.dataset.ruta), 600);
+  (data || []).forEach((d, i) => { if (d && d.signedUrl) imgs[i].src = d.signedUrl; });
+}
+async function verFoto(x, r) {
+  const { data } = await sb.storage.from('fichadas-fotos').createSignedUrl(x.foto, 600);
+  if (!data) { toast('No se pudo abrir la foto.', true); return; }
+  $('#dfImg').src = data.signedUrl; $('#dfTit').textContent = nom(r) + ' · ' + (x.tipo === 'E' ? 'Entrada ' : 'Salida ') + hm(x.momento);
+  $('#dFoto').showModal();
+}
+let anulando = null;
+function anular(x, r) {
+  anulando = x; $('#daTxt').textContent = nom(r) + ' · ' + (x.tipo === 'E' ? 'Entrada' : 'Salida') + ' de las ' + hm(x.momento);
+  $('#daForm').reset(); $('#dAnular').showModal();
+}
+$('#daForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try { await rpc('fichada_anular', { p_id: anulando.id, p_motivo: e.target.motivo.value }); $('#dAnular').close(); toast('Fichada anulada.'); cargarDia(); }
+  catch (er) { toast(errTxt(er), true); }
+};
+CARGAR.dia = cargarDia;
+$('#dFecha').onchange = cargarDia; $('#dSector').onchange = dibujarDia;
+$('#dAnt').onclick = () => { $('#dFecha').value = sumar($('#dFecha').value || hoyAR(), -1); cargarDia(); };
+$('#dSig').onclick = () => { $('#dFecha').value = sumar($('#dFecha').value || hoyAR(), 1); cargarDia(); };
+$('#dHoy').onclick = () => { $('#dFecha').value = hoyAR(); cargarDia(); };
+$('#dCopiar').onclick = () => {
+  const sec = $('#dSector').value;
+  const L = [['Fecha', 'Legajo', 'Empleado', 'Sector', 'Turno', 'Entrada', 'Salida', 'Horas', 'Tarde (min)', 'Salió antes (min)'].join('\t')];
+  for (const r of DIA.filter((x) => !sec || x.sector === sec)) L.push([r.jornada, r.legajo, nom(r), r.sector || '', r.turno || '', r.entrada ? hm(r.entrada) : '', r.salida ? hm(r.salida) : '', r.minutos != null ? (r.minutos / 60).toFixed(2).replace('.', ',') : '', r.tarde_min || '', r.antes_min || ''].join('\t'));
+  navigator.clipboard.writeText(L.join('\n')).then(() => toast('Copiado: pegalo en Excel.'), () => toast('No se pudo copiar.', true));
+};
+
+// =====================================================================
+// CORRECCIONES
+// =====================================================================
+function llenarEmpleados() {
+  rc($('#mEmp'), h('option', { value: '' }, 'Elegí…'), EMP.filter((x) => x.activo && x.ficha).map((x) => h('option', { value: x.id }, x.legajo + ' · ' + nom(x))));
+}
+async function cargarCorr() {
+  llenarEmpleados();
+  if (!$('#mFecha').value) $('#mFecha').value = hoyAR();
+  const { data, error } = await sb.from('fichadas').select('*').or('origen.eq.manual,anulada.eq.true').order('creado', { ascending: false }).limit(60);
+  if (error) { toast(errTxt(error), true); return; }
+  const filas = (data || []).map((x) => ({ x, cuando: x.anulada && x.anulada_en > x.creado ? x.anulada_en : x.creado }));
+  filas.sort((a, b) => (a.cuando < b.cuando ? 1 : -1));
+  rc($('#cBody'), filas.length ? filas.map(({ x, cuando }) => h('tr', {},
+    h('td', { class: 'l' }, new Date(cuando).toLocaleString('es-AR', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })),
+    h('td', { class: 'l' }, nom(empDe(x.empleado_id))),
+    h('td', { class: 'l' }, (x.tipo === 'E' ? 'Entrada ' : 'Salida ') + new Date(x.momento).toLocaleString('es-AR', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })),
+    h('td', { class: 'l' }, x.anulada ? 'Anulada' : 'Cargada a mano'),
+    h('td', { class: 'l', style: 'white-space:normal' }, x.anulada ? x.anulada_motivo : x.motivo)))
+    : h('tr', {}, h('td', { colspan: 5, class: 'vacio' }, 'Todavía no hay correcciones.')));
+}
+$('#mForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const momento = new Date($('#mFecha').value + 'T' + $('#mHora').value + ':00-03:00').toISOString();
+  try {
+    await rpc('fichada_manual', { p_empleado_id: +$('#mEmp').value, p_tipo: $('#mTipo').value, p_momento: momento, p_motivo: $('#mMotivo').value });
+    toast('Fichada guardada.'); $('#mMotivo').value = ''; $('#mHora').value = ''; cargarCorr(); ultimaFichada();
+  } catch (er) { toast(errTxt(er), true); }
+};
+CARGAR.corr = cargarCorr;
+
+// =====================================================================
+// EMPLEADOS
+// =====================================================================
+function dibujarEmp() {
+  const q = norm($('#eBus').value), f = $('#eFil').value;
+  const filas = EMP.filter((x) => (!q || norm(x.legajo + ' ' + nom(x) + ' ' + (x.sector || '')).includes(q)) &&
+    (f === 'act' ? x.activo : f === 'baja' ? !x.activo : f === 'sinpin' ? x.activo && x.ficha && !CONPIN.has(x.id) : true));
+  const si = (v) => v ? 'Sí' : h('span', { class: 'mut' }, 'No');
+  rc($('#eBody'), filas.length ? filas.map((x) => {
+    const tr = h('tr', { class: 'fila', tabindex: 0 },
+      h('td', {}, x.legajo), h('td', { class: 'l' }, nom(x)), h('td', { class: 'l' }, x.sector || '—'), h('td', { class: 'l' }, x.turno_codigo || '—'),
+      h('td', { class: 'l' }, si(x.ficha)), h('td', { class: 'l' }, si(x.participa_premio)),
+      h('td', { class: 'l' }, !x.ficha ? '—' : CONPIN.has(x.id) ? h('span', { class: 'chip c-ok' }, 'Tiene') : h('span', { class: 'chip c-bad' }, 'Falta')),
+      h('td', { class: 'l' }, x.activo ? 'Activo' : h('span', { class: 'mut' }, 'Baja')));
+    tr.onclick = () => editarEmp(x); tr.onkeydown = (e) => { if (e.key === 'Enter') editarEmp(x); };
+    return tr;
+  }) : h('tr', {}, h('td', { colspan: 8, class: 'vacio' }, 'Sin empleados para mostrar.')));
+}
+let editId = null;
+function editarEmp(x) {
+  editId = x ? x.id : null;
+  const f = $('#deForm'); f.reset(); $('#deMsg').textContent = '';
+  rc(f.turno, h('option', { value: '' }, 'Sin turno'), TURNOS.map((t) => h('option', { value: t.codigo }, t.codigo + ' · ' + t.nombre + ' (' + t.entrada.slice(0, 5) + '–' + t.salida.slice(0, 5) + ')')));
+  $('#deTit').textContent = x ? nom(x) : 'Nuevo empleado';
+  const v = x || { ficha: true, controla_horario: true, participa_premio: true, activo: true };
+  for (const k of ['legajo', 'apellido', 'nombre', 'sector', 'puesto', 'fecha_ingreso', 'observaciones']) f[k].value = v[k] || '';
+  f.turno.value = v.turno_codigo || '';
+  for (const k of ['ficha', 'controla_horario', 'participa_premio', 'activo']) f[k].checked = !!v[k];
+  f.pin.placeholder = x && CONPIN.has(x.id) ? 'Vacío = queda el actual' : 'Falta asignarle uno';
+  $('#dEmp').showModal();
+}
+$('#deForm').onsubmit = async (e) => {
+  e.preventDefault(); const f = e.target;
+  const pin = f.pin.value.trim();
+  if (pin && !/^\d{4}$/.test(pin)) { $('#deMsg').textContent = 'El PIN tiene que tener 4 números.'; return; }
+  try {
+    await rpc('empleado_guardar', {
+      p_id: editId, p_legajo: f.legajo.value, p_apellido: f.apellido.value, p_nombre: f.nombre.value, p_sector: f.sector.value, p_puesto: f.puesto.value,
+      p_turno: f.turno.value, p_fecha_ingreso: f.fecha_ingreso.value || null, p_ficha: f.ficha.checked, p_controla_horario: f.controla_horario.checked,
+      p_participa_premio: f.participa_premio.checked, p_activo: f.activo.checked, p_observaciones: f.observaciones.value, p_pin: pin || null });
+    $('#dEmp').close(); toast('Empleado guardado.' + (pin ? ' PIN actualizado.' : ''));
+    await cargarBase(); dibujarEmp();
+  } catch (er) { $('#deMsg').textContent = errTxt(er); }
+};
+$('#eNuevo').onclick = () => editarEmp(null);
+$('#eBus').oninput = dibujarEmp; $('#eFil').onchange = dibujarEmp;
+CARGAR.emp = dibujarEmp;
+
+// =====================================================================
+// TURNOS Y PLANIFICACIÓN
+// =====================================================================
+function lunesDe(iso) { const d = new Date(iso + 'T12:00:00'); const k = (d.getDay() + 6) % 7; return sumar(iso, -k); }
+$('#pDesde').value = lunesDe(hoyAR());
+let PLAN = new Map(), CAMBIOS = new Map(), FER = new Map();
+const DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+async function cargarTurnos() {
+  dibujarTurnos();
+  const d0 = lunesDe($('#pDesde').value || hoyAR()); $('#pDesde').value = d0; const d6 = sumar(d0, 6);
+  const [p, f] = await Promise.all([
+    sb.from('planificacion').select('*').gte('fecha', d0).lte('fecha', d6),
+    sb.from('feriados').select('*').gte('fecha', d0).lte('fecha', d6)]);
+  if (p.error) { toast(errTxt(p.error), true); return; }
+  PLAN = new Map((p.data || []).map((x) => [x.empleado_id + '|' + x.fecha, x.tipo === 'turno' ? x.turno_codigo : x.tipo]));
+  FER = new Map((f.data || []).map((x) => [x.fecha, x]));
+  CAMBIOS = new Map(); $('#pGuardar').disabled = true;
+  dibujarPlan(d0);
+}
+function dibujarPlan(d0) {
+  const dias = [...Array(7)].map((_, i) => sumar(d0, i));
+  rc($('#pHead'), h('tr', {}, h('th', { class: 'l' }, 'Empleado'), dias.map((d, i) => h('th', { class: FER.has(d) ? 'fer' : '' }, DIAS[i] + ' ' + d.slice(8, 10) + '/' + d.slice(5, 7) + (FER.has(d) ? ' · feriado' : '')))));
+  const emps = EMP.filter((x) => x.activo && x.ficha);
+  rc($('#pBody'), emps.map((x) => h('tr', {}, h('td', { class: 'l' }, nom(x) + (x.turno_codigo ? ' (' + x.turno_codigo + ')' : '')), dias.map((d, i) => {
+    const k = x.id + '|' + d, v = CAMBIOS.has(k) ? CAMBIOS.get(k) : (PLAN.get(k) || '');
+    const sel = h('select', { 'aria-label': nom(x) + ' ' + d, class: CAMBIOS.has(k) ? 'cambio' : '' },
+      h('option', { value: '' }, i < 5 ? 'Habitual' : '—'),
+      TURNOS.filter((t) => t.activo || t.codigo === v).map((t) => h('option', { value: t.codigo }, t.codigo)),
+      h('option', { value: 'franco' }, 'Franco'), h('option', { value: 'licencia' }, 'Licencia'));
+    sel.value = v;
+    sel.onchange = () => { if ((PLAN.get(k) || '') === sel.value) CAMBIOS.delete(k); else CAMBIOS.set(k, sel.value); sel.classList.toggle('cambio', CAMBIOS.has(k)); $('#pGuardar').disabled = !CAMBIOS.size; };
+    return h('td', { class: (i >= 5 ? 'fin ' : '') + (FER.has(d) ? 'fer' : '') }, sel);
+  }))));
+}
+$('#pGuardar').onclick = async () => {
+  const borrar = [], poner = [];
+  for (const [k, v] of CAMBIOS) {
+    const [emp, fecha] = k.split('|');
+    if (!v) borrar.push({ emp: +emp, fecha });
+    else poner.push({ empleado_id: +emp, fecha, tipo: ['franco', 'licencia'].includes(v) ? v : 'turno', turno_codigo: ['franco', 'licencia'].includes(v) ? null : v });
+  }
+  try {
+    for (const b of borrar) { const { error } = await sb.from('planificacion').delete().eq('empleado_id', b.emp).eq('fecha', b.fecha); if (error) throw error; }
+    if (poner.length) { const { error } = await sb.from('planificacion').upsert(poner, { onConflict: 'empleado_id,fecha' }); if (error) throw error; }
+    toast('Planificación guardada (' + CAMBIOS.size + ' cambios).'); cargarTurnos();
+  } catch (e) { toast('No se pudo guardar: ' + errTxt(e), true); }
+};
+$('#pDesde').onchange = cargarTurnos;
+$('#pAnt').onclick = () => { $('#pDesde').value = sumar(lunesDe($('#pDesde').value), -7); cargarTurnos(); };
+$('#pSig').onclick = () => { $('#pDesde').value = sumar(lunesDe($('#pDesde').value), 7); cargarTurnos(); };
+
+// Importar el Excel de planificación de Naaloo (hoja "Planificación")
+$('#pImportar').onclick = () => $('#pArchivo').click();
+$('#pArchivo').onchange = async () => {
+  const file = $('#pArchivo').files[0]; if (!file) return;
+  try {
+    if (!window.XLSX) await new Promise((ok, mal) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = ok; sc.onerror = mal; document.head.append(sc); });
+    const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });
+    const ws = wb.Sheets['Planificación'] || wb.Sheets[wb.SheetNames[0]];
+    const filas = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+    const cab = filas[0] || [];
+    const fechaDe = (v) => {
+      if (v instanceof Date) return new Date(v.getTime() + 12 * 3600e3).toISOString().slice(0, 10);
+      const m = String(v || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : null;
+    };
+    const cols = cab.map((v, i) => [i, i >= 3 ? fechaDe(v) : null]).filter((x) => x[1]);
+    const porNombre = new Map(EMP.map((x) => [norm(nom(x)), x]));
+    const codigos = new Set(TURNOS.map((t) => t.codigo));
+    const poner = [], sinEmp = [], sinTurno = new Set();
+    for (const f of filas.slice(1)) {
+      if (!f || !f[1]) continue;
+      const e = porNombre.get(norm(f[1])); if (!e) { sinEmp.push(f[1]); continue; }
+      for (const [i, fecha] of cols) {
+        const c = String(f[i] || '').trim().toUpperCase(); if (!c) continue;
+        const cod = c.split('/')[0];
+        if (cod === 'LIC') poner.push({ empleado_id: e.id, fecha, tipo: 'licencia', turno_codigo: null });
+        else if (codigos.has(cod)) poner.push({ empleado_id: e.id, fecha, tipo: 'turno', turno_codigo: cod });
+        else sinTurno.add(cod);
+      }
+    }
+    if (!poner.length) { toast('No encontré turnos para cargar en el archivo.', true); return; }
+    const { error } = await sb.from('planificacion').upsert(poner, { onConflict: 'empleado_id,fecha' }); if (error) throw error;
+    toast(poner.length + ' días cargados.' + (sinEmp.length ? ' Sin encontrar: ' + sinEmp.join(', ') + '.' : '') + (sinTurno.size ? ' Turnos que no existen: ' + [...sinTurno].join(', ') + '.' : ''), !!(sinEmp.length || sinTurno.size));
+    if (cols.length) $('#pDesde').value = lunesDe(cols[0][1]);
+    cargarTurnos();
+  } catch (e) { toast('No se pudo leer el archivo: ' + errTxt(e), true); }
+  $('#pArchivo').value = '';
+};
+
+function dibujarTurnos() {
+  rc($('#tBody'), TURNOS.map((t) => {
+    const n = h('input', { value: t.nombre, 'aria-label': 'Nombre ' + t.codigo }), en = h('input', { type: 'time', value: t.entrada.slice(0, 5), 'aria-label': 'Entrada ' + t.codigo }),
+      sa = h('input', { type: 'time', value: t.salida.slice(0, 5), 'aria-label': 'Salida ' + t.codigo }), ac = h('input', { type: 'checkbox', checked: t.activo, 'aria-label': 'Activo ' + t.codigo, style: 'width:22px;height:22px;min-height:0' });
+    return h('tr', {}, h('td', {}, t.codigo), h('td', { class: 'l' }, n), h('td', {}, en), h('td', {}, sa), h('td', { class: 'l' }, ac),
+      h('td', {}, h('button', { type: 'button', onclick: async () => {
+        const { error } = await sb.from('turnos').update({ nombre: n.value, entrada: en.value, salida: sa.value, activo: ac.checked, actualizado: new Date().toISOString() }).eq('codigo', t.codigo);
+        if (error) toast(errTxt(error), true); else { toast('Turno ' + t.codigo + ' guardado.'); await cargarBase(); dibujarTurnos(); }
+      } }, 'Guardar')));
+  }));
+}
+$('#tNuevo').onclick = async () => {
+  const cod = (prompt('Código del turno nuevo (por ejemplo TN):') || '').trim().toUpperCase(); if (!cod) return;
+  const nombre = (prompt('Nombre del turno:') || '').trim() || cod;
+  const { error } = await sb.from('turnos').insert({ codigo: cod, nombre, entrada: '06:00', salida: '15:00', orden: TURNOS.length + 1 });
+  if (error) toast(errTxt(error), true); else { toast('Turno creado: ajustá el horario y guardá.'); await cargarBase(); dibujarTurnos(); }
+};
+CARGAR.turnos = cargarTurnos;
+
+irA('ahora');
+})();
+</script>
+</body>
+</html>

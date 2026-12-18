@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Fichador · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=20261218f">
+<style>
+html,body{height:100%}
+body{overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#kiosco{height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+#izq{overflow:hidden;padding:32px clamp(20px,4vw,56px);display:flex;flex-direction:column;gap:20px;background:linear-gradient(160deg,#2a1631,#1a0f1f 70%)}
+#marca{color:var(--dusk);font-weight:600;letter-spacing:.02em}
+#reloj{font:300 clamp(64px,10vw,140px)/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#fecha{color:var(--mut);font-size:clamp(18px,2.2vw,26px)}
+#fecha::first-letter{text-transform:uppercase}
+#camWrap{position:relative;flex:1;min-height:0;border-radius:20px;overflow:hidden;background:#0e0711;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+#cam{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#camMsg{position:absolute;inset:auto 0 0 0;padding:10px 14px;font-size:14px;color:var(--mut);background:rgba(14,7,17,.75)}
+#cuenta{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 160px/1 "Inter Tight";color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+#der{padding:28px clamp(16px,3vw,44px);display:flex;flex-direction:column;justify-content:center;gap:18px;border-left:1px solid var(--line)}
+#msg{font:600 clamp(22px,2.6vw,32px)/1.2 "Inter Tight",Inter,sans-serif;min-height:1.3em;text-align:center}
+#msg.mal{color:var(--bad)}
+#puntos{display:flex;gap:18px;justify-content:center;margin:4px 0}
+#puntos i{width:24px;height:24px;border-radius:50%;border:2px solid var(--dusk)}
+#puntos i.on{background:var(--acc);border-color:var(--acc)}
+#teclado{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:440px;width:100%;margin:0 auto}
+#teclado button{height:clamp(66px,11vh,96px);font:300 34px "Inter Tight",Inter,sans-serif;border-radius:18px}
+#teclado button:active{background:var(--line)}
+#teclado .borrar{font-size:18px;font-family:Inter}
+#teclado .ok{background:var(--acc);border-color:var(--acc);color:#1a0f1f;font-weight:600;font-size:22px;font-family:Inter}
+#quien{text-align:center}
+#quien h2{font-size:clamp(36px,4.6vw,56px);line-height:1.05;font-weight:600}
+#quien p{color:var(--mut);margin:8px 0 24px;font-size:18px}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.acc button{height:clamp(120px,20vh,170px);font:600 30px "Inter Tight",Inter,sans-serif;border-radius:22px}
+.acc button small{display:block;font:500 15px Inter;opacity:.8;margin-top:4px}
+.acc button.sug{background:var(--acc);border-color:var(--acc);color:#1a0f1f}
+#noSoy{margin-top:18px;background:none;border:0;color:var(--mut);text-decoration:underline;font-size:17px}
+#listo{text-align:center}
+#listo .tilde{width:110px;height:110px;border-radius:50%;background:var(--ok);color:#1a0f1f;display:grid;place-items:center;font-size:64px;margin:0 auto 18px}
+#listo h2{font-size:clamp(32px,4.2vw,50px);line-height:1.1}
+#listo p{color:var(--mut);font-size:19px}
+#listo .aviso{display:inline-block;text-align:left}
+.sacude{animation:sac .4s}@keyframes sac{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+#login{height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+#login form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
+#login label{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
+#login input{width:100%;min-height:48px}
+#lMsg{min-height:1.4em;color:var(--acc);font-size:14px}
+#pie{display:flex;gap:10px;flex-wrap:wrap}
+#pie button{background:none;font-size:14px;color:var(--mut);min-height:40px}
+@media(max-width:800px){#kiosco{grid-template-columns:1fr;grid-template-rows:auto 1fr}#izq{padding:16px;gap:10px}#reloj{font-size:64px}#camWrap{height:160px;flex:none}#der{border-left:0;border-top:1px solid var(--line)}body{overflow:auto}}
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <form id="fLogin">
+    <h2 style="font-size:28px">Fichador · Frigorífico Jerona</h2>
+    <p class="mut" style="margin:0">Entrá con el usuario de la tablet. Queda abierto hasta que alguien cierre la sesión.</p>
+    <label>Mail<input id="lMail" type="email" autocomplete="username" required></label>
+    <label>Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <div id="lMsg" role="status"></div>
+    <button class="pri" type="submit">Entrar</button>
+  </form>
+</section>
+
+<section id="kiosco" hidden>
+  <div id="izq">
+    <div id="marca">Frigorífico Jerona · Fichador</div>
+    <div><div id="reloj">--:--</div><div id="fecha"></div></div>
+    <div id="camWrap">
+      <video id="cam" autoplay playsinline muted></video>
+      <div id="cuenta" hidden></div>
+      <div id="flash"></div>
+      <div id="camMsg">Iniciando la cámara…</div>
+    </div>
+    <div id="pie">
+      <button type="button" id="bPantalla">Pantalla completa</button>
+      <button type="button" id="bSalir">Cerrar sesión de la tablet</button>
+    </div>
+  </div>
+
+  <div id="der">
+    <div id="pPin">
+      <div id="msg" role="status">Marcá tu PIN</div>
+      <div id="puntos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div id="teclado"></div>
+    </div>
+
+    <div id="quien" hidden>
+      <h2 id="qNombre"></h2>
+      <p id="qInfo"></p>
+      <div class="acc">
+        <button type="button" id="bE">Entrada<small>con foto</small></button>
+        <button type="button" id="bS">Salida<small>con foto</small></button>
+      </div>
+      <p id="qAviso" class="mut" style="margin-top:16px;min-height:1.4em"></p>
+      <button type="button" id="noSoy">No soy yo · volver</button>
+    </div>
+
+    <div id="listo" hidden>
+      <div class="tilde">✓</div>
+      <h2 id="lTit"></h2>
+      <p id="lSub"></p>
+    </div>
+  </div>
+</section>
+
+<canvas id="lienzo" hidden></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=20261218f"></script>
+<script src="comun.js?v=20261218f"></script>
+<script>
+(async () => {
+const $ = (s) => document.querySelector(s);
+const TZ = 'America/Argentina/Buenos_Aires';
+const hm = (t) => new Date(t).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ });
+const ROLES_OK = ['tablet', 'admin', 'direccion', 'rrhh'];
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- Reloj ----------
+function tic() {
+  const d = new Date();
+  $('#reloj').textContent = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ });
+  $('#fecha').textContent = d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
+}
+tic(); setInterval(tic, 1000);
+
+// ---------- Sesión ----------
+async function arrancar() {
+  const s = await sesion();
+  if (!s) { $('#login').hidden = false; $('#kiosco').hidden = true; return; }
+  if (!s.perfil || s.perfil.activo === false || !ROLES_OK.includes(s.perfil.rol)) {
+    $('#login').hidden = false; $('#kiosco').hidden = true;
+    $('#lMsg').textContent = 'Este usuario no puede usar el fichador. Entrá con el usuario de la tablet.';
+    await sb.auth.signOut(); return;
+  }
+  $('#login').hidden = true; $('#kiosco').hidden = false;
+  $('#marca').textContent = 'Frigorífico Jerona · Fichador · ' + (s.perfil.nombre || '');
+  iniciarCamara(); mantenerPantalla(); reiniciar();
+}
+$('#fLogin').onsubmit = async (e) => {
+  e.preventDefault(); $('#lMsg').textContent = 'Entrando…';
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lMail').value.trim(), password: $('#lPass').value });
+  if (error) { $('#lMsg').textContent = 'Mail o contraseña incorrectos.'; return; }
+  $('#lMsg').textContent = ''; arrancar();
+};
+$('#bSalir').onclick = async () => {
+  if (!confirm('¿Cerrar la sesión de la tablet? Después hay que volver a entrar con el mail y la contraseña.')) return;
+  await sb.auth.signOut(); location.reload();
+};
+$('#bPantalla').onclick = () => { try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
+
+// Que la pantalla no se apague
+async function mantenerPantalla() {
+  try { if ('wakeLock' in navigator) { await navigator.wakeLock.request('screen'); } } catch (e) {}
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mantenerPantalla(); }, { once: true });
+}
+
+// ---------- Cámara ----------
+let camOk = false;
+async function iniciarCamara() {
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    $('#cam').srcObject = st; camOk = true; $('#camMsg').hidden = true;
+    st.getVideoTracks()[0].addEventListener('ended', () => { camOk = false; $('#camMsg').hidden = false; $('#camMsg').textContent = 'Se cortó la cámara. Recargá la página.'; });
+  } catch (e) {
+    camOk = false; $('#camMsg').hidden = false;
+    $('#camMsg').textContent = 'No se pudo usar la cámara. Se puede fichar igual, pero queda "sin foto". Revisá el permiso de cámara del navegador.';
+  }
+}
+async function sacarFoto() {
+  if (!camOk) return null;
+  const v = $('#cam'); if (!v.videoWidth) return null;
+  const c = $('#lienzo'), k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+  c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  $('#flash').style.opacity = .8; setTimeout(() => ($('#flash').style.opacity = 0), 180);
+  return await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.72));
+}
+async function subirFoto(blob) {
+  if (!blob) return null;
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d).split('-');
+  const ruta = f[0] + '/' + f[1] + '/' + f[2] + '/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.jpg';
+  try {
+    const { error } = await sb.storage.from('fichadas-fotos').upload(ruta, blob, { contentType: 'image/jpeg', upsert: false });
+    return error ? null : ruta;
+  } catch (e) { return null; }
+}
+
+// ---------- Teclado y pantallas ----------
+let pin = '', datos = null, ocupado = false, tInact = null;
+const TECLAS = ['1','2','3','4','5','6','7','8','9','Borrar','0','OK'];
+$('#teclado').replaceChildren(...TECLAS.map((k) => {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = k;
+  if (k === 'Borrar') b.className = 'borrar'; if (k === 'OK') b.className = 'ok';
+  b.setAttribute('aria-label', k === 'OK' ? 'Confirmar' : k); return b;
+}));
+function puntos() { [...$('#puntos').children].forEach((d, i) => d.classList.toggle('on', i < pin.length)); }
+function mostrar(p) {
+  $('#pPin').hidden = p !== 'pin'; $('#quien').hidden = p !== 'quien'; $('#listo').hidden = p !== 'listo';
+  clearTimeout(tInact); if (p !== 'pin') tInact = setTimeout(reiniciar, p === 'listo' ? 4500 : 30000);
+}
+function mensaje(t, mal) { const m = $('#msg'); m.textContent = t; m.classList.toggle('mal', !!mal); }
+function reiniciar() { pin = ''; datos = null; ocupado = false; puntos(); mensaje('Marcá tu PIN'); mostrar('pin'); }
+function error(t) { mensaje(t, true); const p = $('#pPin'); p.classList.remove('sacude'); void p.offsetWidth; p.classList.add('sacude'); pin = ''; puntos(); }
+
+$('#teclado').addEventListener('click', (e) => {
+  const k = e.target.closest('button')?.dataset.k; if (!k || ocupado) return;
+  if (k === 'Borrar') pin = pin.slice(0, -1);
+  else if (k === 'OK') { if (pin.length === 4) identificar(); return; }
+  else if (pin.length < 4) pin += k;
+  mensaje('Marcá tu PIN'); puntos();
+  if (pin.length === 4) identificar();
+});
+document.addEventListener('keydown', (e) => {
+  if ($('#pPin').hidden || ocupado) return;
+  if (/^[0-9]$/.test(e.key) && pin.length < 4) { pin += e.key; puntos(); if (pin.length === 4) identificar(); }
+  else if (e.key === 'Backspace') { pin = pin.slice(0, -1); puntos(); }
+});
+
+async function identificar() {
+  ocupado = true; mensaje('Buscando…');
+  try {
+    const { data, error: er } = await sb.rpc('fichador_identificar', { p_pin: pin });
+    if (er) throw er;
+    if (!data.ok) { ocupado = false; error(data.error === 'bloqueado' ? 'Demasiados intentos. Esperá un minuto.' : 'PIN incorrecto'); return; }
+    datos = data; ocupado = false;
+    $('#qNombre').textContent = 'Hola, ' + data.nombre;
+    $('#qInfo').textContent = data.ultima_momento
+      ? 'Tu última fichada: ' + (data.ultima_tipo === 'E' ? 'entrada' : 'salida') + ' del ' +
+        new Date(data.ultima_momento).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', timeZone: TZ }) + ' a las ' + hm(data.ultima_momento)
+      : 'Todavía no tenés fichadas.';
+    $('#bE').classList.toggle('sug', data.sugerido === 'E'); $('#bS').classList.toggle('sug', data.sugerido === 'S');
+    $('#qAviso').textContent = ''; mostrar('quien');
+  } catch (e) { ocupado = false; error(sinRed(e) ? 'Sin conexión. Probá de nuevo o avisá al encargado.' : 'No se pudo verificar. Probá de nuevo.'); }
+}
+const sinRed = (e) => !navigator.onLine || /fetch|network|Failed/i.test(String(e && (e.message || e)));
+
+async function fichar(tipo) {
+  if (ocupado || !datos) return; ocupado = true; clearTimeout(tInact);
+  $('#bE').disabled = $('#bS').disabled = true;
+  try {
+    let blob = null;
+    if (camOk) {
+      $('#qAviso').textContent = 'Mirá a la cámara…';
+      const c = $('#cuenta'); c.hidden = false;
+      for (const n of [3, 2, 1]) { c.textContent = n; await espera(700); }
+      c.hidden = true; blob = await sacarFoto();
+    }
+    $('#qAviso').textContent = 'Guardando…';
+    const ruta = await subirFoto(blob);
+    const { data, error: er } = await sb.rpc('fichador_registrar', { p_pin: pin, p_tipo: tipo, p_foto: ruta });
+    if (er) throw er;
+    if (!data.ok) { reiniciar(); error(data.error === 'bloqueado' ? 'Demasiados intentos. Esperá un minuto.' : 'PIN incorrecto'); return; }
+    $('#lTit').textContent = (data.tipo === 'E' ? 'Entrada' : 'Salida') + ' registrada · ' + hm(data.momento);
+    $('#lSub').textContent = data.nombre + ' ' + data.apellido + (data.repetida ? ' · ya la habías registrado' : data.sin_foto ? ' · sin foto' : '');
+    mostrar('listo');
+  } catch (e) {
+    $('#qAviso').textContent = sinRed(e) ? 'Sin conexión: no se registró. Probá de nuevo o avisá al encargado.' : 'No se pudo registrar: ' + (e.message || e);
+    tInact = setTimeout(reiniciar, 20000);
+  } finally {
+    ocupado = false; $('#bE').disabled = $('#bS').disabled = false; $('#cuenta').hidden = true;
+  }
+}
+$('#bE').onclick = () => fichar('E');
+$('#bS').onclick = () => fichar('S');
+$('#noSoy').onclick = reiniciar;
+
+arrancar();
+})();
+</script>
+</body>
+</html>
