@@ -15,13 +15,14 @@ window.PANELES = [
   {id: 'produccion',    nombre: 'Producción',    grupo: 'Planta',         icono: 'building-factory-2', desc: 'Lotes, cámaras, secaderos, rendimientos',            archivo: 'produccion.html',    roles: ['direccion','produccion','calidad']},
   {id: 'mantenimiento', nombre: 'Mantenimiento', grupo: 'Planta',         icono: 'tool',               desc: 'Equipos, preventivo, órdenes de trabajo',             archivo: 'mantenimiento.html', roles: ['direccion','produccion','mantenimiento','frio','encargado_mant']},
   {id: 'calidad',       nombre: 'Calidad',       grupo: 'Planta',         icono: 'shield-check',       desc: 'Controles, lotes retenidos, trazabilidad',            archivo: 'calidad.html',       roles: ['direccion','calidad','produccion']},
+  {id: 'fichadas',      nombre: 'Fichador',      grupo: 'Personal',       icono: 'clock-check',        desc: 'Quién vino, a qué hora llegó y se fue, correcciones, empleados y turnos', archivo: 'fichadas.html', roles: ['direccion','rrhh','produccion']},
   {id: 'rrhh',          nombre: 'RRHH',          grupo: 'Personal',       icono: 'users',              desc: 'Legajos, asistencia, vacaciones, pedidos',            archivo: 'rrhh.html',          roles: ['direccion','rrhh']},
-  {id: 'fichador',      nombre: 'Fichador',      grupo: 'Personal',       icono: 'fingerprint',        desc: 'Entrada y salida con PIN y foto',                     archivo: 'fichador.html',      roles: ['tablet','rrhh']},
+  {id: 'fichador',      nombre: 'Tablet fichador', grupo: 'Personal',     icono: 'fingerprint',        desc: 'Pantalla de la tablet: entrada y salida con PIN y foto', archivo: 'fichador.html',   roles: ['tablet','rrhh']},
   {id: 'maestros',      nombre: 'Maestros',      grupo: 'Configuración',  icono: 'database',           desc: 'Clientes, vendedores, empleados y demás listas',     archivo: 'maestros.html',      roles: ['direccion','administracion','rrhh']},
   {id: 'usuarios',      nombre: 'Usuarios',      grupo: 'Configuración',  icono: 'user-cog',           desc: 'Usuarios, perfiles y accesos a cada módulo',          archivo: 'usuarios.html',      roles: ['direccion']}
 ];
 // Paneles ya publicados (los demás se muestran como "Próximamente")
-window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento'];
+window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento', 'fichadas', 'fichador'];
 
 // Solapas de cada módulo, para la grilla de Configuración → Usuarios → Perfiles y accesos.
 // "todos": muestra datos de todos los vendedores (al perfil Vendedor se le avisa).
@@ -63,8 +64,15 @@ window.SOLAPAS = {
     {id: 'proveedores', nombre: 'Proveedores',    todos: true},
     {id: 'tesoreria',   nombre: 'Cajas y bancos', todos: true},
     {id: 'cargar',      nombre: 'Cargar datos',   todos: true}
+  ],
+  fichadas: [
+    {id: 'ahora',  nombre: 'Ahora',                   desc: 'Cuántos están trabajando, quién llegó tarde y quién no vino'},
+    {id: 'dia',    nombre: 'Día',                     desc: 'Entrada, salida y horas de cada uno, cualquier día (fotos solo RRHH y Dirección)'},
+    {id: 'corr',   nombre: 'Correcciones',            desc: 'Cargar fichadas a mano y ver las anuladas (solo RRHH y Dirección)'},
+    {id: 'emp',    nombre: 'Empleados',               desc: 'Alta, cambios y PIN de los empleados (solo RRHH y Dirección)'},
+    {id: 'turnos', nombre: 'Turnos y planificación',  desc: 'Horarios de cada turno y planificación semanal (solo RRHH y Dirección)'}
   ]
 };
 
 // Versión de los archivos: se cambia en cada actualización para que el navegador baje lo nuevo
-window.VERSION = '20261218a';
+window.VERSION = '20261218g';

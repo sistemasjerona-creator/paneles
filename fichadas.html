@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fichador · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=20261218f">
+<link rel="stylesheet" href="estilo.css?v=20261218g">
 <style>
 label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
 label.campo input,label.campo select,label.campo textarea{width:100%}
@@ -197,9 +197,9 @@ td input,td select{min-height:38px;padding:4px 8px}
 <div id="toast" hidden role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261218f"></script>
-<script src="comun.js?v=20261218f"></script>
-<script src="util.js?v=20261218f"></script>
+<script src="config.js?v=20261218g"></script>
+<script src="comun.js?v=20261218g"></script>
+<script src="util.js?v=20261218g"></script>
 <script>
 (async () => {
 const $ = (s) => document.querySelector(s);
@@ -274,6 +274,7 @@ await cargarBase().catch((e) => toast('No se pudieron leer los empleados: ' + er
 const empDe = (id) => EMP.find((x) => x.id === id) || {};
 
 // ---------- Solapas ----------
+if (enConfig && window.puedeSolapa) document.querySelectorAll('#tabs [data-t]').forEach((b) => { if (!puedeSolapa(s.perfil, 'fichadas', b.dataset.t)) b.hidden = true; });
 const tabs = [...document.querySelectorAll('#tabs button')].filter((b) => !b.hidden);
 const CARGAR = {};
 let actual = null;
@@ -628,7 +629,7 @@ $('#tNuevo').onclick = async () => {
 };
 CARGAR.turnos = cargarTurnos;
 
-irA('ahora');
+if (tabs.length) irA(tabs[0].dataset.t);
 })();
 </script>
 </body>
