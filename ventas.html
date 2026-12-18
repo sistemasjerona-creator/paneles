@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ventas · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=20261218a">
+<link rel="stylesheet" href="estilo.css?v=20261218g">
 <style>
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{border:0;border-radius:0;background:var(--bg2)}
@@ -275,9 +275,9 @@ table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(-
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
-<script src="config.js?v=20261218a"></script>
-<script src="comun.js?v=20261218a"></script>
-<script src="util.js?v=20261218a"></script>
+<script src="config.js?v=20261218g"></script>
+<script src="comun.js?v=20261218g"></script>
+<script src="util.js?v=20261218g"></script>
 <script>
 {
 const $ = (s) => document.querySelector(s);
@@ -292,20 +292,12 @@ $('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'in
 let clientes = [];
 
 async function cargar() {
-  const [vcm, ult, cortes] = await Promise.all([
+  const [vcm, ult] = await Promise.all([
     U.traerTodo(() => sb.from('v_ventas_cliente_mes').select('mes,cliente,ventas,facturas,ultima_factura').order('mes').order('cliente')),
     sb.from('cargas').select('cargado').eq('tabla', 'cc_movimientos').order('cargado', { ascending: false }).limit(1),
-    sb.from('composicion_saldos').select('fecha_corte').order('fecha_corte', { ascending: false }).limit(1),
   ]);
   if (!vcm.length) { $('#sinDatos').hidden = false; $('#sub').textContent = 'Sin datos cargados'; return; }
-  const corte = cortes.data && cortes.data[0] && cortes.data[0].fecha_corte;
   const vend = new Map();
-  if (corte) {
-    const comp = await U.traerTodo(() => sb.from('composicion_saldos').select('entidad,vendedor,lado').eq('fecha_corte', corte).order('id'));
-    const cnt = {};
-    for (const r of comp) if (r.vendedor && r.lado !== 'P') { const k = r.entidad; cnt[k] = cnt[k] || {}; cnt[k][r.vendedor] = (cnt[k][r.vendedor] || 0) + 1; }
-    for (const [k, c] of Object.entries(cnt)) vend.set(k, Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]);
-  }
   const ultFecha = vcm.map((r) => r.ultima_factura).filter(Boolean).sort().pop();
   $('#sub').textContent = 'Datos hasta el ' + fmt.fecha(ultFecha) + ' · Última carga: ' + fmt.fechaHora(ult.data && ult.data[0] && ult.data[0].cargado);
 
@@ -378,7 +370,7 @@ async function kilosResumen(uM, pM, mesActual, ult12) {
 })();
 }
 </script>
-<script src="importar.js?v=20261218a"></script>
+<script src="importar.js?v=20261218g"></script>
 <script>
 // ===== Productos y kilos (ventas por artículo) + Objetivos + Cargar datos =====
 {
@@ -418,8 +410,28 @@ let datos = null, ant = null, R = null, grafico = null, reqId = 0, serieId = 0, 
 const st = { linea: 'chacinados', med: 'kilos', circ: new Set(['oficial', 'x', 'botti']), olinea: 'chacinados' };
 
 // ---------- Datos base (ventas por día) ----------
-// Trae las ventas por día de a 1000 renglones, todos los pedidos a la vez (más rápido que uno por uno)
+// Consultas rápidas (14_ventas_rapido.sql): traen todo en un solo pedido y no se frenan con los permisos por renglón.
+// Si el SQL todavía no se corrió, se usan las consultas de antes.
+const RAPIDO = { ventas_resumen: 'ventas_resumen_j', ventas_serie: 'ventas_serie_j', ventas_dia_cliente: 'ventas_dia_cliente_j' };
+let sinRapido = false;
+const noExiste = (e) => !!e && (e.code === 'PGRST202' || /could not find the function/i.test(e.message || ''));
+async function rpcR(nombre, p) {
+  if (!sinRapido) {
+    const { data, error } = await sb.rpc(RAPIDO[nombre], p);
+    if (!error) return data || [];
+    if (!noExiste(error)) throw error;
+    sinRapido = true; console.warn('Falta correr 14_ventas_rapido.sql: se usan las consultas lentas');
+  }
+  if (nombre === 'ventas_resumen') return U.traerTodo(() => sb.rpc(nombre, p));
+  const { data, error } = await sb.rpc(nombre, p); if (error) throw error; return data || [];
+}
 async function traerDias() {
+  if (!sinRapido) {
+    const { data, error } = await sb.rpc('ventas_dia_todo');
+    if (!error) return (data || []).map((x) => ({ fecha: x[0], periodo: String(x[0]).slice(0, 7), circuito: x[1], vendedor: x[2], es_queso: x[3], kilos: x[4], kilos_bonif: x[5], neto: x[6], total: x[7] }));
+    if (!noExiste(error)) throw error;
+    sinRapido = true; console.warn('Falta correr 14_ventas_rapido.sql: se usan las consultas lentas');
+  }
   const q = () => sb.from('v_ventas_dia').select('fecha,periodo,circuito,vendedor,es_queso,kilos,kilos_bonif,neto,total').order('fecha').order('circuito').order('vendedor').order('es_queso');
   const { count, error } = await sb.from('v_ventas_dia').select('fecha', { count: 'exact', head: true });
   if (error) throw error;
@@ -474,7 +486,7 @@ async function recargar() {
     ah = h === finMes(h.slice(0, 7)) ? finMes(mh) : mh + '-' + pad(Math.min(+h.slice(8), U.diasDelMes(mh)));
   }
   const id = ++reqId; $('#pgT').textContent = 'Cargando…';
-  const rpc = (a, b) => U.traerTodo(() => sb.rpc('ventas_resumen', { desde: a, hasta: b }));
+  const rpc = (a, b) => rpcR('ventas_resumen', { desde: a, hasta: b });
   try {
     const [x, y] = await Promise.all([rpc(d, h), ad >= primFecha ? rpc(ad, ah) : Promise.resolve([])]);
     if (id !== reqId) return;
@@ -592,9 +604,8 @@ async function serieRPC(extra) {
   // "Sin vendedor" junta a los que ya no están: se pide uno por uno y se suma
   const lista = p.p_vendedor === 'Sin vendedor' ? crudosSinVend.map((v) => ({ ...p, p_vendedor: v })) : [p];
   const out = new Map();
-  for (const { data, error } of await Promise.all(lista.map((x) => sb.rpc('ventas_serie', x)))) {
-    if (error) throw error;
-    for (const r of data || []) { const k = String(r.bucket).slice(0, 7) + '|' + r.circuito, a = out.get(k) || { kilos: 0, total: 0, neto: 0 }; a.kilos += n(r.kilos); a.total += n(r.total); a.neto += n(r.neto); out.set(k, a); }
+  for (const data of await Promise.all(lista.map((x) => rpcR('ventas_serie', x)))) {
+    for (const r of data) { const k = String(r.bucket).slice(0, 7) + '|' + r.circuito, a = out.get(k) || { kilos: 0, total: 0, neto: 0 }; a.kilos += n(r.kilos); a.total += n(r.total); a.neto += n(r.neto); out.set(k, a); }
   }
   return out;
 }
@@ -911,7 +922,7 @@ async function cargarComp() {
     feriados = new Map(((fe && fe.data) || []).map((x) => [x.fecha, x.nombre]));
     const M = ultFecha.slice(0, 7), dc = ultFecha, dia = +dc.slice(8, 10), LY = corrMes(M, -12);
     const r = { M, LY, d1: M + '-01', dc, ly1: LY + '-01', lyc: LY + '-' + pad(Math.min(dia, U.diasDelMes(LY))), lyFin: finMes(LY), a90: masDias(dc, -89), b180: masDias(dc, -179), b90: masDias(dc, -90) };
-    const rpc = (a, b) => U.traerTodo(() => sb.rpc('ventas_resumen', { desde: a, hasta: b })).then((x) => x.map(norm));
+    const rpc = (a, b) => rpcR('ventas_resumen', { desde: a, hasta: b }).then((x) => x.map(norm));
     const [act, lyp, lym, u90, p90] = await Promise.all([rpc(r.d1, r.dc), rpc(r.ly1, r.lyc), rpc(r.ly1, r.lyFin), rpc(r.a90, r.dc), rpc(r.b180, r.b90)]);
     Object.assign(r, { act, lyp, lym, u90, p90, hayLY: primFecha.slice(0, 7) <= r.LY });
     comp = r;
@@ -993,7 +1004,8 @@ async function dibujarComp(pref) {
   // Gráfico de kilos acumulados del mes contra el mismo mes del año anterior
   let diario;
   if (pref === 'c' && sel) {
-    const { data, error } = await sb.rpc('ventas_dia_cliente', { p_cliente: sel, desde: r.ly1, hasta: r.dc });
+    let data = null, error = null;
+    try { data = await rpcR('ventas_dia_cliente', { p_cliente: sel, desde: r.ly1, hasta: r.dc }); } catch (e) { error = e; }
     if (error) { $('#cNota').textContent = 'No se pudo leer el detalle del cliente: ' + error.message + ' (¿corriste 06_ventas_cliente_dia.sql?)'; diario = []; }
     else diario = (data || []).filter((x) => !!x.es_queso === q).map((x) => ({ fecha: x.fecha, kilos: n(x.kilos) }));
   } else diario = dias.filter((x) => !!x.es_queso === q && (pref === 'v' ? enSel(x) : enVend(x)));
@@ -1211,7 +1223,7 @@ async function armarCostos() {
     const [arts, cos, pr] = await Promise.all([
       sb.from('articulos').select('descripcion,rubro,cuenta_kilos').order('descripcion'),
       sb.from('costos_articulos').select('producto,desde,costo_kg').order('desde', { ascending: false }),
-      ultFecha ? U.traerTodo(() => sb.rpc('ventas_resumen', { desde, hasta })) : Promise.resolve([])]);
+      ultFecha ? rpcR('ventas_resumen', { desde, hasta }) : Promise.resolve([])]);
     if (arts.error) throw arts.error; if (cos.error) throw cos.error;
     const vig = new Map(); for (const c of cos.data) if (!vig.has(c.producto)) vig.set(c.producto, c);
     const pm = new Map(); for (const r of pr) { const a = pm.get(r.producto) || { neto: 0, kilos: 0 }; a.neto += n(r.neto); a.kilos += n(r.kilos); pm.set(r.producto, a); }
