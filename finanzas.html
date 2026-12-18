@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finanzas · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=20261218a">
 </head>
 <body>
 <header class="barra">
@@ -80,10 +80,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
-<script src="config.js"></script>
-<script src="comun.js"></script>
-<script src="util.js"></script>
-<script src="importar.js"></script>
+<script src="config.js?v=20261218a"></script>
+<script src="comun.js?v=20261218a"></script>
+<script src="util.js?v=20261218a"></script>
+<script src="importar.js?v=20261218a"></script>
 <script>
 {
 const $ = (s) => document.querySelector(s);
@@ -267,7 +267,8 @@ $('#btnImportar').onclick = async () => {
 
 (async () => {
   const s = await exigirPanel('finanzas'); if (!s) return;
-  $('#tabCargar').hidden = !['admin', 'administracion'].includes(s.perfil.rol);
+  $('#tabCargar').hidden = !puedeSolapa(s.perfil, 'finanzas', 'cargar');
+  aplicarSolapas(s.perfil, 'finanzas');
   try { await cargarDatos(); } catch (e) { $('#sub').textContent = 'No se pudieron leer los datos: ' + (e.message || e); }
 })();
 }

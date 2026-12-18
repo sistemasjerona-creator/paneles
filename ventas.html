@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ventas · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=20261218a">
 <style>
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{border:0;border-radius:0;background:var(--bg2)}
@@ -275,9 +275,9 @@ table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(-
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
-<script src="config.js"></script>
-<script src="comun.js"></script>
-<script src="util.js"></script>
+<script src="config.js?v=20261218a"></script>
+<script src="comun.js?v=20261218a"></script>
+<script src="util.js?v=20261218a"></script>
 <script>
 {
 const $ = (s) => document.querySelector(s);
@@ -373,11 +373,12 @@ async function kilosResumen(uM, pM, mesActual, ult12) {
 
 (async () => {
   const s = await exigirPanel('ventas'); if (!s) return;
+  aplicarSolapas(s.perfil, 'ventas');
   try { await cargar(); } catch (e) { $('#sub').textContent = 'No se pudieron leer los datos: ' + (e.message || e); }
 })();
 }
 </script>
-<script src="importar.js"></script>
+<script src="importar.js?v=20261218a"></script>
 <script>
 // ===== Productos y kilos (ventas por artículo) + Objetivos + Cargar datos =====
 {
@@ -1237,7 +1238,7 @@ $('#cGuardar').onclick = async () => {
 };
 document.querySelector('[data-t="cargar"]').addEventListener('click', () => { if (!$('#tCostos').children.length) armarCostos(); });
 
-(async () => { const s = await sesion(); rol = s && s.perfil && s.perfil.rol; if (['admin', 'administracion'].includes(rol)) $('#tabCargarV').hidden = false; })();
+(async () => { const s = await sesion(); rol = s && s.perfil && s.perfil.rol; if (s && puedeSolapa(s.perfil, 'ventas', 'cargar')) $('#tabCargarV').hidden = false; })();
 }
 </script>
 </body>

@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mantenimiento · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=20261218m">
+<style>
+textarea{font:inherit;color:inherit;width:100%;min-height:90px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
+label.campo input,label.campo select,label.campo textarea{width:100%;color:var(--ink)}
+label.chk{display:inline-flex;gap:10px;align-items:center;min-height:44px;color:var(--ink)}
+label.chk input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:14px}
+.form .ancho{grid-column:1/-1}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
+.a-vencida{color:var(--bad)}.a-hoy{color:var(--warn)}.a-sin_fecha{color:var(--acc)}.a-semana{color:var(--teal)}.a-programada,.a-al_dia{color:var(--mut)}.a-por_vencer{color:var(--warn)}
+.e-nueva{color:var(--acc)}.e-programada{color:var(--teal)}.e-en_curso{color:var(--warn)}.e-hecha{color:var(--ok)}.e-cancelada{color:var(--mut)}
+.p-urgente{color:var(--bad)}.p-alta{color:var(--warn)}.p-normal{color:var(--mut)}.p-baja{color:var(--mut)}
+.ar-mecanica{color:#9db7ff}.ar-frio{color:#7fe0ff}
+.parado{color:var(--bad);font-weight:700}
+table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(--bg3)}
+td.wrap,th.wrap{white-space:normal;min-width:220px}
+/* Botones grandes para la tablet */
+.grandes{display:flex;gap:10px;flex-wrap:wrap}
+.grandes button{min-height:60px;font-size:18px;flex:1 1 150px;border-radius:14px}
+.grandes button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a0f1f;font-weight:700}
+.grandes.si-no button[aria-pressed=true][data-v=true]{background:var(--bad);border-color:var(--bad)}
+.paso{font:600 17px "Inter Tight",Inter,sans-serif;margin:22px 0 8px;color:var(--ink)}
+.paso .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--bg3);color:var(--acc);margin-right:8px;font-size:15px}
+#cTitulo{font-size:19px;min-height:56px}
+.big{min-height:64px!important;font-size:19px!important;padding:0 28px!important}
+/* Tablero */
+.kpi.clic{cursor:pointer}.kpi.clic:hover{border-color:var(--dusk)}
+.kpi .v.warn{color:var(--warn)}
+.lista{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--bg3);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px 14px}
+.item.vencida{border-left-color:var(--bad)}.item.hoy{border-left-color:var(--warn)}.item.sin_fecha{border-left-color:var(--acc)}.item.por_vencer{border-left-color:var(--warn)}.item.semana{border-left-color:var(--teal)}
+.item .txt{flex:1 1 260px;min-width:0;cursor:pointer}
+.item .txt b{display:block;font-size:17px}
+.item .txt span{color:var(--mut);font-size:14px}
+.item .acc{display:flex;gap:8px;flex-wrap:wrap}
+/* Diálogos */
+dialog{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:0;width:min(900px,96vw);max-height:94vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog.chico{width:min(540px,96vw)}
+dialog .cab{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg2);z-index:3}
+dialog .cab h2{flex:1;font-size:22px}
+dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px}
+.datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px}
+.datos div{font-size:15px}.datos div span{display:block;color:var(--mut);font-size:13px}
+.acciones{display:flex;gap:8px;flex-wrap:wrap}
+.acciones button{min-height:50px}
+.fotos{display:flex;gap:8px;flex-wrap:wrap}
+.fotos a img{width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.hist{list-style:none;padding:0;margin:0;font-size:14px}
+.hist li{padding:8px 0;border-bottom:1px solid var(--line)}
+.hist .q{color:var(--mut);font-size:13px}
+.hist .m{color:var(--warn)}
+.err{color:var(--bad);font-size:15px}
+.presu{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg3)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;background:var(--bg3);border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 18px;border-radius:12px;max-width:min(560px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.mal{border-left-color:var(--bad)}
+#imp{display:none}
+@media print{
+  body{background:#fff!important;color:#000!important}
+  body>*:not(#imp){display:none!important}
+  #imp{display:block;font:12px/1.4 Inter,Arial,sans-serif;color:#000}
+  #imp h1{font-size:20px;margin:0}
+  #imp h2{font-size:15px;margin:14px 0 4px}
+  #imp .emp{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+  #imp table{width:100%;border-collapse:collapse;margin-top:4px}
+  #imp th,#imp td{border:1px solid #999;padding:4px 6px;color:#000;text-align:left;white-space:normal;font-size:12px}
+  #imp td.vac{height:26px}
+}
+</style>
+</head>
+<body>
+<header class="barra">
+  <a class="volver" href="index.html">← Inicio</a>
+  <div><h1>Mantenimiento</h1><p class="mut" id="sub">Cargando…</p></div>
+  <span class="esp"></span>
+  <button type="button" id="actualizar">Actualizar</button>
+  <button type="button" id="salir">Salir</button>
+</header>
+<nav class="tabs" role="tablist" id="tabs">
+  <button type="button" role="tab" data-t="tablero" aria-selected="false" hidden>Tablero</button>
+  <button type="button" role="tab" data-t="cargar" aria-selected="false" hidden>Cargar novedad</button>
+  <button type="button" role="tab" data-t="novedades" aria-selected="false" hidden>Novedades</button>
+  <button type="button" role="tab" data-t="rutinas" aria-selected="false" hidden>Tareas rutinarias</button>
+  <button type="button" role="tab" data-t="equipos" aria-selected="false" hidden>Planillas de equipos</button>
+  <button type="button" role="tab" data-t="config" aria-selected="false" hidden>Configurar</button>
+</nav>
+
+<main>
+  <div id="sinAcceso" class="card vacio-grande" hidden>Tu perfil no tiene acceso a Mantenimiento.<br>Pedíselo a Nicolás (Configuración → Usuarios → Accesos).</div>
+
+  <!-- ============ TABLERO ============ -->
+  <section id="t-tablero" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <h2>Novedades para resolver</h2>
+      <p class="nota">Vencidas, para hoy y las que todavía no tienen fecha. Si algo no se hizo, tocá <b>Reprogramar</b>: hay que poner el motivo y la fecha nueva, y queda pendiente hasta que se haga.</p>
+      <div class="lista" id="tbNov"></div>
+    </div>
+    <div class="card">
+      <h2>Tareas rutinarias</h2>
+      <p class="nota">Las vencidas, las de hoy y las que vencen en los próximos días (cada tarea tiene sus días de aviso). Al marcarla hecha, el sistema calcula sola la próxima fecha.</p>
+      <div class="lista" id="tbRut"></div>
+    </div>
+    <div class="card" id="tbPresuCard" hidden>
+      <h2>Presupuestos para aprobar</h2>
+      <div class="lista" id="tbPresu"></div>
+    </div>
+  </section>
+
+  <!-- ============ CARGAR NOVEDAD ============ -->
+  <section id="t-cargar" hidden>
+    <div class="card">
+      <h2>Cargar una novedad</h2>
+      <p class="nota">Algo que hay que arreglar o hacer. Mantenimiento le pone la fecha de ejecución y lo sigue hasta que quede hecho.</p>
+
+      <div class="paso"><span class="n">1</span>¿Es de máquinas o de frío?</div>
+      <div class="grandes" id="cArea">
+        <button type="button" data-v="mecanica" aria-pressed="false">Máquinas / mecánica</button>
+        <button type="button" data-v="frio" aria-pressed="false">Frío (cámaras, equipos, splits)</button>
+      </div>
+
+      <div class="paso"><span class="n">2</span>¿Qué equipo?</div>
+      <div class="form" style="margin-top:0">
+        <label class="campo">Buscar<input id="cBuscarEq" type="search" placeholder="Nombre, código o sector"></label>
+        <label class="campo">Equipo<select id="cEquipo"></select></label>
+        <label class="campo" id="cSectorWrap">Sector (si no es un equipo)<select id="cSector"></select></label>
+      </div>
+
+      <div class="paso"><span class="n">3</span>¿Qué hay que hacer o arreglar?</div>
+      <input id="cTitulo" maxlength="160" placeholder="Ej.: la cutter hace ruido al arrancar" style="width:100%">
+      <label class="campo" style="margin-top:10px">Más detalle (opcional)<textarea id="cDesc" maxlength="2000"></textarea></label>
+
+      <div class="paso"><span class="n">4</span>Tipo y urgencia</div>
+      <div class="grandes" id="cTipo">
+        <button type="button" data-v="arreglo" aria-pressed="true">Arreglo</button>
+        <button type="button" data-v="mejora" aria-pressed="false">Mejora</button>
+        <button type="button" data-v="pedido" aria-pressed="false">Pedido</button>
+        <button type="button" data-v="otro" aria-pressed="false">Otro</button>
+      </div>
+      <div class="grandes" id="cPrio" style="margin-top:10px">
+        <button type="button" data-v="urgente" aria-pressed="false">Urgente</button>
+        <button type="button" data-v="alta" aria-pressed="false">Alta</button>
+        <button type="button" data-v="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-v="baja" aria-pressed="false">Baja</button>
+      </div>
+
+      <div class="paso"><span class="n">5</span>¿El equipo está parado?</div>
+      <div class="grandes si-no" id="cParado">
+        <button type="button" data-v="true" aria-pressed="false">Sí, está parado</button>
+        <button type="button" data-v="false" aria-pressed="true">No, funciona</button>
+      </div>
+
+      <div class="paso"><span class="n">6</span>Foto y quién avisa</div>
+      <div class="form" style="margin-top:0">
+        <label class="campo">Fotos (opcional, hasta 3)<input id="cFotos" type="file" accept="image/*" capture="environment" multiple></label>
+        <label class="campo">¿Quién avisa?<input id="cReporta" maxlength="80"></label>
+      </div>
+
+      <p class="err" id="cErr" hidden></p>
+      <div class="acciones" style="margin-top:20px"><button type="button" class="pri big" id="cGuardar">Guardar novedad</button></div>
+    </div>
+    <div class="card">
+      <h2>Lo que cargué</h2>
+      <p class="nota">Las últimas novedades que cargaste y cómo van.</p>
+      <div class="scroll"><table class="clic"><thead><tr><th>N°</th><th class="l">Cargada</th><th class="l">Equipo / sector</th><th class="l wrap">Qué</th><th class="l">Estado</th><th class="l">Fecha de ejecución</th></tr></thead><tbody id="cMias"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ NOVEDADES ============ -->
+  <section id="t-novedades" hidden>
+    <div class="card">
+      <div class="filtros" style="margin-top:0">
+        <label class="campo">Estado<select id="nEstado">
+          <option value="pend">Pendientes</option><option value="vencida">Vencidas</option><option value="sin_fecha">Sin fecha</option>
+          <option value="hecha">Hechas</option><option value="cancelada">Canceladas</option><option value="">Todas</option></select></label>
+        <label class="campo" id="nAreaWrap">Área<select id="nArea"><option value="">Máquinas y frío</option><option value="mecanica">Máquinas</option><option value="frio">Frío</option></select></label>
+        <label class="campo">Responsable<select id="nResp"></select></label>
+        <label class="campo" style="flex:1;min-width:200px">Buscar<input type="search" id="nBuscar" placeholder="Equipo, sector o texto"></label>
+      </div>
+      <p class="nota" id="nRes"></p>
+      <div class="scroll"><table class="clic"><thead><tr><th>N°</th><th class="l">Alerta</th><th class="l">Prioridad</th><th class="l">Área</th><th class="l">Equipo / sector</th><th class="l wrap">Qué</th><th class="l">Estado</th><th class="l">Fecha de ejecución</th><th>Reprog.</th><th class="l">Responsable</th><th class="l">Cargada</th></tr></thead><tbody id="nBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ RUTINAS ============ -->
+  <section id="t-rutinas" hidden>
+    <div class="card">
+      <div class="filtros" style="margin-top:0">
+        <label class="campo">Mostrar<select id="rAlerta"><option value="avisar">Vencidas y por vencer</option><option value="">Todas las activas</option><option value="baja">Dadas de baja</option></select></label>
+        <label class="campo" id="rAreaWrap">Área<select id="rArea"><option value="">Máquinas y frío</option><option value="mecanica">Máquinas</option><option value="frio">Frío</option></select></label>
+        <label class="campo" style="flex:1;min-width:200px">Buscar<input type="search" id="rBuscar" placeholder="Equipo o tarea"></label>
+        <button type="button" class="pri" id="rNueva" hidden>+ Nueva tarea rutinaria</button>
+      </div>
+      <div class="scroll"><table><thead><tr><th class="l">Alerta</th><th class="l">Área</th><th class="l">Equipo / sector</th><th class="l wrap">Tarea</th><th class="l">Frecuencia</th><th class="l">Última</th><th class="l">Próxima</th><th class="l">Responsable</th><th></th></tr></thead><tbody id="rBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ EQUIPOS ============ -->
+  <section id="t-equipos" hidden>
+    <div class="card">
+      <div class="grandes" id="eArea" style="max-width:640px"></div>
+      <div class="filtros">
+        <label class="campo" style="flex:1;min-width:200px">Buscar<input type="search" id="eBuscar" placeholder="Nombre, código, marca o sector"></label>
+        <label class="chk"><input type="checkbox" id="eBajas"> Ver dados de baja</label>
+        <button type="button" class="pri" id="eNuevo" hidden>+ Nuevo equipo</button>
+      </div>
+      <p class="nota">Tocá un equipo para ver su planilla: datos, novedades, tareas rutinarias y todo lo que se le hizo. La planilla se puede imprimir.</p>
+      <div class="scroll"><table class="clic"><thead><tr><th class="l">Código</th><th class="l">Equipo</th><th class="l">Sector</th><th class="l">Marca / modelo</th><th class="l">Criticidad</th><th class="l">Estado</th><th>Pendientes</th><th>Rutinas vencidas</th></tr></thead><tbody id="eBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ CONFIGURAR ============ -->
+  <section id="t-config" hidden>
+    <div class="card">
+      <h2>Personal de mantenimiento</h2>
+      <p class="nota">La gente que hace los trabajos, propia y externa. En la tablet del taller se elige de esta lista quién hizo cada cosa.</p>
+      <div class="filtros"><button type="button" class="pri" id="pNuevo">+ Agregar persona</button></div>
+      <div class="scroll"><table class="clic"><thead><tr><th class="l">Nombre</th><th class="l">Área</th><th class="l">Tipo</th><th class="l">Estado</th></tr></thead><tbody id="pBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Sectores</h2>
+      <p class="nota">Cámaras, secaderos y salas. Los usan también Producción y Calidad.</p>
+      <div class="filtros"><button type="button" class="pri" id="sNuevo">+ Agregar sector</button></div>
+      <div class="scroll"><table class="clic"><thead><tr><th class="l">Nombre</th><th class="l">Tipo</th><th>Temp. mín.</th><th>Temp. máx.</th><th>Capacidad kg</th><th class="l">Estado</th></tr></thead><tbody id="sBody"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><div class="cab"><h2 id="dTit"></h2><button type="button" id="dCerrar" aria-label="Cerrar">✕</button></div><div class="cuerpo" id="dCuerpo"></div></dialog>
+<dialog id="dlg2" class="chico"><form method="dialog" id="fForm"><div class="cab"><h2 id="fTit"></h2><button type="button" id="fCerrar" aria-label="Cerrar">✕</button></div><div class="cuerpo"><p class="nota" id="fNota" hidden></p><div class="form" id="fCampos" style="margin-top:0"></div><p class="err" id="fErr" hidden></p><div class="acciones"><button type="submit" class="pri" id="fOk">Guardar</button><button type="button" id="fCanc">Cancelar</button></div></div></form></dialog>
+<div id="toast" hidden role="status"></div>
+<div id="imp"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=20261218m"></script>
+<script src="comun.js?v=20261218m"></script>
+<script src="util.js?v=20261218m"></script>
+<script>
+(async () => {
+const $ = (s) => document.querySelector(s);
+const F = U.fmt, HOY = U.hoyISO;
+const AREA = { mecanica: 'Máquinas', frio: 'Frío' };
+const ESTADO = { nueva: 'Nueva', programada: 'Programada', en_curso: 'En curso', hecha: 'Hecha', cancelada: 'Cancelada' };
+const ALERTA = { vencida: 'Vencida', hoy: 'Para hoy', sin_fecha: 'Sin fecha', semana: 'Esta semana', programada: 'Programada', por_vencer: 'Por vencer', al_dia: 'Al día' };
+const PRIO = { urgente: 'Urgente', alta: 'Alta', normal: 'Normal', baja: 'Baja' };
+const TIPO = { arreglo: 'Arreglo', mejora: 'Mejora', pedido: 'Pedido', otro: 'Otro' };
+const UNI = { dias: ['día', 'días'], semanas: ['semana', 'semanas'], meses: ['mes', 'meses'] };
+const TSEC = { camara: 'Cámara', secadero: 'Secadero', produccion: 'Producción', coccion: 'Cocción', servicios: 'Servicios', otro: 'Otro' };
+const frec = (r) => 'Cada ' + r.cada_n + ' ' + UNI[r.unidad][r.cada_n === 1 ? 0 : 1];
+const num = (v) => (v === null || v === undefined || v === '' ? '—' : Number(v).toLocaleString('es-AR'));
+
+function h(tag, attrs, ...hijos) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of hijos.flat()) if (c !== null && c !== undefined && c !== false) el.append(c.nodeType ? c : String(c));
+  return el;
+}
+const poner = (el, ...xs) => el.replaceChildren(...xs.flat().filter((x) => x !== null && x !== undefined && x !== false));
+const chip = (cls, txt) => h('span', { class: 'chip ' + cls }, txt);
+let tt;
+function toast(txt, mal) { const t = $('#toast'); t.textContent = txt; t.classList.toggle('mal', !!mal); t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), mal ? 7000 : 4000); }
+const errTxt = (e) => (e && (e.message || e.error_description)) || String(e);
+async function rpc(fn, a) { const { data, error } = await sb.rpc(fn, a || {}); if (error) throw error; return data; }
+
+// ---------- sesión y permisos ----------
+const s = await exigirPanel('mantenimiento');
+if (!s) return;
+$('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
+const YO = s.user.id, MI_NOMBRE = s.perfil.nombre || s.perfil.email || '';
+let PERM;
+try { PERM = new Set(await rpc('mt_permisos') || []); } catch (e) { PERM = new Set(); $('#sub').textContent = 'Falta correr 11_mantenimiento.sql en Supabase (' + errTxt(e) + ')'; }
+const puede = (p) => PERM.has(p);
+const GESTIONA = puede('gestionar') || puede('aprobar');
+const AREAS = ['mecanica', 'frio'].filter(puede);
+if (!PERM.size) { $('#sinAcceso').hidden = false; return; }
+if (AREAS.length < 2) { $('#nAreaWrap').hidden = true; $('#rAreaWrap').hidden = true; }
+
+// ---------- datos ----------
+let EQ = [], SEC = [], PER = [], NOV = [], RUT = [];
+const eqDe = (id) => EQ.find((e) => e.id === id);
+const secDe = (id) => SEC.find((x) => x.id === id);
+const perDe = (id) => PER.find((x) => x.id === id);
+const dondeNov = (n) => (n.equipo_id ? (n.equipo_codigo ? n.equipo_codigo + ' · ' : '') + n.equipo_nombre : n.sector_nombre || '—');
+
+async function cargar() {
+  const [e, se, pe, no, ru] = await Promise.all([
+    U.traerTodo(() => sb.from('equipos').select('*, sectores(nombre)').order('codigo')),
+    U.traerTodo(() => sb.from('sectores').select('*').order('nombre')),
+    U.traerTodo(() => sb.from('mant_personal').select('*').order('nombre')),
+    U.traerTodo(() => sb.from('v_mant_novedades').select('*').order('id', { ascending: false })),
+    AREAS.length ? U.traerTodo(() => sb.from('v_mant_rutinas').select('*').order('proxima')) : Promise.resolve([])]);
+  EQ = e.map((x) => ({ ...x, sector_nombre: x.sectores && x.sectores.nombre })); SEC = se; PER = pe; NOV = no; RUT = ru;
+  const ult = NOV.reduce((m, n) => (n.creado_en > m ? n.creado_en : m), '');
+  $('#sub').textContent = (AREAS.length === 2 ? 'Máquinas y frío' : AREAS.length ? 'Área: ' + AREAS.map((a) => AREA[a]).join('') : 'Carga de novedades')
+    + ' · Última novedad cargada: ' + (ult ? F.fechaHora(ult) : 'ninguna todavía') + ' · Actualizado ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  dibujar();
+}
+async function recargar() { try { await cargar(); } catch (e) { toast('No se pudo actualizar: ' + errTxt(e), true); } }
+$('#actualizar').onclick = recargar;
+
+// ---------- solapas ----------
+const TABS = ['tablero', 'cargar', 'novedades', 'rutinas', 'equipos', 'config'];
+const visibles = TABS.filter((t) => puede(t) && (!['rutinas', 'equipos', 'tablero'].includes(t) || AREAS.length) && (t !== 'novedades' || AREAS.length));
+for (const b of document.querySelectorAll('#tabs button')) { b.hidden = !visibles.includes(b.dataset.t); b.onclick = () => abrirTab(b.dataset.t); }
+let TAB = null;
+function abrirTab(t) {
+  TAB = t;
+  for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', b.dataset.t === t);
+  for (const x of TABS) $('#t-' + x).hidden = x !== t;
+  try { sessionStorage.setItem('mt_tab', t); } catch (e) { /* sin almacenamiento */ }
+  dibujar();
+}
+function dibujar() {
+  if (TAB === 'tablero') dibTablero();
+  if (TAB === 'cargar') { dibEquiposCargar(); dibMias(); }
+  if (TAB === 'novedades') dibNovedades();
+  if (TAB === 'rutinas') dibRutinas();
+  if (TAB === 'equipos') dibEquipos();
+  if (TAB === 'config') dibConfig();
+}
+
+// ---------- tablero ----------
+const ORD_AL = { vencida: 0, hoy: 1, sin_fecha: 2, semana: 3, programada: 4, por_vencer: 2, al_dia: 5 };
+const ORD_PR = { urgente: 0, alta: 1, normal: 2, baja: 3 };
+const abiertas = () => NOV.filter((n) => !['hecha', 'cancelada'].includes(n.estado) && AREAS.includes(n.area));
+function kpi(et, v, cls, sub, onclick) {
+  return h('div', { class: 'kpi' + (onclick ? ' clic' : ''), onclick, role: onclick ? 'button' : null, tabindex: onclick ? 0 : null },
+    h('div', { class: 'et' }, et), h('div', { class: 'v ' + (v > 0 ? cls : '') }, v), h('div', { class: 's' }, sub));
+}
+function irNovedades(estado) { $('#nEstado').value = estado; abrirTab('novedades'); }
+function irRutinas() { $('#rAlerta').value = 'avisar'; abrirTab('rutinas'); }
+function dibTablero() {
+  const ab = abiertas(), cnt = (a) => ab.filter((n) => n.alerta === a).length;
+  const rv = RUT.filter((r) => r.alerta === 'vencida' || r.alerta === 'hoy').length, rp = RUT.filter((r) => r.alerta === 'por_vencer').length;
+  const parados = [...new Set(ab.filter((n) => n.equipo_parado).map((n) => n.equipo_id || 's' + n.sector_id))].length;
+  const presu = ab.filter((n) => n.presu_estado === 'pendiente');
+  poner($('#kpis'), 
+    kpi('Novedades vencidas', cnt('vencida'), 'bad', 'Pasó la fecha y no se hicieron', () => irNovedades('vencida')),
+    kpi('Para hoy', cnt('hoy'), 'warn', 'Fecha de ejecución hoy', () => irNovedades('pend')),
+    kpi('Sin fecha', cnt('sin_fecha'), 'warn', 'Falta ponerles fecha de ejecución', () => irNovedades('sin_fecha')),
+    kpi('Rutinas vencidas o de hoy', rv, 'bad', rp + ' por vencer en los próximos días', irRutinas),
+    kpi('Equipos parados', parados, 'bad', 'Con una novedad abierta que los paró', () => irNovedades('pend')),
+    puede('aprobar') ? kpi('Presupuestos por aprobar', presu.length, 'warn', 'Esperan al encargado', null) : null);
+  const lista = ab.filter((n) => ['vencida', 'hoy', 'sin_fecha'].includes(n.alerta) || n.equipo_parado)
+    .sort((a, b) => ORD_AL[a.alerta] - ORD_AL[b.alerta] || ORD_PR[a.prioridad] - ORD_PR[b.prioridad] || a.id - b.id);
+  $('#tbNov').replaceChildren(...(lista.length ? lista.map(itemNov) : [h('p', { class: 'mut' }, 'No hay novedades vencidas, para hoy ni sin fecha. 👌')]));
+  const rl = RUT.filter((r) => ['vencida', 'hoy', 'por_vencer'].includes(r.alerta));
+  $('#tbRut').replaceChildren(...(rl.length ? rl.map(itemRut) : [h('p', { class: 'mut' }, 'No hay tareas rutinarias vencidas ni por vencer.')]));
+  $('#tbPresuCard').hidden = !puede('aprobar') || !presu.length;
+  $('#tbPresu').replaceChildren(...presu.map((n) => h('div', { class: 'item' },
+    h('div', { class: 'txt', onclick: () => verNovedad(n.id) }, h('b', {}, '#' + n.id + ' · ' + n.titulo),
+      h('span', {}, dondeNov(n) + ' · ' + (n.presu_proveedor || 'Sin proveedor') + ' · ' + F.pesos(n.presu_monto))),
+    h('div', { class: 'acc' }, h('button', { type: 'button', class: 'pri', onclick: () => resolverPresu(n, true) }, 'Aprobar'),
+      h('button', { type: 'button', onclick: () => resolverPresu(n, false) }, 'Rechazar')))));
+}
+function itemNov(n) {
+  const fecha = n.fecha_ejecucion ? 'Fecha: ' + F.fecha(n.fecha_ejecucion) + (n.dias_atraso ? ' (' + n.dias_atraso + ' días de atraso)' : '') : 'Sin fecha de ejecución';
+  return h('div', { class: 'item ' + (n.alerta || '') },
+    h('div', { class: 'txt', onclick: () => verNovedad(n.id) },
+      h('b', {}, '#' + n.id + ' · ' + n.titulo),
+      h('span', {}, [AREA[n.area], dondeNov(n), fecha, n.responsable_nombre ? 'Responsable: ' + n.responsable_nombre : null, n.reprogramaciones ? 'Reprogramada ' + n.reprogramaciones + ' vez/veces' : null].filter(Boolean).join(' · ')),
+      h('div', { style: 'margin-top:6px;display:flex;gap:6px;flex-wrap:wrap' }, chip('a-' + n.alerta, ALERTA[n.alerta]), n.prioridad !== 'normal' ? chip('p-' + n.prioridad, PRIO[n.prioridad]) : null,
+        n.equipo_parado ? chip('a-vencida', 'Equipo parado') : null, n.presu_estado === 'pendiente' ? chip('a-hoy', 'Presupuesto pendiente') : null)),
+    GESTIONA ? h('div', { class: 'acc' },
+      h('button', { type: 'button', onclick: () => ponerFecha(n) }, n.fecha_ejecucion ? 'Reprogramar' : 'Poner fecha'),
+      h('button', { type: 'button', class: 'pri', onclick: () => marcarHecha(n) }, 'Hecha')) : null);
+}
+function itemRut(r) {
+  const txt = r.alerta === 'vencida' ? 'Vencida hace ' + r.dias_atraso + ' día(s)' : r.alerta === 'hoy' ? 'Hay que hacerla hoy' : 'Vence el ' + F.fecha(r.proxima);
+  return h('div', { class: 'item ' + r.alerta },
+    h('div', { class: 'txt', onclick: () => verRutina(r) }, h('b', {}, r.tarea),
+      h('span', {}, [AREA[r.area], r.equipo_nombre || r.sector_nombre, frec(r), txt, r.responsable_nombre].filter(Boolean).join(' · '))),
+    GESTIONA ? h('div', { class: 'acc' }, h('button', { type: 'button', onclick: () => posponer(r) }, 'No se hizo'),
+      h('button', { type: 'button', class: 'pri', onclick: () => rutinaHecha(r) }, 'Hecha')) : null);
+}
+
+// ---------- cargar novedad ----------
+const C = { area: AREAS.length === 1 ? AREAS[0] : null, tipo: 'arreglo', prioridad: 'normal', parado: false };
+function grupoBotones(sel, clave, alCambiar) {
+  const g = $(sel);
+  const marcar = () => { for (const b of g.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v) === String(C[clave])); };
+  for (const b of g.querySelectorAll('button')) b.onclick = () => { C[clave] = clave === 'parado' ? b.dataset.v === 'true' : b.dataset.v; marcar(); if (alCambiar) alCambiar(); };
+  marcar();
+}
+grupoBotones('#cArea', 'area', () => dibEquiposCargar());
+grupoBotones('#cTipo', 'tipo'); grupoBotones('#cPrio', 'prioridad'); grupoBotones('#cParado', 'parado');
+$('#cReporta').value = s.perfil.rol === 'mantenimiento' || s.perfil.rol === 'tablet' ? '' : MI_NOMBRE;
+$('#cBuscarEq').oninput = () => dibEquiposCargar();
+$('#cEquipo').onchange = () => { $('#cSectorWrap').hidden = !!$('#cEquipo').value; };
+function opcionesSector(sel, valor, vacio) {
+  sel.replaceChildren(h('option', { value: '' }, vacio || '—'), ...SEC.filter((x) => x.activo || x.id === valor).map((x) => h('option', { value: x.id, selected: x.id === valor }, x.nombre)));
+}
+function dibEquiposCargar() {
+  const q = $('#cBuscarEq').value.trim().toLowerCase(), prev = $('#cEquipo').value;
+  const lista = EQ.filter((e) => e.activo && (!C.area || e.area === C.area) && (!q || (e.codigo + ' ' + e.nombre + ' ' + (e.sector_nombre || '') + ' ' + (e.marca || '')).toLowerCase().includes(q)));
+  const porSector = new Map();
+  for (const e of lista) { const k = e.sector_nombre || 'Sin sector'; if (!porSector.has(k)) porSector.set(k, []); porSector.get(k).push(e); }
+  $('#cEquipo').replaceChildren(h('option', { value: '' }, C.area ? 'No es un equipo / no sé' : 'Primero elegí máquinas o frío'),
+    ...[...porSector].map(([k, es]) => h('optgroup', { label: k }, ...es.map((e) => h('option', { value: e.id, selected: String(e.id) === prev }, e.codigo + ' · ' + e.nombre)))));
+  if (!$('#cSector').options.length) opcionesSector($('#cSector'), null, 'Elegí el sector');
+  $('#cSectorWrap').hidden = !!$('#cEquipo').value;
+}
+async function comprimir(file) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = h('canvas', { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.8));
+}
+async function subir(carpeta, file, esImagen) {
+  const blob = esImagen ? await comprimir(file) : file;
+  const ext = esImagen ? 'jpg' : (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const ruta = carpeta + '/' + HOY().slice(0, 7) + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+  const { error } = await sb.storage.from('mantenimiento').upload(ruta, blob, { contentType: esImagen ? 'image/jpeg' : file.type || 'application/octet-stream' });
+  if (error) throw error;
+  return ruta;
+}
+$('#cGuardar').onclick = async () => {
+  const err = $('#cErr'); err.hidden = true;
+  const titulo = $('#cTitulo').value.trim();
+  const fallo = !C.area ? 'Elegí si es de máquinas o de frío.' : !titulo ? 'Escribí qué hay que hacer o arreglar.'
+    : !$('#cEquipo').value && !$('#cSector').value ? 'Elegí el equipo o, si no es un equipo, el sector.' : $('#cFotos').files.length > 3 ? 'Hasta 3 fotos.' : '';
+  if (fallo) { err.textContent = fallo; err.hidden = false; return; }
+  const b = $('#cGuardar'); b.disabled = true; b.textContent = 'Guardando…';
+  try {
+    const fotos = [];
+    for (const f of $('#cFotos').files) fotos.push(await subir('novedades', f, true));
+    const id = await rpc('mt_novedad_cargar', { p: { area: C.area, equipo_id: $('#cEquipo').value || null, sector_id: $('#cEquipo').value ? null : $('#cSector').value || null,
+      titulo, descripcion: $('#cDesc').value, tipo: C.tipo, prioridad: C.prioridad, equipo_parado: C.parado, fotos, reporta: $('#cReporta').value } });
+    toast('Novedad #' + id + ' guardada. Mantenimiento ya la ve.');
+    $('#cTitulo').value = ''; $('#cDesc').value = ''; $('#cFotos').value = ''; $('#cEquipo').value = ''; $('#cBuscarEq').value = '';
+    C.parado = false; C.prioridad = 'normal'; C.tipo = 'arreglo';
+    grupoBotones('#cTipo', 'tipo'); grupoBotones('#cPrio', 'prioridad'); grupoBotones('#cParado', 'parado');
+    if (!['mantenimiento', 'tablet'].includes(s.perfil.rol)) $('#cReporta').value = MI_NOMBRE; else $('#cReporta').value = '';
+    await recargar();
+  } catch (e) { err.textContent = errTxt(e); err.hidden = false; }
+  finally { b.disabled = false; b.textContent = 'Guardar novedad'; }
+};
+function dibMias() {
+  const mias = NOV.filter((n) => n.cargado_por === YO).slice(0, 30);
+  U.tabla($('#cMias'), mias, [{ k: 'id', f: (v) => '#' + v }, { k: 'creado_en', f: F.fechaHora, l: 1 }, { k: dondeNov, l: 1 }, { k: 'titulo', l: 1, cls: () => 'wrap' },
+    { k: (n) => ESTADO[n.estado], l: 1 }, { k: (n) => (n.fecha_ejecucion ? F.fecha(n.fecha_ejecucion) : 'Sin fecha todavía'), l: 1 }], 'Todavía no cargaste novedades.');
+  [...$('#cMias').rows].forEach((tr, i) => mias[i] && (tr.onclick = () => verNovedad(mias[i].id)));
+}
+
+// ---------- novedades ----------
+for (const id of ['#nEstado', '#nArea', '#nResp']) $(id).onchange = () => dibNovedades();
+$('#nBuscar').oninput = () => dibNovedades();
+function dibNovedades() {
+  const resp = $('#nResp').value;
+  $('#nResp').replaceChildren(h('option', { value: '' }, 'Todos'), h('option', { value: '-' }, 'Sin asignar'), ...PER.map((p) => h('option', { value: p.id }, p.nombre)));
+  $('#nResp').value = resp;
+  const est = $('#nEstado').value, ar = $('#nArea').value, q = $('#nBuscar').value.trim().toLowerCase();
+  const lista = NOV.filter((n) => AREAS.includes(n.area) || n.cargado_por === YO).filter((n) =>
+    (!est || (est === 'pend' ? !['hecha', 'cancelada'].includes(n.estado) : est === 'vencida' || est === 'sin_fecha' ? n.alerta === est : n.estado === est))
+    && (!ar || n.area === ar) && (!resp || (resp === '-' ? !n.responsable_id : String(n.responsable_id) === resp))
+    && (!q || (n.titulo + ' ' + (n.descripcion || '') + ' ' + dondeNov(n) + ' ' + (n.sector_nombre || '')).toLowerCase().includes(q)))
+    .sort((a, b) => (est === 'hecha' || est === 'cancelada' || !est ? b.id - a.id : (ORD_AL[a.alerta] ?? 9) - (ORD_AL[b.alerta] ?? 9) || ORD_PR[a.prioridad] - ORD_PR[b.prioridad] || a.id - b.id));
+  $('#nRes').textContent = lista.length + ' novedad(es).';
+  const tb = $('#nBody'); tb.replaceChildren();
+  if (!lista.length) tb.append(h('tr', {}, h('td', { colspan: 11, class: 'vacio' }, 'No hay novedades con estos filtros.')));
+  for (const n of lista) tb.append(h('tr', { onclick: () => verNovedad(n.id) },
+    h('td', {}, '#' + n.id), h('td', { class: 'l' }, n.alerta ? chip('a-' + n.alerta, ALERTA[n.alerta]) : ''),
+    h('td', { class: 'l' }, chip('p-' + n.prioridad, PRIO[n.prioridad])), h('td', { class: 'l' }, h('span', { class: 'ar-' + n.area }, AREA[n.area])),
+    h('td', { class: 'l' }, dondeNov(n), n.equipo_parado && !['hecha', 'cancelada'].includes(n.estado) ? h('span', { class: 'parado' }, ' · PARADO') : ''),
+    h('td', { class: 'l wrap' }, n.titulo), h('td', { class: 'l' }, chip('e-' + n.estado, ESTADO[n.estado])),
+    h('td', { class: 'l' }, n.fecha_ejecucion ? F.fecha(n.fecha_ejecucion) : '—'), h('td', {}, n.reprogramaciones || ''),
+    h('td', { class: 'l' }, n.responsable_nombre || '—'), h('td', { class: 'l' }, F.fecha(n.creado_en.slice(0, 10)))));
+}
+
+// ---------- diálogos ----------
+const dlg = $('#dlg'), dlg2 = $('#dlg2');
+$('#dCerrar').onclick = () => dlg.close();
+$('#fCerrar').onclick = $('#fCanc').onclick = () => dlg2.close();
+// Formulario genérico. campos: [{id, label, tipo, valor, req, opciones:[[v,t]], ancho, min, max, ayuda}]
+function pedir(titulo, campos, accion, opts) {
+  opts = opts || {};
+  $('#fTit').textContent = titulo; $('#fErr').hidden = true;
+  $('#fNota').hidden = !opts.nota; $('#fNota').textContent = opts.nota || '';
+  $('#fOk').textContent = opts.ok || 'Guardar';
+  const cont = $('#fCampos'); cont.replaceChildren();
+  for (const c of campos) {
+    let inp;
+    if (c.tipo === 'select') inp = h('select', { name: c.id }, ...c.opciones.map(([v, t]) => h('option', { value: v, selected: String(v) === String(c.valor ?? '') }, t)));
+    else if (c.tipo === 'textarea') { inp = h('textarea', { name: c.id, maxlength: 2000 }); inp.value = c.valor || ''; }
+    else if (c.tipo === 'check') { cont.append(h('label', { class: 'chk' + (c.ancho ? ' ancho' : '') }, h('input', { type: 'checkbox', name: c.id, checked: !!c.valor }), c.label)); continue; }
+    else if (c.tipo === 'file') inp = h('input', { type: 'file', name: c.id, accept: c.accept || '' });
+    else { inp = h('input', { type: c.tipo || 'text', name: c.id, min: c.min, max: c.max, step: c.step, maxlength: c.tipo ? null : 200 }); inp.value = c.valor ?? ''; }
+    if (c.req) inp.required = true;
+    cont.append(h('label', { class: 'campo' + (c.ancho || c.tipo === 'textarea' ? ' ancho' : '') }, c.label, inp, c.ayuda ? h('span', { style: 'font-size:13px' }, c.ayuda) : null));
+  }
+  $('#fForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const v = {};
+    for (const c of campos) { const el = $('#fForm').elements[c.id]; v[c.id] = c.tipo === 'check' ? el.checked : c.tipo === 'file' ? el.files[0] || null : el.value.trim(); }
+    const b = $('#fOk'); b.disabled = true;
+    try { await accion(v); dlg2.close(); } catch (e) { $('#fErr').textContent = errTxt(e); $('#fErr').hidden = false; }
+    finally { b.disabled = false; }
+  };
+  dlg2.showModal();
+  const prim = cont.querySelector('input,select,textarea'); if (prim) prim.focus();
+}
+const personalDe = (area) => [['', '— Elegí —'], ...PER.filter((p) => p.activo && (p.area === area || p.area === 'ambas')).map((p) => [p.id, p.nombre + (p.externo ? ' (externo)' : '')])];
+const yoPersonal = () => (PER.find((p) => p.usuario_id === YO) || {}).id || '';
+async function hecho(msg, idNov) { toast(msg); await recargar(); if (idNov && dlg.open) verNovedad(idNov); }
+
+// ---------- acciones sobre novedades ----------
+function ponerFecha(n) {
+  const re = !!n.fecha_ejecucion;
+  pedir(re ? 'Reprogramar #' + n.id : 'Fecha de ejecución #' + n.id, [
+    { id: 'fecha', label: re ? 'Nueva fecha de ejecución' : 'Fecha de ejecución', tipo: 'date', req: true, min: HOY(), valor: re && n.fecha_ejecucion >= HOY() ? '' : '' },
+    { id: 'motivo', label: re ? 'Motivo: ¿por qué no se hizo o se cambia la fecha?' : 'Comentario (opcional)', tipo: 'textarea', req: re }],
+  async (v) => { await rpc('mt_novedad_fecha', { p_id: n.id, p_fecha: v.fecha, p_motivo: v.motivo || null }); await hecho(re ? 'Reprogramada. Sigue pendiente hasta que se haga.' : 'Fecha puesta.', n.id); },
+  { nota: re ? 'Fecha actual: ' + F.fecha(n.fecha_ejecucion) + (n.reprogramaciones ? ' · ya se reprogramó ' + n.reprogramaciones + ' vez/veces' : '') : n.titulo });
+}
+function asignar(n) {
+  pedir('Asignar #' + n.id, [
+    { id: 'responsable_id', label: 'Quién se encarga', tipo: 'select', opciones: personalDe(n.area), valor: n.responsable_id || '' },
+    { id: 'horas_estimadas', label: 'Tiempo estimado (horas)', tipo: 'number', min: 0, step: 0.5, valor: n.horas_estimadas ?? '' },
+    { id: 'prioridad', label: 'Prioridad', tipo: 'select', opciones: Object.entries(PRIO), valor: n.prioridad },
+    { id: 'fecha', label: 'Fecha de ejecución', tipo: 'date', valor: n.fecha_ejecucion || '' },
+    { id: 'motivo', label: 'Motivo (si cambiás una fecha ya puesta)', tipo: 'textarea' }],
+  async (v) => { await rpc('mt_novedad_asignar', { p_id: n.id, p: v }); await hecho('Asignada.', n.id); }, { nota: n.titulo });
+}
+function marcarHecha(n) {
+  pedir('Marcar hecha #' + n.id, [
+    { id: 'trabajo', label: '¿Qué se hizo?', tipo: 'textarea', req: true },
+    { id: 'hecha_por_id', label: '¿Quién lo hizo?', tipo: 'select', opciones: personalDe(n.area), valor: n.responsable_id || yoPersonal(), req: true },
+    { id: 'fecha', label: 'Fecha', tipo: 'date', valor: HOY(), max: HOY(), req: true },
+    { id: 'costo', label: 'Costo $ sin IVA (opcional)', tipo: 'number', min: 0, valor: n.presu_estado === 'aprobado' ? n.presu_monto : '' }],
+  async (v) => { await rpc('mt_novedad_estado', { p_id: n.id, p_estado: 'hecha', p: v }); await hecho('Novedad #' + n.id + ' cerrada como hecha.', n.id); },
+  { nota: n.titulo + (n.presu_estado === 'pendiente' ? ' · Ojo: el presupuesto todavía no está aprobado.' : ''), ok: 'Marcar hecha' });
+}
+function presupuesto(n) {
+  pedir('Presupuesto #' + n.id, [
+    { id: 'proveedor', label: 'Proveedor', valor: n.presu_proveedor || '' },
+    { id: 'monto', label: 'Monto $ sin IVA', tipo: 'number', min: 0, req: true, valor: n.presu_monto ?? '' },
+    { id: 'detalle', label: 'Detalle', tipo: 'textarea', valor: n.presu_detalle || '' },
+    { id: 'archivo', label: 'Archivo del presupuesto (PDF o foto, opcional)', tipo: 'file', accept: 'application/pdf,image/*', ancho: true }],
+  async (v) => {
+    const archivo = v.archivo ? await subir('presupuestos', v.archivo, v.archivo.type.startsWith('image/')) : null;
+    await rpc('mt_presupuesto_cargar', { p_id: n.id, p: { proveedor: v.proveedor, monto: v.monto, detalle: v.detalle, archivo } });
+    await hecho('Presupuesto cargado. Queda esperando la aprobación del encargado.', n.id);
+  }, { nota: n.titulo });
+}
+function resolverPresu(n, ok) {
+  pedir((ok ? 'Aprobar' : 'Rechazar') + ' presupuesto #' + n.id, [{ id: 'com', label: ok ? 'Comentario (opcional)' : 'Motivo del rechazo', tipo: 'textarea', req: !ok }],
+    async (v) => { await rpc('mt_presupuesto_resolver', { p_id: n.id, p_aprobado: ok, p_comentario: v.com || null }); await hecho(ok ? 'Presupuesto aprobado.' : 'Presupuesto rechazado.', n.id); },
+    { nota: (n.presu_proveedor || 'Sin proveedor') + ' · ' + F.pesos(n.presu_monto) + (n.presu_detalle ? ' · ' + n.presu_detalle : ''), ok: ok ? 'Aprobar' : 'Rechazar' });
+}
+function cambiarEstado(n, est, titulo, etiqueta) {
+  pedir(titulo + ' #' + n.id, [{ id: 'motivo', label: etiqueta, tipo: 'textarea', req: true }],
+    async (v) => { await rpc('mt_novedad_estado', { p_id: n.id, p_estado: est, p: { motivo: v.motivo } }); await hecho(titulo + ': listo.', n.id); }, { nota: n.titulo, ok: titulo });
+}
+function editarNov(n) {
+  const eqs = EQ.filter((e) => e.activo && AREAS.includes(e.area));
+  pedir('Editar #' + n.id, [
+    { id: 'titulo', label: 'Qué hay que hacer', req: true, valor: n.titulo, ancho: true },
+    { id: 'descripcion', label: 'Detalle', tipo: 'textarea', valor: n.descripcion || '' },
+    { id: 'equipo_id', label: 'Equipo', tipo: 'select', opciones: [['', 'No es un equipo'], ...eqs.map((e) => [e.id, AREA[e.area] + ' · ' + e.codigo + ' · ' + e.nombre])], valor: n.equipo_id || '' },
+    { id: 'sector_id', label: 'Sector', tipo: 'select', opciones: [['', '—'], ...SEC.map((x) => [x.id, x.nombre])], valor: n.sector_id || '' },
+    { id: 'tipo', label: 'Tipo', tipo: 'select', opciones: Object.entries(TIPO), valor: n.tipo },
+    { id: 'equipo_parado', label: 'El equipo está parado', tipo: 'check', valor: n.equipo_parado }],
+  async (v) => { await rpc('mt_novedad_editar', { p_id: n.id, p: v }); await hecho('Novedad corregida.', n.id); });
+}
+function comentar(n) {
+  pedir('Comentario #' + n.id, [{ id: 't', label: 'Comentario', tipo: 'textarea', req: true }],
+    async (v) => { await rpc('mt_novedad_comentar', { p_id: n.id, p_texto: v.t }); await hecho('Comentario agregado.', n.id); });
+}
+function agregarFotos(n) {
+  pedir('Agregar fotos #' + n.id, [{ id: 'f', label: 'Foto', tipo: 'file', accept: 'image/*', req: true, ancho: true }],
+    async (v) => { const r = await subir('novedades', v.f, true); await rpc('mt_novedad_fotos', { p_id: n.id, p_fotos: [r] }); await hecho('Foto agregada.', n.id); });
+}
+async function urls(rutas) {
+  if (!rutas || !rutas.length) return [];
+  const { data, error } = await sb.storage.from('mantenimiento').createSignedUrls(rutas, 3600);
+  return error ? [] : data.map((d) => d.signedUrl).filter(Boolean);
+}
+async function verNovedad(id) {
+  const n = NOV.find((x) => x.id === id); if (!n) return;
+  const abierta = !['hecha', 'cancelada'].includes(n.estado), mia = AREAS.includes(n.area);
+  $('#dTit').textContent = '#' + n.id + ' · ' + n.titulo;
+  const dato = (et, v) => h('div', {}, h('span', {}, et), v ?? '—');
+  const cu = $('#dCuerpo'); poner(cu, h('p', { class: 'mut' }, 'Cargando…'));
+  if (!dlg.open) dlg.showModal();
+  const [{ data: hist }, fotos, presuUrl] = await Promise.all([
+    sb.from('mant_historial').select('*').eq('novedad_id', id).order('creado_en'),
+    urls(n.fotos), n.presu_archivo ? urls([n.presu_archivo]) : Promise.resolve([])]);
+  const acc = [];
+  const btn = (t, f, pri) => h('button', { type: 'button', class: pri ? 'pri' : null, onclick: f }, t);
+  if (abierta && mia && GESTIONA) {
+    acc.push(btn(n.fecha_ejecucion ? 'Reprogramar' : 'Poner fecha', () => ponerFecha(n)));
+    if (n.estado !== 'en_curso') acc.push(btn('Empezar', async () => { try { await rpc('mt_novedad_estado', { p_id: n.id, p_estado: 'en_curso', p: {} }); await hecho('En curso.', n.id); } catch (e) { toast(errTxt(e), true); } }));
+    acc.push(btn('Marcar hecha', () => marcarHecha(n), true));
+    acc.push(btn(n.presu_estado ? 'Cambiar presupuesto' : 'Cargar presupuesto', () => presupuesto(n)));
+    acc.push(btn('Editar', () => editarNov(n)));
+  }
+  if (abierta && mia && puede('aprobar')) {
+    acc.push(btn('Asignar responsable y tiempo', () => asignar(n)));
+    if (n.presu_estado === 'pendiente') { acc.push(btn('Aprobar presupuesto', () => resolverPresu(n, true), true)); acc.push(btn('Rechazar presupuesto', () => resolverPresu(n, false))); }
+    acc.push(btn('Cancelar novedad', () => cambiarEstado(n, 'cancelada', 'Cancelar', 'Motivo de la cancelación')));
+  }
+  if (!abierta && mia && puede('aprobar')) acc.push(btn('Reabrir', () => cambiarEstado(n, 'reabrir', 'Reabrir', '¿Por qué se reabre?')));
+  acc.push(btn('Agregar foto', () => agregarFotos(n)), btn('Comentar', () => comentar(n)));
+  poner(cu, 
+    h('div', { class: 'acciones' }, chip('e-' + n.estado, ESTADO[n.estado]), n.alerta ? chip('a-' + n.alerta, ALERTA[n.alerta]) : null, chip('p-' + n.prioridad, 'Prioridad ' + PRIO[n.prioridad].toLowerCase()),
+      n.equipo_parado && abierta ? chip('a-vencida', 'Equipo parado') : null),
+    h('div', { class: 'datos' },
+      dato('Área', AREA[n.area]), dato('Equipo', n.equipo_id ? n.equipo_codigo + ' · ' + n.equipo_nombre : 'No es un equipo'), dato('Sector', n.sector_nombre),
+      dato('Tipo', TIPO[n.tipo]), dato('Avisó', n.reporta || n.cargado_nombre), dato('Cargada', F.fechaHora(n.creado_en) + ' por ' + (n.cargado_nombre || '—')),
+      dato('Fecha de ejecución', n.fecha_ejecucion ? F.fecha(n.fecha_ejecucion) + (n.dias_atraso ? ' · ' + n.dias_atraso + ' días de atraso' : '') : 'Sin fecha'),
+      dato('Reprogramaciones', n.reprogramaciones ? n.reprogramaciones + ' · último motivo: ' + n.ultimo_motivo : 'Ninguna'),
+      dato('Responsable', n.responsable_nombre), dato('Tiempo estimado', n.horas_estimadas ? num(n.horas_estimadas) + ' h' : '—'),
+      n.estado === 'hecha' ? dato('Hecha', F.fecha(n.hecha_fecha) + ' por ' + (n.hecha_por_nombre || '—')) : null,
+      n.estado === 'hecha' ? dato('Costo', n.costo ? F.pesos(n.costo) : '—') : null),
+    n.descripcion ? h('p', { style: 'margin:0;white-space:pre-wrap' }, n.descripcion) : null,
+    n.trabajo ? h('div', { class: 'presu' }, h('b', {}, 'Trabajo realizado: '), n.trabajo) : null,
+    n.presu_estado ? h('div', { class: 'presu' }, h('b', {}, 'Presupuesto '), chip(n.presu_estado === 'aprobado' ? 'e-hecha' : n.presu_estado === 'rechazado' ? 'a-vencida' : 'a-hoy', n.presu_estado),
+      h('div', {}, (n.presu_proveedor || 'Sin proveedor') + ' · ' + F.pesos(n.presu_monto) + ' sin IVA'), n.presu_detalle ? h('div', { class: 'mut' }, n.presu_detalle) : null,
+      n.presu_resuelto_por ? h('div', { class: 'mut' }, (n.presu_estado === 'aprobado' ? 'Aprobó ' : 'Rechazó ') + n.presu_resuelto_por + ' el ' + F.fechaHora(n.presu_resuelto_en) + (n.presu_comentario ? ': ' + n.presu_comentario : '')) : null,
+      presuUrl[0] ? h('a', { href: presuUrl[0], target: '_blank', rel: 'noopener' }, 'Ver archivo del presupuesto') : null) : null,
+    fotos.length ? h('div', { class: 'fotos' }, ...fotos.map((u) => h('a', { href: u, target: '_blank', rel: 'noopener' }, h('img', { src: u, alt: 'Foto de la novedad' })))) : null,
+    h('div', { class: 'acciones' }, ...acc),
+    h('h3', {}, 'Historial'),
+    h('ul', { class: 'hist' }, ...(hist || []).map((x) => h('li', {}, h('b', {}, x.evento), x.detalle ? ' · ' + x.detalle : '', x.motivo ? h('div', { class: 'm' }, 'Motivo: ' + x.motivo) : null,
+      h('div', { class: 'q' }, F.fechaHora(x.creado_en) + ' · ' + (x.usuario_nombre || '—'))))));
+}
+
+// ---------- rutinas ----------
+for (const id of ['#rAlerta', '#rArea']) $(id).onchange = () => dibRutinas();
+$('#rBuscar').oninput = () => dibRutinas();
+$('#rNueva').hidden = !puede('config');
+$('#rNueva').onclick = () => editarRutina(null);
+function dibRutinas() {
+  const al = $('#rAlerta').value, ar = $('#rArea').value, q = $('#rBuscar').value.trim().toLowerCase();
+  const lista = RUT.filter((r) => (al === 'baja' ? !r.activa : r.activa && (!al || ['vencida', 'hoy', 'por_vencer'].includes(r.alerta)))
+    && (!ar || r.area === ar) && (!q || (r.tarea + ' ' + (r.equipo_nombre || '') + ' ' + (r.sector_nombre || '')).toLowerCase().includes(q)));
+  const tb = $('#rBody'); tb.replaceChildren();
+  if (!lista.length) tb.append(h('tr', {}, h('td', { colspan: 9, class: 'vacio' }, al === 'avisar' ? 'No hay tareas vencidas ni por vencer.' : 'No hay tareas rutinarias cargadas.' + (puede('config') ? ' Agregalas con "+ Nueva tarea rutinaria".' : ''))));
+  for (const r of lista) {
+    const acc = [h('button', { type: 'button', onclick: () => verRutina(r) }, 'Historial')];
+    if (GESTIONA && r.activa) acc.unshift(h('button', { type: 'button', class: 'pri', onclick: () => rutinaHecha(r) }, 'Hecha'), h('button', { type: 'button', onclick: () => posponer(r) }, 'No se hizo'));
+    if (puede('config')) acc.push(h('button', { type: 'button', onclick: () => editarRutina(r) }, 'Editar'));
+    tb.append(h('tr', {}, h('td', { class: 'l' }, r.alerta ? chip('a-' + r.alerta, ALERTA[r.alerta] + (r.dias_atraso ? ' · ' + r.dias_atraso + ' d' : '')) : chip('e-cancelada', 'De baja')),
+      h('td', { class: 'l' }, h('span', { class: 'ar-' + r.area }, AREA[r.area])), h('td', { class: 'l' }, r.equipo_id ? r.equipo_codigo + ' · ' + r.equipo_nombre : r.sector_nombre || '—'),
+      h('td', { class: 'l wrap' }, r.tarea), h('td', { class: 'l' }, frec(r)), h('td', { class: 'l' }, r.ultima ? F.fecha(r.ultima) : '—'),
+      h('td', { class: 'l' }, F.fecha(r.proxima)), h('td', { class: 'l' }, r.responsable_nombre || '—'), h('td', {}, h('div', { class: 'acciones', style: 'justify-content:flex-end' }, ...acc))));
+  }
+}
+function rutinaHecha(r) {
+  pedir('Tarea hecha', [
+    { id: 'fecha', label: '¿Cuándo se hizo?', tipo: 'date', valor: HOY(), max: HOY(), req: true },
+    { id: 'quien', label: '¿Quién la hizo?', tipo: 'select', opciones: personalDe(r.area), valor: r.responsable_id || yoPersonal(), req: true },
+    { id: 'obs', label: 'Observaciones (opcional)', tipo: 'textarea' }],
+  async (v) => { const prox = await rpc('mt_rutina_hecha', { p_id: r.id, p_fecha: v.fecha, p_hecha_por: Number(v.quien), p_obs: v.obs || null }); await hecho('Hecha. La próxima vez avisa para el ' + F.fecha(prox) + '.'); },
+  { nota: r.tarea + ' · ' + (r.equipo_nombre || r.sector_nombre || '') + ' · ' + frec(r) + '. La próxima fecha se calcula desde el día en que se hizo.', ok: 'Marcar hecha' });
+}
+function posponer(r) {
+  pedir('No se hizo: reprogramar', [
+    { id: 'fecha', label: '¿Cuándo se vuelve a encarar?', tipo: 'date', min: HOY(), req: true },
+    { id: 'motivo', label: 'Motivo por el que no se hizo', tipo: 'textarea', req: true }],
+  async (v) => { await rpc('mt_rutina_posponer', { p_id: r.id, p_fecha: v.fecha, p_motivo: v.motivo }); await hecho('Reprogramada. Sigue pendiente hasta que se marque hecha.'); },
+  { nota: r.tarea + ' · tocaba el ' + F.fecha(r.proxima) });
+}
+async function verRutina(r) {
+  $('#dTit').textContent = r.tarea; const cu = $('#dCuerpo'); poner(cu, h('p', { class: 'mut' }, 'Cargando…')); if (!dlg.open) dlg.showModal();
+  const { data: hist } = await sb.from('mant_historial').select('*').eq('rutina_id', r.id).order('creado_en', { ascending: false });
+  const dato = (et, v) => h('div', {}, h('span', {}, et), v ?? '—');
+  poner(cu, h('div', { class: 'datos' }, dato('Área', AREA[r.area]), dato('Equipo / sector', r.equipo_nombre || r.sector_nombre), dato('Frecuencia', frec(r)),
+    dato('Avisa', r.aviso_dias + ' día(s) antes'), dato('Última vez', r.ultima ? F.fecha(r.ultima) : 'Nunca'), dato('Próxima', F.fecha(r.proxima)), dato('Responsable', r.responsable_nombre)),
+    r.instrucciones ? h('p', { style: 'margin:0;white-space:pre-wrap' }, r.instrucciones) : null,
+    GESTIONA && r.activa ? h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'pri', onclick: () => rutinaHecha(r) }, 'Marcar hecha'), h('button', { type: 'button', onclick: () => posponer(r) }, 'No se hizo')) : null,
+    h('h3', {}, 'Historial'),
+    h('ul', { class: 'hist' }, ...(hist || []).map((x) => h('li', {}, h('b', {}, x.evento), x.detalle ? ' · ' + x.detalle : '', x.motivo ? h('div', { class: 'm' }, 'Motivo: ' + x.motivo) : null,
+      h('div', { class: 'q' }, F.fechaHora(x.creado_en) + ' · ' + (x.usuario_nombre || '—'))))));
+}
+function editarRutina(r, equipoFijo) {
+  const nueva = !r; r = r || { area: (equipoFijo && equipoFijo.area) || AREAS[0], equipo_id: equipoFijo ? equipoFijo.id : null, cada_n: 1, unidad: 'meses', aviso_dias: 3, proxima: HOY(), activa: true };
+  const eqs = EQ.filter((e) => (e.activo || e.id === r.equipo_id) && AREAS.includes(e.area));
+  pedir(nueva ? 'Nueva tarea rutinaria' : 'Editar tarea rutinaria', [
+    { id: 'tarea', label: 'Tarea', req: true, valor: r.tarea || '', ancho: true },
+    { id: 'equipo_id', label: 'Equipo', tipo: 'select', opciones: [['', 'No es de un equipo'], ...eqs.map((e) => [e.id, AREA[e.area] + ' · ' + e.codigo + ' · ' + e.nombre])], valor: r.equipo_id || '' },
+    { id: 'area', label: 'Área (si no es de un equipo)', tipo: 'select', opciones: AREAS.map((a) => [a, AREA[a]]), valor: r.area },
+    { id: 'sector_id', label: 'Sector (si no es de un equipo)', tipo: 'select', opciones: [['', '—'], ...SEC.map((x) => [x.id, x.nombre])], valor: r.sector_id || '' },
+    { id: 'cada_n', label: 'Cada', tipo: 'number', min: 1, req: true, valor: r.cada_n },
+    { id: 'unidad', label: 'Unidad', tipo: 'select', opciones: [['dias', 'días'], ['semanas', 'semanas'], ['meses', 'meses']], valor: r.unidad },
+    { id: 'aviso_dias', label: 'Avisar cuántos días antes', tipo: 'number', min: 0, req: true, valor: r.aviso_dias },
+    { id: 'proxima', label: nueva ? 'Primera vez que hay que hacerla' : 'Próxima fecha', tipo: 'date', req: true, valor: r.proxima },
+    { id: 'responsable_id', label: 'Responsable habitual', tipo: 'select', opciones: [['', '—'], ...PER.filter((p) => p.activo).map((p) => [p.id, p.nombre])], valor: r.responsable_id || '' },
+    { id: 'instrucciones', label: 'Instrucciones (qué revisar, qué usar)', tipo: 'textarea', valor: r.instrucciones || '' },
+    { id: 'activa', label: 'Activa (sacale el tilde para darla de baja)', tipo: 'check', valor: r.activa, ancho: true }],
+  async (v) => {
+    const eq = eqDe(Number(v.equipo_id));
+    const fila = { tarea: v.tarea, equipo_id: eq ? eq.id : null, area: eq ? eq.area : v.area, sector_id: eq ? null : v.sector_id || null, cada_n: Number(v.cada_n), unidad: v.unidad,
+      aviso_dias: Number(v.aviso_dias), proxima: v.proxima, responsable_id: v.responsable_id || null, instrucciones: v.instrucciones || null, activa: v.activa };
+    const q = nueva ? sb.from('mant_rutinas').insert(fila) : sb.from('mant_rutinas').update(fila).eq('id', r.id);
+    const { error } = await q; if (error) throw error;
+    await hecho(nueva ? 'Tarea rutinaria creada. Va a avisar ' + fila.aviso_dias + ' día(s) antes.' : 'Tarea guardada.');
+  });
+}
+
+// ---------- equipos y planillas ----------
+let EAREA = AREAS[0];
+function dibEquipos() {
+  $('#eArea').replaceChildren(...AREAS.map((a) => h('button', { type: 'button', 'aria-pressed': String(a === EAREA), onclick: () => { EAREA = a; dibEquipos(); } }, a === 'mecanica' ? 'Máquinas (mecánica)' : 'Equipos de frío')));
+  $('#eNuevo').hidden = !puede('config');
+  const q = $('#eBuscar').value.trim().toLowerCase(), bajas = $('#eBajas').checked;
+  const ab = abiertas(), lista = EQ.filter((e) => e.area === EAREA && (bajas || e.activo)
+    && (!q || (e.codigo + ' ' + e.nombre + ' ' + (e.sector_nombre || '') + ' ' + (e.marca || '') + ' ' + (e.modelo || '')).toLowerCase().includes(q)));
+  const tb = $('#eBody'); tb.replaceChildren();
+  if (!lista.length) tb.append(h('tr', {}, h('td', { colspan: 8, class: 'vacio' }, 'No hay equipos.')));
+  for (const e of lista) {
+    const pend = ab.filter((n) => n.equipo_id === e.id), parado = pend.some((n) => n.equipo_parado);
+    const rv = RUT.filter((r) => r.equipo_id === e.id && r.alerta === 'vencida').length;
+    tb.append(h('tr', { onclick: () => planilla(e) }, h('td', { class: 'l' }, e.codigo), h('td', { class: 'l' }, e.nombre), h('td', { class: 'l' }, e.sector_nombre || '—'),
+      h('td', { class: 'l' }, [e.marca, e.modelo].filter(Boolean).join(' ') || '—'), h('td', { class: 'l' }, e.criticidad),
+      h('td', { class: 'l' }, !e.activo ? chip('e-cancelada', 'De baja') : parado ? chip('a-vencida', 'Parado') : pend.length ? chip('a-hoy', 'Con pendientes') : chip('e-hecha', 'Operativo')),
+      h('td', { class: pend.length ? 'warn' : '' }, pend.length || '—'), h('td', { class: rv ? 'bad' : '' }, rv || '—')));
+  }
+}
+$('#eBuscar').oninput = () => dibEquipos();
+$('#eBajas').onchange = () => dibEquipos();
+$('#eNuevo').onclick = () => editarEquipo(null);
+async function historialEquipo(e) {
+  const rIds = RUT.filter((r) => r.equipo_id === e.id).map((r) => r.id);
+  const { data: hechas } = rIds.length ? await sb.from('mant_rutinas_hechas').select('*').in('rutina_id', rIds).order('fecha', { ascending: false }) : { data: [] };
+  const trabajos = [
+    ...NOV.filter((n) => n.equipo_id === e.id && n.estado === 'hecha').map((n) => ({ fecha: n.hecha_fecha, tipo: 'Novedad #' + n.id, que: n.titulo + (n.trabajo ? ' → ' + n.trabajo : ''), quien: n.hecha_por_nombre, costo: n.costo })),
+    ...(hechas || []).map((x) => ({ fecha: x.fecha, tipo: 'Rutina', que: (RUT.find((r) => r.id === x.rutina_id) || {}).tarea + (x.observaciones ? ' → ' + x.observaciones : ''), quien: (perDe(x.hecha_por_id) || {}).nombre, costo: null }))];
+  return trabajos.sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+}
+async function planilla(e) {
+  $('#dTit').textContent = e.codigo + ' · ' + e.nombre; const cu = $('#dCuerpo'); poner(cu, h('p', { class: 'mut' }, 'Cargando…')); if (!dlg.open) dlg.showModal();
+  const trabajos = await historialEquipo(e);
+  const pend = NOV.filter((n) => n.equipo_id === e.id && !['hecha', 'cancelada'].includes(n.estado));
+  const ruts = RUT.filter((r) => r.equipo_id === e.id && r.activa);
+  const costo = trabajos.reduce((s2, t) => s2 + (Number(t.costo) || 0), 0), anio = HOY().slice(0, 4);
+  const costoAnio = trabajos.filter((t) => String(t.fecha).startsWith(anio)).reduce((s2, t) => s2 + (Number(t.costo) || 0), 0);
+  const dato = (et, v) => h('div', {}, h('span', {}, et), v || '—');
+  const tabla = (cab, filas) => h('div', { class: 'scroll', style: 'max-height:none' }, h('table', {}, h('thead', {}, h('tr', {}, ...cab.map((c) => h('th', { class: 'l' }, c)))),
+    h('tbody', {}, ...(filas.length ? filas : [h('tr', {}, h('td', { colspan: cab.length, class: 'vacio' }, 'Nada por ahora.'))]))));
+  poner(cu, 
+    h('div', { class: 'datos' }, dato('Área', AREA[e.area]), dato('Sector', e.sector_nombre), dato('Tipo', e.tipo), dato('Marca / modelo', [e.marca, e.modelo].filter(Boolean).join(' ')),
+      dato('N° de serie', e.nro_serie), dato('Potencia', e.potencia), dato('Criticidad', e.criticidad), dato('Costo de trabajos ' + anio, costoAnio ? F.pesos(costoAnio) : '—'), dato('Costo total registrado', costo ? F.pesos(costo) : '—')),
+    e.notas ? h('p', { style: 'margin:0;white-space:pre-wrap' }, e.notas) : null,
+    h('div', { class: 'acciones' },
+      h('button', { type: 'button', class: 'pri', onclick: () => imprimirPlanilla(e, pend, ruts, trabajos) }, 'Imprimir planilla'),
+      puede('cargar') ? h('button', { type: 'button', onclick: () => { dlg.close(); C.area = e.area; grupoBotones('#cArea', 'area'); abrirTab('cargar'); $('#cEquipo').value = e.id; $('#cSectorWrap').hidden = true; $('#cTitulo').focus(); } }, 'Cargar novedad de este equipo') : null,
+      puede('config') ? h('button', { type: 'button', onclick: () => editarRutina(null, e) }, '+ Tarea rutinaria') : null,
+      puede('config') ? h('button', { type: 'button', onclick: () => editarEquipo(e) }, 'Editar equipo') : null),
+    h('h3', {}, 'Novedades pendientes (' + pend.length + ')'),
+    tabla(['N°', 'Qué', 'Estado', 'Fecha de ejecución', 'Responsable'], pend.map((n) => h('tr', { style: 'cursor:pointer', onclick: () => verNovedad(n.id) }, h('td', { class: 'l' }, '#' + n.id),
+      h('td', { class: 'l wrap' }, n.titulo, n.equipo_parado ? h('span', { class: 'parado' }, ' · PARADO') : ''), h('td', { class: 'l' }, chip('e-' + n.estado, ESTADO[n.estado])),
+      h('td', { class: 'l' }, n.fecha_ejecucion ? F.fecha(n.fecha_ejecucion) : 'Sin fecha'), h('td', { class: 'l' }, n.responsable_nombre || '—')))),
+    h('h3', {}, 'Tareas rutinarias (' + ruts.length + ')'),
+    tabla(['Tarea', 'Frecuencia', 'Última', 'Próxima', 'Alerta'], ruts.map((r) => h('tr', { style: 'cursor:pointer', onclick: () => verRutina(r) }, h('td', { class: 'l wrap' }, r.tarea), h('td', { class: 'l' }, frec(r)),
+      h('td', { class: 'l' }, r.ultima ? F.fecha(r.ultima) : '—'), h('td', { class: 'l' }, F.fecha(r.proxima)), h('td', { class: 'l' }, chip('a-' + r.alerta, ALERTA[r.alerta]))))),
+    h('h3', {}, 'Trabajos hechos (' + trabajos.length + ')'),
+    tabla(['Fecha', 'Origen', 'Qué se hizo', 'Quién', 'Costo'], trabajos.map((t) => h('tr', {}, h('td', { class: 'l' }, F.fecha(t.fecha)), h('td', { class: 'l' }, t.tipo),
+      h('td', { class: 'l wrap' }, t.que), h('td', { class: 'l' }, t.quien || '—'), h('td', { class: 'l' }, t.costo ? F.pesos(t.costo) : '—')))));
+}
+function imprimirPlanilla(e, pend, ruts, trabajos) {
+  const td = (v, cls) => h('td', { class: cls }, v ?? '');
+  const tbl = (cab, filas, vacias) => h('table', {}, h('thead', {}, h('tr', {}, ...cab.map((c) => h('th', {}, c)))),
+    h('tbody', {}, ...filas, ...Array.from({ length: vacias }, () => h('tr', {}, ...cab.map(() => td('', 'vac'))))));
+  poner($('#imp'), 
+    h('div', { class: 'emp' }, h('div', {}, h('h1', {}, 'Planilla de mantenimiento · ' + e.codigo + ' · ' + e.nombre),
+      h('div', {}, AREA[e.area] + ' · ' + (e.sector_nombre || '') + ' · ' + [e.marca, e.modelo].filter(Boolean).join(' ') + (e.nro_serie ? ' · Serie ' + e.nro_serie : '') + ' · Criticidad ' + e.criticidad)),
+      h('div', {}, 'Frigorífico Jerona SRL', h('br'), 'Impreso ' + F.fechaHora(new Date().toISOString()))),
+    h('h2', {}, 'Tareas rutinarias'),
+    tbl(['Tarea', 'Frecuencia', 'Última', 'Próxima'], ruts.map((r) => h('tr', {}, td(r.tarea), td(frec(r)), td(r.ultima ? F.fecha(r.ultima) : '—'), td(F.fecha(r.proxima)))), 0),
+    h('h2', {}, 'Pendientes'),
+    tbl(['N°', 'Qué', 'Fecha de ejecución', 'Responsable'], pend.map((n) => h('tr', {}, td('#' + n.id), td(n.titulo), td(n.fecha_ejecucion ? F.fecha(n.fecha_ejecucion) : 'Sin fecha'), td(n.responsable_nombre))), 0),
+    h('h2', {}, 'Trabajos realizados'),
+    tbl(['Fecha', 'Qué se hizo', 'Quién', 'Firma'], trabajos.slice(0, 25).map((t) => h('tr', {}, td(F.fecha(t.fecha)), td(t.tipo + ': ' + t.que), td(t.quien), td(''))), 10));
+  window.print();
+}
+function editarEquipo(e) {
+  const nuevo = !e; e = e || { area: EAREA, criticidad: 'B', activo: true };
+  pedir(nuevo ? 'Nuevo equipo' : 'Editar ' + e.codigo, [
+    { id: 'codigo', label: 'Código', req: true, valor: e.codigo || (e.area === 'frio' ? 'FR-' : 'MC-') },
+    { id: 'nombre', label: 'Nombre', req: true, valor: e.nombre || '' },
+    { id: 'area', label: 'Área', tipo: 'select', opciones: AREAS.map((a) => [a, AREA[a]]), valor: e.area },
+    { id: 'sector_id', label: 'Sector', tipo: 'select', opciones: [['', '—'], ...SEC.map((x) => [x.id, x.nombre])], valor: e.sector_id || '' },
+    { id: 'tipo', label: 'Tipo', valor: e.tipo || '' }, { id: 'marca', label: 'Marca', valor: e.marca || '' }, { id: 'modelo', label: 'Modelo', valor: e.modelo || '' },
+    { id: 'nro_serie', label: 'N° de serie', valor: e.nro_serie || '' }, { id: 'potencia', label: 'Potencia', valor: e.potencia || '' },
+    { id: 'criticidad', label: 'Criticidad', tipo: 'select', opciones: [['A', 'A · si se para, se para la producción'], ['B', 'B · importante'], ['C', 'C · menor']], valor: e.criticidad },
+    { id: 'notas', label: 'Notas', tipo: 'textarea', valor: e.notas || '' },
+    { id: 'activo', label: 'Activo (sacale el tilde para darlo de baja)', tipo: 'check', valor: e.activo, ancho: true }],
+  async (v) => {
+    const fila = { ...v, sector_id: v.sector_id || null, codigo: v.codigo.toUpperCase() };
+    for (const k of ['tipo', 'marca', 'modelo', 'nro_serie', 'potencia', 'notas']) fila[k] = fila[k] || null;
+    const { error } = nuevo ? await sb.from('equipos').insert(fila) : await sb.from('equipos').update(fila).eq('id', e.id);
+    if (error) throw new Error(error.code === '23505' ? 'Ya hay un equipo con ese código.' : errTxt(error));
+    if (dlg.open) dlg.close();
+    await hecho(nuevo ? 'Equipo agregado.' : 'Equipo guardado.');
+  });
+}
+
+// ---------- configurar ----------
+function dibConfig() {
+  const pt = $('#pBody'); pt.replaceChildren();
+  for (const p of PER) pt.append(h('tr', { onclick: () => editarPersona(p) }, h('td', { class: 'l' }, p.nombre), h('td', { class: 'l' }, p.area === 'ambas' ? 'Máquinas y frío' : AREA[p.area]),
+    h('td', { class: 'l' }, p.externo ? 'Externo' : 'Propio'), h('td', { class: 'l' }, p.activo ? 'Activo' : 'De baja')));
+  const st = $('#sBody'); st.replaceChildren();
+  for (const x of SEC) st.append(h('tr', { onclick: () => editarSector(x) }, h('td', { class: 'l' }, x.nombre), h('td', { class: 'l' }, TSEC[x.tipo]),
+    h('td', {}, x.temp_min ?? '—'), h('td', {}, x.temp_max ?? '—'), h('td', {}, num(x.capacidad_kg)), h('td', { class: 'l' }, x.activo ? 'Activo' : 'De baja')));
+}
+function editarPersona(p) {
+  const nuevo = !p; p = p || { area: 'mecanica', externo: false, activo: true };
+  pedir(nuevo ? 'Agregar persona' : 'Editar ' + p.nombre, [
+    { id: 'nombre', label: 'Nombre', req: true, valor: p.nombre || '', ancho: true },
+    { id: 'area', label: 'Área', tipo: 'select', opciones: [['mecanica', 'Máquinas'], ['frio', 'Frío'], ['ambas', 'Máquinas y frío']], valor: p.area },
+    { id: 'externo', label: 'Es externo (técnico o empresa)', tipo: 'check', valor: p.externo },
+    { id: 'activo', label: 'Activo', tipo: 'check', valor: p.activo }],
+  async (v) => { const { error } = nuevo ? await sb.from('mant_personal').insert(v) : await sb.from('mant_personal').update(v).eq('id', p.id); if (error) throw error; await hecho('Guardado.'); });
+}
+function editarSector(x) {
+  const nuevo = !x; x = x || { tipo: 'otro', activo: true };
+  pedir(nuevo ? 'Agregar sector' : 'Editar sector', [
+    { id: 'nombre', label: 'Nombre', req: true, valor: x.nombre || '', ancho: true },
+    { id: 'tipo', label: 'Tipo', tipo: 'select', opciones: Object.entries(TSEC), valor: x.tipo },
+    { id: 'temp_min', label: 'Temperatura mínima °C', tipo: 'number', step: 0.5, valor: x.temp_min ?? '' },
+    { id: 'temp_max', label: 'Temperatura máxima °C', tipo: 'number', step: 0.5, valor: x.temp_max ?? '' },
+    { id: 'capacidad_kg', label: 'Capacidad (kg)', tipo: 'number', min: 0, valor: x.capacidad_kg ?? '' },
+    { id: 'notas', label: 'Notas', tipo: 'textarea', valor: x.notas || '' },
+    { id: 'activo', label: 'Activo', tipo: 'check', valor: x.activo }],
+  async (v) => {
+    const fila = { ...v, temp_min: v.temp_min === '' ? null : Number(v.temp_min), temp_max: v.temp_max === '' ? null : Number(v.temp_max), capacidad_kg: v.capacidad_kg === '' ? null : Number(v.capacidad_kg), notas: v.notas || null };
+    const { error } = nuevo ? await sb.from('sectores').insert(fila) : await sb.from('sectores').update(fila).eq('id', x.id);
+    if (error) throw new Error(error.code === '23505' ? 'Ya hay un sector con ese nombre.' : errTxt(error));
+    $('#cSector').replaceChildren(); await hecho('Sector guardado.');
+  });
+}
+$('#pNuevo').onclick = () => editarPersona(null);
+$('#sNuevo').onclick = () => editarSector(null);
+
+// ---------- arranque ----------
+await recargar();
+let inicial = null; try { inicial = sessionStorage.getItem('mt_tab'); } catch (e) { /* nada */ }
+abrirTab(visibles.includes(inicial) ? inicial : visibles[0]);
+// El tablero del taller se actualiza solo cada 2 minutos (si no hay un formulario abierto)
+setInterval(() => { if (!document.hidden && !dlg.open && !dlg2.open && TAB !== 'cargar') recargar(); }, 120000);
+})();
+</script>
+</body>
+</html>

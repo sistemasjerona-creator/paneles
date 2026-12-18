@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Usuarios · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=20261217b">
+<link rel="stylesheet" href="estilo.css?v=20261218a">
 <style>
 label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
 label.campo input,label.campo select{width:100%}
@@ -29,6 +29,16 @@ table.grilla input{width:22px;height:22px;min-height:0;accent-color:var(--acc);c
 table.grilla input:disabled{cursor:default;opacity:.55}
 table.grilla th small{display:block;color:var(--dusk);font-weight:400}
 td .sin{display:block;font-size:11px;color:var(--warn);line-height:1.1}
+.celda{display:inline-flex;flex-direction:column;align-items:center;gap:4px}
+.desp{min-height:26px;padding:0 8px;font-size:12px;border-radius:8px;white-space:nowrap}
+#pop{position:fixed;z-index:60;background:var(--bg2);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.55);padding:12px 14px;width:min(360px,92vw);max-height:70vh;overflow:auto}
+#pop h3{margin:0 0 8px;font-size:16px}
+#pop label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer}
+#pop label:last-of-type{border-bottom:0}
+#pop input{width:20px;height:20px;min-height:0;accent-color:var(--acc);margin-top:2px;flex:none}
+#pop .d{display:block;color:var(--mut);font-size:12px}
+#pop .w{display:block;color:var(--warn);font-size:12px}
+#pop .acc2{display:flex;gap:8px;margin-top:10px}
 td input[type=text]{min-height:38px;padding:4px 8px;width:100%}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;background:var(--bg3);border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 18px;border-radius:12px;max-width:min(560px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #toast.mal{border-left-color:var(--bad)}
@@ -63,10 +73,11 @@ td input[type=text]{min-height:38px;padding:4px 8px;width:100%}
   <section id="t-perfiles" hidden>
     <div class="card">
       <h2>Qué módulo ve cada perfil</h2>
-      <p class="nota">Tildá los módulos que aparecen en el menú de cada perfil. El Administrador ve todo siempre y Usuarios es solo para Administrador y Dirección. Lo que cada uno puede leer adentro de un módulo lo controla la base de datos: donde dice <span style="color:var(--warn)">"sin datos"</span>, ese perfil ve el módulo en el menú pero no le aparece información. Los módulos marcados "Pronto" todavía no están armados.</p>
+      <p class="nota">Tildá los módulos que aparecen en el menú de cada perfil y, con la flechita ▾, qué solapas ve adentro. Lo que habilitás funciona de verdad: la base de datos le deja hacer lo de esa solapa, y si se la sacás deja de poder. El Administrador ve todo siempre y Usuarios es solo para Administrador y Dirección. Los módulos marcados "Pronto" todavía no están armados.</p>
       <div class="scroll"><table class="grilla"><thead id="gHead"></thead><tbody id="gBody"></tbody></table></div>
       <div class="filtros"><span class="mut" id="gRes"></span><span style="flex:1"></span><button type="button" class="pri" id="gGuardar">Guardar accesos</button></div>
     </div>
+    <div id="pop" hidden role="dialog" aria-label="Solapas"></div>
     <div class="card">
       <h2>Perfiles</h2>
       <p class="nota">Podés cambiar el nombre y la descripción que se ven en el sistema. El código no cambia, porque es el que usa la base de datos para los permisos.</p>
@@ -101,18 +112,13 @@ td input[type=text]{min-height:38px;padding:4px 8px;width:100%}
 <div id="toast" hidden role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261217b"></script>
-<script src="comun.js?v=20261217b"></script>
-<script src="util.js?v=20261217b"></script>
+<script src="config.js?v=20261218a"></script>
+<script src="comun.js?v=20261218a"></script>
+<script src="util.js?v=20261218a"></script>
 <script>
 (async () => {
 const SITIO = 'https://sistemasjerona-creator.github.io/paneles/';
-// Qué perfiles pueden leer datos en cada módulo (según los permisos de la base de datos)
-const DATOS = {
-  finanzas: ['direccion', 'administracion'],
-  ventas: ['direccion', 'administracion'],
-  pedidos: ['direccion', 'administracion', 'ventas', 'despacho'],
-};
+
 const $ = (s) => document.querySelector(s);
 const { fmt } = U;
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -155,7 +161,7 @@ document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => {
   $('#t-usuarios').hidden = b.dataset.t !== 'usuarios'; $('#t-perfiles').hidden = b.dataset.t !== 'perfiles';
 }));
 
-let ROLES = [], USU = [], VENDS = [], ACC = new Set();
+let ROLES = [], USU = [], VENDS = [], ACC = new Map();
 const rolNom = (c) => (ROLES.find((r) => r.codigo === c) || {}).nombre || c || '—';
 
 async function cargar() {
@@ -164,9 +170,9 @@ async function cargar() {
       sb.from('roles').select('*').order('orden'),
       rpc('usuarios_lista'),
       sb.from('vendedores').select('id,nombre,usuario_id,activo').order('nombre'),
-      sb.from('roles_modulos').select('rol,modulo')]);
+      sb.from('roles_modulos').select('rol,modulo,solapas')]);
     if (r.error) throw r.error; if (v.error) throw v.error; if (a.error) throw a.error;
-    ROLES = r.data; USU = u || []; VENDS = v.data || []; ACC = new Set(a.data.map((x) => x.rol + '|' + x.modulo));
+    ROLES = r.data; USU = u || []; VENDS = v.data || []; ACC = new Map(a.data.map((x) => [x.rol + '|' + x.modulo, x.solapas ? new Set(x.solapas) : null]));
     const sel = $('#uRol'), cur = sel.value;
     sel.replaceChildren(h('option', { value: '' }, 'Todos los perfiles'), h('option', { value: '-' }, 'Sin perfil'), ...ROLES.map((x) => h('option', { value: x.codigo }, x.nombre)));
     sel.value = cur;
@@ -292,26 +298,81 @@ function mostrarCredenciales(tit, nombre, email, clave) {
 // =====================================================================
 // PERFILES Y ACCESOS
 // =====================================================================
+// SEL: "rol|modulo" → Set de solapas habilitadas (null = el módulo no tiene solapas definidas: todas)
+let SEL = new Map();
+const solapasDe = (m) => (window.SOLAPAS || {})[m] || null;
+function resumenCelda(rol, m) {
+  const lista = solapasDe(m), sel = SEL.get(rol + '|' + m);
+  if (!lista) return '';
+  const n = sel ? sel.size : lista.length;
+  return n + ' de ' + lista.length + ' ▾';
+}
+const ponerWarn = (td, rol, m) => {
+  td.querySelector('.sin')?.remove();
+  const k = rol + '|' + m, lista = solapasDe(m);
+  if (rol !== 'ventas' || !SEL.has(k) || !lista) return;
+  const sel = SEL.get(k) || new Set(lista.map((x) => x.id));
+  if (lista.some((x) => x.todos && sel.has(x.id))) td.querySelector('.celda').append(h('span', { class: 'sin' }, '⚠ ve datos de todos'));
+};
 function pintarGrilla() {
   const mods = PANELES;
+  SEL = new Map([...ACC].map(([k, v]) => [k, v ? new Set(v) : null]));
   $('#gHead').replaceChildren(h('tr', {}, h('th', {}, 'Perfil'), ...mods.map((m) => h('th', {}, m.nombre, h('small', {}, PANELES_LISTOS.includes(m.id) ? m.grupo : 'Pronto')))));
   const tb = $('#gBody'); tb.replaceChildren();
   for (const r of ROLES) {
     tb.append(h('tr', {}, h('td', {}, r.nombre), ...mods.map((m) => {
+      const k = r.codigo + '|' + m.id;
       const fijo = r.codigo === 'admin' || m.id === 'usuarios';
-      const val = r.codigo === 'admin' || ACC.has(r.codigo + '|' + m.id);
-      const ck = h('input', { type: 'checkbox', checked: val, disabled: fijo, 'data-rol': r.codigo, 'data-mod': m.id, 'aria-label': r.nombre + ' ve ' + m.nombre });
-      const td = h('td', {}, ck);
-      const aviso = () => { td.querySelector('.sin')?.remove(); if (ck.checked && r.codigo !== 'admin' && DATOS[m.id] && !DATOS[m.id].includes(r.codigo)) td.append(h('span', { class: 'sin' }, 'sin datos')); };
-      ck.onchange = () => { aviso(); $('#gRes').textContent = 'Hay cambios sin guardar.'; };
-      aviso();
+      const val = r.codigo === 'admin' || SEL.has(k);
+      const ck = h('input', { type: 'checkbox', checked: val, disabled: fijo, 'aria-label': r.nombre + ' ve ' + m.nombre });
+      const bt = h('button', { type: 'button', class: 'desp', hidden: fijo || !val || !solapasDe(m.id), 'aria-label': 'Solapas de ' + m.nombre + ' para ' + r.nombre }, resumenCelda(r.codigo, m.id));
+      const td = h('td', {}, h('div', { class: 'celda' }, ck, bt));
+      ck.onchange = () => {
+        if (ck.checked) { const l = solapasDe(m.id); SEL.set(k, l ? new Set(l.map((x) => x.id)) : null); } else SEL.delete(k);
+        bt.hidden = !ck.checked || !solapasDe(m.id); bt.textContent = resumenCelda(r.codigo, m.id);
+        ponerWarn(td, r.codigo, m.id); cambios();
+        if (ck.checked && solapasDe(m.id)) abrirPop(bt, r, m, ck, td);
+      };
+      bt.onclick = (e) => { e.stopPropagation(); abrirPop(bt, r, m, ck, td); };
+      ponerWarn(td, r.codigo, m.id);
       return td;
     })));
   }
   $('#gRes').textContent = '';
 }
+function cambios() { $('#gRes').textContent = 'Hay cambios sin guardar.'; }
+function abrirPop(bt, r, m, ck, td) {
+  const pop = $('#pop'), k = r.codigo + '|' + m.id, lista = solapasDe(m.id);
+  if (!SEL.get(k)) SEL.set(k, new Set(lista.map((x) => x.id)));
+  const sel = SEL.get(k);
+  const refrescar = () => {
+    bt.textContent = resumenCelda(r.codigo, m.id); ponerWarn(td, r.codigo, m.id); cambios();
+  };
+  pop.replaceChildren(h('h3', {}, r.nombre + ' · ' + m.nombre),
+    ...lista.map((x) => {
+      const c = h('input', { type: 'checkbox', checked: sel.has(x.id) });
+      c.onchange = () => {
+        c.checked ? sel.add(x.id) : sel.delete(x.id);
+        if (!sel.size) { SEL.delete(k); ck.checked = false; bt.hidden = true; pop.hidden = true; ponerWarn(td, r.codigo, m.id); cambios(); return; }
+        refrescar();
+      };
+      return h('label', {}, c, h('span', {}, h('b', {}, x.nombre + (x.accion ? ' (permiso)' : '')), x.desc ? h('span', { class: 'd' }, x.desc) : null,
+        r.codigo === 'ventas' && x.todos ? h('span', { class: 'w' }, '⚠ Va a ver datos de todos los vendedores, no solo los suyos') : null));
+    }),
+    h('div', { class: 'acc2' },
+      h('button', { type: 'button', onclick: () => { lista.forEach((x) => sel.add(x.id)); abrirPop(bt, r, m, ck, td); refrescar(); } }, 'Todas'),
+      h('button', { type: 'button', class: 'pri', onclick: () => (pop.hidden = true) }, 'Listo')));
+  pop.hidden = false;
+  const rc = bt.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(rc.left + rc.width / 2 - w / 2, window.innerWidth - w - 8)) + 'px';
+  pop.style.top = (rc.bottom + 6 + hh > window.innerHeight ? Math.max(8, rc.top - hh - 6) : rc.bottom + 6) + 'px';
+}
+document.addEventListener('click', (e) => { const pop = $('#pop'); if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('.desp')) pop.hidden = true; });
+window.addEventListener('scroll', (e) => { if (!$('#pop').contains(e.target)) $('#pop').hidden = true; }, true);
 $('#gGuardar').onclick = async () => {
-  const acc = [...document.querySelectorAll('#gBody input:checked:not(:disabled)')].map((i) => ({ rol: i.dataset.rol, modulo: i.dataset.mod }));
+  $('#pop').hidden = true;
+  const acc = [...SEL].filter(([k]) => !k.startsWith('admin|') && !k.endsWith('|usuarios'))
+    .map(([k, v]) => { const [rol, modulo] = k.split('|'); return { rol, modulo, solapas: v ? [...v] : null }; });
   try { await rpc('accesos_guardar', { p_accesos: acc }); toast('Accesos guardados. Cada usuario los ve la próxima vez que entra o actualiza la página.'); cargar(); }
   catch (e) { toast(errTxt(e), true); }
 };

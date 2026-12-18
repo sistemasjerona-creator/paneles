@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pedidos · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=20261217b">
+<link rel="stylesheet" href="estilo.css?v=20261218a">
 <style>
 textarea{font:inherit;color:inherit;width:100%;min-height:80px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
@@ -21,15 +21,22 @@ label.campo input,label.campo select{width:100%}
 .rubro.queso{color:var(--warn)}
 .prod{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .prod .nom{flex:1;min-width:0}
+@media (max-width:560px){.prod{flex-wrap:wrap;row-gap:6px}.prod .nom{flex-basis:100%}.prod .cant{margin-left:auto}}
 .prod.con .nom{color:var(--acc);font-weight:600}
 .cant{display:flex;align-items:center;gap:6px}
 .cant button{width:44px;padding:0;font-size:22px;line-height:1}
 .cant input{width:76px;text-align:center;font-variant-numeric:tabular-nums}
 .pie{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pie .res{flex:1;color:var(--mut)}
-a.wa{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:12px;background:#25d366;color:#0b2a17;font-weight:700;text-decoration:none;font-size:17px}
+select.uni{min-height:44px;padding:0 8px;width:auto}
+.uni-fija{min-width:64px;color:var(--mut);font-size:14px;text-align:left}
+tr.dia td{background:var(--bg3);color:var(--acc);font:600 15px "Inter Tight",Inter,sans-serif;padding-top:12px;padding-bottom:12px;border-top:2px solid var(--acc);text-align:left}
+tr.dia.av td{color:var(--bad);border-top-color:var(--bad)}
+.ruv{display:flex;flex-wrap:wrap;gap:4px 12px;max-width:440px}
+.ruv label{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}
+.unis{display:flex;gap:10px}.unis label{display:inline-flex;align-items:center;gap:4px;font-size:13px}
 .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid currentColor}
-.e-enviado{color:var(--teal)}.e-demorado{color:var(--warn)}.e-facturado{color:var(--ok)}.e-cancelado{color:var(--mut)}
+.e-enviado{color:var(--teal)}.e-preparacion{color:var(--dusk)}.e-demorado{color:var(--warn)}.e-facturado{color:var(--ok)}.e-cancelado{color:var(--mut)}
 .av{color:var(--bad);font-weight:700}
 tr.aviso td{background:rgba(255,107,129,.12)}
 table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(--bg3)}
@@ -62,9 +69,10 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
   .proforma .mod{border:2px solid #000;padding:6px 10px;margin:8px 0;font-weight:700}
   .proforma table{width:100%;border-collapse:collapse;margin-top:8px}
   .proforma th,.proforma td{border:1px solid #999;padding:5px 8px;color:#000;text-align:left;white-space:normal}
-  .proforma td.u,.proforma th.u{text-align:right;width:80px}
-  .proforma td.ck{width:70px}
-  .proforma tr.rb td{background:#eee;font-weight:700}
+  .proforma td.u,.proforma th.u{text-align:right;width:70px}
+  .proforma td.un,.proforma th.un{width:80px}
+  .proforma td.ck,.proforma th.ck{width:42%}
+  .proforma table.items td{height:38px;font-size:14px}
   .proforma .firmas{display:flex;gap:40px;margin-top:30px}
   .proforma .firmas div{flex:1;border-top:1px solid #000;padding-top:4px}
 }
@@ -78,13 +86,13 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
   <button type="button" id="salir">Salir</button>
 </header>
 <nav class="tabs" role="tablist" id="tabs">
-  <button type="button" data-t="pedidos" aria-selected="false" data-roles="admin despacho">Pedidos</button>
-  <button type="button" data-t="nuevo" aria-selected="false" data-roles="admin vendedor">Nuevo pedido</button>
-  <button type="button" data-t="mios" aria-selected="false" data-roles="vendedor">Mis pedidos</button>
-  <button type="button" data-t="misclientes" aria-selected="false" data-roles="vendedor">Clientes nuevos</button>
-  <button type="button" data-t="control" aria-selected="false" data-roles="admin">Pedido vs factura</button>
-  <button type="button" data-t="clientes" aria-selected="false" data-roles="admin">Clientes</button>
-  <button type="button" data-t="config" aria-selected="false" data-roles="admin">Vendedores y pesos</button>
+  <button type="button" data-t="pedidos" aria-selected="false" data-solapa="pedidos">Pedidos</button>
+  <button type="button" data-t="nuevo" aria-selected="false" data-solapa="nuevo">Nuevo pedido</button>
+  <button type="button" data-t="mios" aria-selected="false" data-solapa="mios">Mis pedidos</button>
+  <button type="button" data-t="misclientes" aria-selected="false" data-solapa="misclientes">Clientes nuevos</button>
+  <button type="button" data-t="control" aria-selected="false" data-solapa="control">Pedido vs factura</button>
+  <button type="button" data-t="clientes" aria-selected="false" data-solapa="clientes">Clientes</button>
+  <button type="button" data-t="config" aria-selected="false" data-solapa="config">Vendedores y pesos</button>
 </nav>
 
 <main>
@@ -94,7 +102,7 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
   <section id="t-nuevo" hidden>
     <div class="card" id="nForm">
       <h2 id="nTit">Nuevo pedido</h2>
-      <p class="nota" id="nNota">Cargá las cantidades en unidades. Solo se guardan los productos con cantidad.</p>
+      <p class="nota" id="nNota">Cargá la cantidad y elegí la unidad de cada producto. Solo se guardan los productos con cantidad.</p>
       <div class="form">
         <label class="campo" id="nVendWrap" hidden>Vendedor<select id="nVend"></select></label>
         <div class="campo cli">
@@ -123,9 +131,8 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
     <div class="card" id="nListo" hidden>
       <h2 id="lTit">Pedido guardado</h2>
       <p class="lead" id="lTxt"></p>
-      <p class="nota">Tocá el botón para mandarlo por WhatsApp a despacho. Se abre con el mensaje ya escrito: solo tenés que tocar enviar.</p>
+      <p class="nota">Ya le llegó a despacho: lo ve en su lista con el aviso "Nuevo".</p>
       <div class="acciones" style="margin-top:14px">
-        <a class="wa" id="lWa" target="_blank" rel="noopener">Enviar por WhatsApp</a>
         <button type="button" id="lOtro">Cargar otro pedido</button>
         <button type="button" id="lVer">Ver mis pedidos</button>
       </div>
@@ -138,10 +145,10 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
       <h2>Mis pedidos</h2>
       <p class="nota">Podés modificar o cancelar un pedido hasta las 6:00 del día anterior a la entrega. Después, avisale a administración.</p>
       <div class="filtros">
-        <select id="mEstado"><option value="activos">Enviados y demorados</option><option value="">Todos</option><option value="facturado">Facturados</option><option value="cancelado">Cancelados</option></select>
+        <select id="mEstado"><option value="activos">Pendientes (enviados, en preparación y demorados)</option><option value="">Todos</option><option value="facturado">Facturados</option><option value="cancelado">Cancelados</option></select>
         <button type="button" id="mAct">Actualizar</button>
       </div>
-      <div class="scroll"><table class="clic"><thead><tr><th>N°</th><th class="l">Cliente</th><th>Entrega</th><th class="l">Estado</th><th>Unidades</th><th>Versión</th><th class="l">Se puede modificar hasta</th></tr></thead><tbody id="mBody"></tbody></table></div>
+      <div class="scroll"><table class="clic"><thead><tr><th>N°</th><th class="l">Cliente</th><th>Entrega</th><th class="l">Estado</th><th class="l">Cantidades</th><th>Versión</th><th class="l">Se puede modificar hasta</th></tr></thead><tbody id="mBody"></tbody></table></div>
     </div>
   </section>
 
@@ -162,7 +169,7 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
       <div class="filtros" style="margin-top:0">
         <label class="campo">Entrega desde<input type="date" id="pDesde"></label>
         <label class="campo">hasta<input type="date" id="pHasta"></label>
-        <label class="campo">Estado<select id="pEstado"><option value="activos">Enviados y demorados</option><option value="">Todos</option><option value="enviado">Enviados</option><option value="demorado">Demorados</option><option value="facturado">Facturados</option><option value="cancelado">Cancelados</option></select></label>
+        <label class="campo">Estado<select id="pEstado"><option value="activos">Pendientes (enviados, en preparación y demorados)</option><option value="">Todos</option><option value="enviado">Enviados</option><option value="preparacion">En preparación</option><option value="demorado">Demorados</option><option value="facturado">Facturados</option><option value="cancelado">Cancelados</option></select></label>
         <label class="campo">Vendedor<select id="pVend"><option value="">Todos</option></select></label>
         <label class="campo" style="flex:1;min-width:180px">Cliente<input type="search" id="pCli" placeholder="Buscar"></label>
       </div>
@@ -171,10 +178,10 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
         <span class="esp" style="flex:1"></span>
         <button type="button" id="pAct">Actualizar</button>
         <button type="button" id="pImp">Imprimir los de la lista</button>
-        <button type="button" id="pFact" data-roles="admin">Buscar facturas</button>
+        <button type="button" id="pFact">Buscar facturas</button>
       </div>
       <p class="nota" id="pRes"></p>
-      <div class="scroll"><table class="clic"><thead><tr><th>N°</th><th class="l">Aviso</th><th>Entrega</th><th class="l">Cliente</th><th class="l">Vendedor</th><th class="l">Estado</th><th>Unidades</th><th>Versión</th><th class="l">Cargado</th><th class="l">Factura</th></tr></thead><tbody id="pBody"></tbody></table></div>
+      <div class="scroll"><table class="clic"><thead><tr><th>N°</th><th class="l">Aviso</th><th>Entrega</th><th class="l">Cliente</th><th class="l">Vendedor</th><th class="l">Estado</th><th class="l">Cantidades</th><th>Versión</th><th class="l">Cargado</th><th class="l">Factura</th></tr></thead><tbody id="pBody"></tbody></table></div>
     </div>
   </section>
 
@@ -228,14 +235,14 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
   <section id="t-config" hidden>
     <div class="card">
       <h2>Vendedores</h2>
-      <p class="nota">Asociá cada vendedor (como figura en Finnegans) con su usuario del sistema. El usuario tiene que tener rol "ventas". "Ve quesos" habilita la sección de quesos en su proforma.</p>
-      <div class="scroll"><table><thead><tr><th class="l">Vendedor en Finnegans</th><th class="l">Usuario</th><th class="l">Teléfono</th><th class="l">Ve quesos</th><th class="l">Activo</th><th></th></tr></thead><tbody id="vBody"></tbody></table></div>
+      <p class="nota">Asociá cada vendedor (como figura en Finnegans) con su usuario del sistema. En "Rubros que ve" destildá los que no querés que le aparezcan en la planilla de pedido.</p>
+      <div class="scroll"><table><thead><tr><th class="l">Vendedor en Finnegans</th><th class="l">Usuario</th><th class="l">Teléfono</th><th class="l">Rubros que ve</th><th class="l">Activo</th><th></th></tr></thead><tbody id="vBody"></tbody></table></div>
     </div>
     <div class="card">
-      <h2>Peso aproximado por unidad</h2>
-      <p class="nota">Kilos aproximados de cada unidad, para comparar el pedido con la factura. Los vendedores no los ven. Dejá vacío lo que todavía no sabés.</p>
-      <div class="filtros"><input type="search" id="wBuscar" placeholder="Buscar producto" style="flex:1;min-width:180px"><span class="mut" id="wRes"></span><button type="button" class="pri" id="wGuardar">Guardar pesos</button></div>
-      <div class="scroll"><table><thead><tr><th class="l">Rubro</th><th class="l">Producto</th><th>Kg por unidad</th></tr></thead><tbody id="wBody"></tbody></table></div>
+      <h2>Productos: unidades y pesos</h2>
+      <p class="nota">Tildá en qué unidades se puede pedir cada producto (si tiene una sola, al vendedor le aparece fija). Los pesos aproximados sirven para comparar el pedido con la factura y los vendedores no los ven; si se pide en kilos no hace falta peso. Dejá vacío lo que todavía no sabés.</p>
+      <div class="filtros"><input type="search" id="wBuscar" placeholder="Buscar producto" style="flex:1;min-width:180px"><span class="mut" id="wRes"></span><button type="button" class="pri" id="wGuardar">Guardar productos</button></div>
+      <div class="scroll"><table><thead><tr><th class="l">Rubro</th><th class="l">Producto</th><th class="l">Se pide en</th><th>Kg por unidad</th><th>Kg por gancho</th><th>Kg por tira</th></tr></thead><tbody id="wBody"></tbody></table></div>
     </div>
   </section>
 </main>
@@ -244,19 +251,17 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
 <dialog id="dDet"><div class="cab"><h2 id="dTit">Pedido</h2><button type="button" data-cerrar>Cerrar</button></div><div class="cuerpo" id="dCuerpo"></div></dialog>
 <!-- Formulario genérico (motivo, fecha, alta) -->
 <dialog id="dForm" class="chico"><form method="dialog"><div class="cab"><h2 id="fTit"></h2></div><div class="cuerpo"><p class="nota" id="fNota"></p><div id="fCampos" class="form" style="margin-top:0"></div><p class="msg" id="fMsg" style="color:var(--bad);min-height:1.2em;margin:0"></p><div class="acciones"><button type="submit" class="pri" value="ok" id="fOk">Aceptar</button><button type="submit" value="no" formnovalidate>Volver</button></div></div></form></dialog>
-<!-- WhatsApp después de cancelar o reenviar -->
-<dialog id="dWa" class="chico"><div class="cab"><h2 id="wTit">Avisar por WhatsApp</h2><button type="button" data-cerrar>Cerrar</button></div><div class="cuerpo"><p id="wTxt"></p><a class="wa" id="wLnk" target="_blank" rel="noopener">Enviar por WhatsApp</a></div></dialog>
+
 
 <div id="toast" hidden role="status"></div>
 <div id="imp"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261217b"></script>
-<script src="comun.js?v=20261217b"></script>
-<script src="util.js?v=20261217b"></script>
+<script src="config.js?v=20261218a"></script>
+<script src="comun.js?v=20261218a"></script>
+<script src="util.js?v=20261218a"></script>
 <script>
 (async () => {
-const WA_DESPACHO = '5491138453626';          // +54 9 11 3845-3626 (despacho)
 const EMPRESA = 'Frigorífico Jerona SRL · Coronel Cárdenas 2585, CABA';
 const $ = (s) => document.querySelector(s);
 const { fmt, hoyISO, traerTodo } = U;
@@ -282,7 +287,24 @@ const limite = (iso) => new Date(sumarDias(iso, -1) + 'T06:00:00-03:00');
 const limiteTxt = (iso) => diaCorto(sumarDias(iso, -1)) + ' a las 6:00';
 const n0 = (v) => Math.round(Number(v) || 0).toLocaleString('es-AR');
 const kg = (v) => v == null ? '—' : (Number(v) || 0).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const ESTADOS = { enviado: 'Enviado', demorado: 'Demorado', facturado: 'Facturado', cancelado: 'Cancelado' };
+const ESTADOS = { enviado: 'Enviado', preparacion: 'En preparación', demorado: 'Demorado', facturado: 'Facturado', cancelado: 'Cancelado' };
+const ABIERTOS = ['enviado', 'preparacion', 'demorado'];
+// Unidades de medida
+const UNI = { kg: ['kg', 'kg'], unidad: ['unidad', 'unidades'], gancho: ['gancho', 'ganchos'], tira: ['tira', 'tiras'] };
+const UNI_ORDEN = ['kg', 'unidad', 'gancho', 'tira'];
+const uniTxt = (u, c) => (UNI[u] || UNI.unidad)[Number(c) === 1 ? 0 : 1];
+const cantFmt = (c) => (Number(c) || 0).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+const cantTxt = (c, u) => cantFmt(c) + ' ' + uniTxt(u, c);
+// Suma por unidad: "12 unidades · 2,5 kg · 3 tiras"
+const totalTxt = (items) => { const t = {}; for (const i of items) t[i.unidad || 'unidad'] = (t[i.unidad || 'unidad'] || 0) + Number(i.unidades); return UNI_ORDEN.filter((u) => t[u]).map((u) => cantTxt(t[u], u)).join(' · ') || '—'; };
+// Rubros: Secos, Bochas, Inyección, Otros, Salazones, Frescos, los demás y al final Quesos (igual que en la base de datos)
+function grupoRubro(rubro, esQueso) {
+  const r = norm(rubro);
+  if (esQueso || r.includes('queso')) return { orden: 99, nombre: 'Quesos', clave: 'quesos' };
+  const G = [['seco', 1, 'Secos', 'secos'], ['bocha', 2, 'Bochas', 'bochas'], ['inyec', 3, 'Inyección', 'inyeccion'], ['jamon', 3, 'Inyección', 'inyeccion'], ['otro', 4, 'Otros', 'otros'], ['salaz', 5, 'Salazones', 'salazones'], ['fresc', 6, 'Frescos', 'frescos']];
+  const g = G.find((x) => r.includes(x[0]));
+  return g ? { orden: g[1], nombre: g[2], clave: g[3] } : { orden: 7, nombre: rubro || 'Otros', clave: r || 'otros' };
+}
 const chip = (e) => h('span', { class: 'chip e-' + e }, ESTADOS[e] || e);
 
 let toastT;
@@ -295,12 +317,16 @@ document.querySelectorAll('dialog [data-cerrar]').forEach((b) => (b.onclick = ()
 // ---------- Sesión y rol ----------
 const s = await exigirPanel('pedidos'); if (!s) return;
 const rol = s.perfil.rol;
-const ES_ADMIN = ['admin', 'direccion', 'administracion'].includes(rol);
-const ES_DESP = rol === 'despacho';
-const ES_VEND = !ES_ADMIN && !ES_DESP;
-const tipo = ES_ADMIN ? 'admin' : ES_DESP ? 'despacho' : 'vendedor';
+// Qué puede hacer cada uno sale de Configuración → Usuarios → Perfiles y accesos
+const P = (x) => puedeSolapa(s.perfil, 'pedidos', x);
+const ES_VEND = rol === 'ventas';               // un vendedor carga a su nombre; los demás eligen el vendedor
+const ELIGE_VEND = !ES_VEND;
+const GESTION = P('estados');                   // estados, cancelar y modificar cualquier pedido
+const VE_LISTA = P('pedidos') || GESTION;       // lista de todos, cambiar fecha y "Visto"
 $('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
-document.querySelectorAll('[data-roles]').forEach((el) => { if (!el.dataset.roles.split(' ').includes(tipo)) el.hidden = true; });
+document.querySelectorAll('[data-solapa]').forEach((el) => { el.hidden = !P(el.dataset.solapa); });
+$('#pFact').hidden = !(GESTION || P('control'));
+if (!ES_VEND) { $('[data-t=mios]').textContent = 'Pedidos que cargué'; $('[data-t=misclientes]').textContent = 'Clientes nuevos que cargué'; }
 
 let VENDS = [];            // vendedores visibles
 let miVend = null;         // fila del vendedor conectado
@@ -331,16 +357,18 @@ function irA(t) {
   if (!cargadas[t] || ['mios', 'pedidos'].includes(t)) { cargadas[t] = true; (CARGAR[t] || (() => {}))(); }
 }
 tabs.forEach((b) => (b.onclick = () => irA(b.dataset.t)));
+function destinoLista() { const v = tabs.map((b) => b.dataset.t); return (!ES_VEND && v.includes('pedidos')) ? 'pedidos' : v.includes('mios') ? 'mios' : v.includes('pedidos') ? 'pedidos' : 'nuevo'; }
 
 // =====================================================================
 // NUEVO / MODIFICAR PEDIDO
 // =====================================================================
 const N = { editando: null, version: null, clientes: [], cliente: null, prods: [], cant: new Map(), vendedor: null };
+// N.cant: producto → { q: cantidad, u: unidad }
 
 function fechaSugerida() { let d = sumarDias(hoyISO(), 1); if (new Date(d + 'T12:00:00').getDay() === 0) d = sumarDias(d, 1); return d; }
 
 async function prepararNuevo() {
-  if (ES_ADMIN) {
+  if (ELIGE_VEND) {
     $('#nVendWrap').hidden = false;
     const sel = $('#nVend'); sel.replaceChildren(h('option', { value: '' }, 'Elegí el vendedor'), ...VENDS.filter((v) => v.activo).map((v) => h('option', { value: v.id }, v.nombre)));
     sel.onchange = async () => { N.vendedor = sel.value ? +sel.value : null; N.cliente = null; pintarElegido(); await cargarListasNuevo(); };
@@ -350,13 +378,16 @@ async function prepararNuevo() {
   await cargarListasNuevo();
 }
 async function cargarListasNuevo() {
-  if (ES_ADMIN && !N.vendedor) { N.clientes = []; N.prods = []; pintarProductos(); return; }
+  if (ELIGE_VEND && !N.vendedor) { N.clientes = []; N.prods = []; pintarProductos(); return; }
   try {
-    const arg = ES_ADMIN ? { p_vendedor_id: N.vendedor } : {};
+    const arg = ELIGE_VEND ? { p_vendedor_id: N.vendedor } : {};
     const [cl, pr] = await Promise.all([rpcTodo('mis_clientes', arg), rpcTodo('pedidos_productos', arg)]);
     N.clientes = cl; N.prods = pr;
     // Si se modifica un pedido con un producto que ya no está en la lista de 6 meses, se agrega igual
-    for (const [p] of N.cant) if (!N.prods.some((x) => x.producto === p)) N.prods.push({ producto: p, rubro: (N.extra && N.extra[p]) || 'Otros', es_queso: false });
+    for (const [p, c] of N.cant) if (!N.prods.some((x) => x.producto === p)) {
+      const g = grupoRubro((N.extra && N.extra[p]) || 'Otros', false);
+      N.prods.push({ producto: p, rubro: g.nombre, grupo: g.nombre, orden: g.orden, unidades_admitidas: [c.u] });
+    }
     pintarProductos();
   } catch (e) { $('#nProds').replaceChildren(h('p', { class: 'mut' }, 'No se pudo cargar: ' + errTxt(e))); }
 }
@@ -367,7 +398,7 @@ function opcionesCliente() {
   const q = norm(cliIn.value);
   const lista = N.clientes.filter((c) => !q || norm(c.cliente).includes(q)).slice(0, 40);
   opc.replaceChildren(...lista.map((c) => h('button', { type: 'button', role: 'option', onclick: () => elegirCliente(c) }, c.cliente, c.nuevo ? h('span', { class: 'nuevo' }, 'cliente nuevo') : null)));
-  if (!lista.length) opc.append(h('p', { class: 'mut', style: 'padding:10px 14px;margin:0' }, N.clientes.length ? 'Ningún cliente coincide. Si es nuevo, tocá "+ Cliente nuevo".' : (ES_ADMIN && !N.vendedor ? 'Primero elegí el vendedor.' : 'No tenés clientes asignados todavía.')));
+  if (!lista.length) opc.append(h('p', { class: 'mut', style: 'padding:10px 14px;margin:0' }, N.clientes.length ? 'Ningún cliente coincide. Si es nuevo, tocá "+ Cliente nuevo".' : (ELIGE_VEND && !N.vendedor ? 'Primero elegí el vendedor.' : 'No tenés clientes asignados todavía.')));
   opc.hidden = false; cliIn.setAttribute('aria-expanded', 'true');
 }
 function elegirCliente(c) { N.cliente = c; cliIn.value = ''; opc.hidden = true; cliIn.setAttribute('aria-expanded', 'false'); pintarElegido(); }
@@ -386,30 +417,41 @@ opc.addEventListener('keydown', (e) => {
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('.cli')) opc.hidden = true; });
 
-// Lista de productos agrupada por rubro, quesos al final
+// Lista de productos agrupada por rubro, en el orden de la planilla
 function pintarProductos() {
   const cont = $('#nProds'); cont.replaceChildren();
-  if (ES_ADMIN && !N.vendedor) { cont.append(h('p', { class: 'mut' }, 'Elegí el vendedor para ver sus clientes y productos.')); return; }
+  if (ELIGE_VEND && !N.vendedor) { cont.append(h('p', { class: 'mut' }, 'Elegí el vendedor para ver sus clientes y productos.')); return; }
   if (!N.prods.length) { cont.append(h('p', { class: 'mut' }, 'No hay productos vendidos en los últimos 6 meses.')); return; }
-  const orden = [...N.prods].sort((a, b) => (a.es_queso - b.es_queso) || String(a.rubro).localeCompare(String(b.rubro)) || a.producto.localeCompare(b.producto));
+  const orden = [...N.prods].sort((a, b) => (a.orden - b.orden) || String(a.grupo).localeCompare(String(b.grupo)) || a.producto.localeCompare(b.producto));
   let rub = null;
   for (const p of orden) {
-    const r = p.es_queso ? 'Quesos' : (p.rubro || 'Otros');
-    if (r !== rub) { rub = r; cont.append(h('div', { class: 'rubro' + (p.es_queso ? ' queso' : ''), 'data-rubro': r }, r)); }
-    const inp = h('input', { type: 'number', inputmode: 'numeric', min: '0', step: '1', value: N.cant.get(p.producto) || '', 'aria-label': 'Unidades de ' + p.producto });
+    const r = p.grupo || 'Otros';
+    if (r !== rub) { rub = r; cont.append(h('div', { class: 'rubro' + (p.orden === 99 ? ' queso' : ''), 'data-rubro': r }, r)); }
+    const unis = UNI_ORDEN.filter((u) => (p.unidades_admitidas || ['kg', 'unidad']).includes(u));
+    const act = N.cant.get(p.producto);
+    const inp = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: act ? cantFmt(act.q) : '', 'aria-label': 'Cantidad de ' + p.producto });
+    const leer = () => Math.max(0, Number(String(inp.value).trim().replace(/\./g, (m, o, t) => (t.includes(',') ? '' : '.')).replace(',', '.')) || 0);
+    const sel = unis.length > 1 ? h('select', { class: 'uni', 'aria-label': 'Unidad de ' + p.producto }, ...unis.map((u) => h('option', { value: u, selected: act ? act.u === u : u === (unis.includes('unidad') ? 'unidad' : unis[0]) }, UNI[u][1])))
+      : h('span', { class: 'uni-fija' }, UNI[unis[0]][1]);
+    const unidad = () => (sel.tagName === 'SELECT' ? sel.value : unis[0]);
     const fila = h('div', { class: 'prod', 'data-n': norm(p.producto), 'data-rubro': r },
       h('span', { class: 'nom' }, p.producto),
       h('div', { class: 'cant' },
-        h('button', { type: 'button', 'aria-label': 'Restar uno', onclick: () => { inp.value = Math.max(0, (+inp.value || 0) - 1) || ''; cambio(); } }, '−'),
+        h('button', { type: 'button', 'aria-label': 'Restar uno', onclick: () => { const v = Math.max(0, leer() - 1); inp.value = v ? cantFmt(v) : ''; cambio(); } }, '−'),
         inp,
-        h('button', { type: 'button', 'aria-label': 'Sumar uno', onclick: () => { inp.value = (+inp.value || 0) + 1; cambio(); } }, '+')));
+        h('button', { type: 'button', 'aria-label': 'Sumar uno', onclick: () => { inp.value = cantFmt(leer() + 1); cambio(); } }, '+'),
+        sel));
     function cambio() {
-      const v = Math.max(0, Math.floor(+inp.value || 0));
-      if (v) N.cant.set(p.producto, v); else N.cant.delete(p.producto);
+      const u = unidad();
+      let v = leer();
+      v = u === 'kg' ? Math.round(v * 10) / 10 : Math.floor(v);
+      if (v) N.cant.set(p.producto, { q: v, u }); else N.cant.delete(p.producto);
       fila.classList.toggle('con', !!v); resumen();
     }
     inp.addEventListener('input', cambio);
-    fila.classList.toggle('con', !!N.cant.get(p.producto));
+    inp.addEventListener('blur', () => { const c = N.cant.get(p.producto); inp.value = c ? cantFmt(c.q) : ''; });
+    if (sel.tagName === 'SELECT') sel.addEventListener('change', cambio);
+    fila.classList.toggle('con', !!act);
     cont.append(fila);
   }
   filtrarProductos(); resumen();
@@ -426,39 +468,39 @@ function filtrarProductos() {
 $('#nBuscar').addEventListener('input', filtrarProductos);
 $('#nSolo').addEventListener('change', filtrarProductos);
 function resumen() {
-  const np = N.cant.size, nu = [...N.cant.values()].reduce((a, b) => a + b, 0);
-  $('#nRes').textContent = np ? np + (np === 1 ? ' producto · ' : ' productos · ') + n0(nu) + ' unidades' : 'Sin productos cargados';
+  const np = N.cant.size;
+  $('#nRes').textContent = np ? np + (np === 1 ? ' producto · ' : ' productos · ') + totalTxt([...N.cant.values()].map((c) => ({ unidades: c.q, unidad: c.u }))) : 'Sin productos cargados';
 }
 
 function limpiarForm() {
   N.editando = null; N.version = null; N.cliente = null; N.cant = new Map(); N.extra = null;
   $('#nCom').value = ''; $('#nBuscar').value = ''; $('#nSolo').checked = false; $('#nFecha').value = fechaSugerida();
-  $('#nTit').textContent = 'Nuevo pedido'; $('#nNota').textContent = 'Cargá las cantidades en unidades. Solo se guardan los productos con cantidad.';
+  $('#nTit').textContent = 'Nuevo pedido'; $('#nNota').textContent = 'Cargá la cantidad y elegí la unidad de cada producto. Solo se guardan los productos con cantidad.';
   $('#nGuardar').textContent = 'Guardar pedido'; $('#nCancelarEd').hidden = true; $('#nVend').disabled = false;
   pintarElegido(); pintarProductos();
 }
-$('#nCancelarEd').onclick = () => { limpiarForm(); irA(ES_VEND ? 'mios' : 'pedidos'); };
+$('#nCancelarEd').onclick = () => { limpiarForm(); irA(destinoLista()); };
 
 async function editarPedido(num) {
   const [{ data: p, error }, { data: it }] = await Promise.all([
     sb.from('pedidos').select('*').eq('numero', num).single(),
-    sb.from('pedidos_items').select('producto,rubro,unidades').eq('pedido_numero', num)]);
+    sb.from('pedidos_items').select('producto,rubro,unidades,unidad').eq('pedido_numero', num)]);
   if (error) return toast(errTxt(error), true);
   $('#dDet').close();
   irA('nuevo'); $('#nListo').hidden = true; $('#nForm').hidden = false;
   N.editando = num; N.version = p.version; N.vendedor = p.vendedor_id;
-  N.cant = new Map((it || []).map((i) => [i.producto, i.unidades])); N.extra = Object.fromEntries((it || []).map((i) => [i.producto, i.rubro]));
+  N.cant = new Map((it || []).map((i) => [i.producto, { q: Number(i.unidades), u: i.unidad || 'unidad' }])); N.extra = Object.fromEntries((it || []).map((i) => [i.producto, i.rubro]));
   N.cliente = { cliente: p.cliente, cliente_nuevo_id: p.cliente_nuevo_id, nuevo: !!p.cliente_nuevo_id };
   $('#nFecha').value = p.fecha_entrega; $('#nCom').value = p.comentario || '';
-  if (ES_ADMIN) { $('#nVend').value = p.vendedor_id; $('#nVend').disabled = true; }
+  if (ELIGE_VEND) { $('#nVend').value = p.vendedor_id; $('#nVend').disabled = true; }
   $('#nTit').textContent = 'Modificar pedido N° ' + p.numero + ' (versión ' + p.version + ')';
-  $('#nNota').textContent = ES_ADMIN ? 'Al guardar se crea una versión nueva y despacho ve el aviso.' : 'Lo podés modificar hasta el ' + limiteTxt(p.fecha_entrega) + '. Al guardar, despacho ve el aviso y le mandás el cambio por WhatsApp.';
+  $('#nNota').textContent = (GESTION ? 'Al guardar se crea una versión nueva y despacho ve el aviso "Modificado".' : 'Lo podés modificar hasta el ' + limiteTxt(p.fecha_entrega) + '. Al guardar, despacho ve el aviso "Modificado".') + (p.estado === 'preparacion' ? ' Está en preparación: vuelve a "Enviado" y despacho lo tiene que reimprimir.' : '');
   $('#nGuardar').textContent = 'Guardar cambios'; $('#nCancelarEd').hidden = false;
   pintarElegido(); await cargarListasNuevo(); window.scrollTo(0, 0);
 }
 
 $('#nGuardar').onclick = async () => {
-  if (ES_ADMIN && !N.vendedor) return toast('Elegí el vendedor.', true);
+  if (ELIGE_VEND && !N.vendedor) return toast('Elegí el vendedor.', true);
   if (!N.cliente) return toast('Elegí el cliente.', true);
   if (!$('#nFecha').value) return toast('Poné la fecha de entrega.', true);
   if (!N.cant.size) return toast('Cargá al menos un producto.', true);
@@ -466,8 +508,8 @@ $('#nGuardar').onclick = async () => {
   try {
     const num = await rpc('pedido_guardar', {
       p_numero: N.editando, p_cliente: N.cliente.cliente_nuevo_id ? null : N.cliente.cliente, p_cliente_nuevo_id: N.cliente.cliente_nuevo_id || null,
-      p_fecha: $('#nFecha').value, p_comentario: $('#nCom').value, p_items: [...N.cant].map(([producto, unidades]) => ({ producto, unidades })),
-      p_vendedor_id: ES_ADMIN ? N.vendedor : null });
+      p_fecha: $('#nFecha').value, p_comentario: $('#nCom').value, p_items: [...N.cant].map(([producto, c]) => ({ producto, unidades: c.q, unidad: c.u })),
+      p_vendedor_id: ELIGE_VEND ? N.vendedor : null });
     const d = await datosPedido(num);
     if (N.editando && d.p.version === N.version) { toast('No hubo cambios.'); }
     else mostrarListo(d);
@@ -478,17 +520,17 @@ $('#nGuardar').onclick = async () => {
 function mostrarListo(d) {
   const mod = d.p.version > 1;
   $('#lTit').textContent = (mod ? 'Pedido N° ' + d.p.numero + ' modificado (versión ' + d.p.version + ')' : 'Pedido N° ' + d.p.numero + ' guardado');
-  $('#lTxt').textContent = d.p.cliente + ' · entrega ' + diaLargo(d.p.fecha_entrega) + ' · ' + n0(d.items.reduce((a, i) => a + i.unidades, 0)) + ' unidades';
-  prepararWa($('#lWa'), d);
+  $('#lTxt').textContent = d.p.cliente + ' · entrega ' + diaLargo(d.p.fecha_entrega) + ' · ' + totalTxt(d.items);
   $('#nForm').hidden = true; $('#nListo').hidden = false; window.scrollTo(0, 0);
 }
 $('#lOtro').onclick = () => { $('#nListo').hidden = true; $('#nForm').hidden = false; };
-$('#lVer').onclick = () => { $('#nListo').hidden = true; $('#nForm').hidden = false; irA(ES_VEND ? 'mios' : 'pedidos'); };
+$('#lVer').onclick = () => { $('#nListo').hidden = true; $('#nForm').hidden = false; irA(destinoLista()); };
 
 // ---------- Cliente nuevo ----------
 const COND_IVA = ['Responsable inscripto', 'Monotributo', 'Consumidor final', 'Exento'];
 async function altaCliente(vendedorId) {
   const r = await formulario('Cliente nuevo', 'Los datos van a administración para cargarlo en Finnegans. Mientras tanto ya le podés pasar pedidos.', [
+    vendedorId ? null : { id: 'vendedor', label: 'Vendedor *', req: true, opciones: ['', ...VENDS.filter((v) => v.activo).map((v) => v.nombre)] },
     { id: 'razon_social', label: 'Razón social *', req: true },
     { id: 'nombre_fantasia', label: 'Nombre de fantasía' },
     { id: 'cuit', label: 'CUIT', ph: '30-12345678-9' },
@@ -499,7 +541,10 @@ async function altaCliente(vendedorId) {
   ], async (v) => {
     const cuit = (v.cuit || '').replace(/\D/g, '');
     if (v.cuit && cuit.length !== 11) throw new Error('El CUIT tiene que tener 11 números.');
-    const fila = { ...v, vendedor_id: vendedorId, cuit: cuit ? cuit.slice(0, 2) + '-' + cuit.slice(2, 10) + '-' + cuit.slice(10) : null, condicion_iva: v.condicion_iva || null };
+    const vid = vendedorId || (VENDS.find((x) => x.nombre === v.vendedor) || {}).id;
+    if (!vid) throw new Error('Elegí el vendedor.');
+    delete v.vendedor;
+    const fila = { ...v, vendedor_id: vid, cuit: cuit ? cuit.slice(0, 2) + '-' + cuit.slice(2, 10) + '-' + cuit.slice(10) : null, condicion_iva: v.condicion_iva || null };
     for (const k in fila) if (fila[k] === '') fila[k] = null;
     const { data, error } = await sb.from('clientes_nuevos').insert(fila).select('id,razon_social,estado').single();
     if (error) throw error;
@@ -508,7 +553,7 @@ async function altaCliente(vendedorId) {
   return r;
 }
 $('#nCliNuevo').onclick = async () => {
-  if (ES_ADMIN && !N.vendedor) return toast('Primero elegí el vendedor.', true);
+  if (ELIGE_VEND && !N.vendedor) return toast('Primero elegí el vendedor.', true);
   const c = await altaCliente(N.vendedor); if (!c) return;
   toast('Cliente nuevo cargado.');
   await cargarListasNuevo();
@@ -516,76 +561,54 @@ $('#nCliNuevo').onclick = async () => {
 };
 
 // =====================================================================
-// DATOS DE UN PEDIDO, WHATSAPP E IMPRESIÓN
+// DATOS DE UN PEDIDO E IMPRESIÓN
 // =====================================================================
 async function datosPedido(num) {
   const [p, it, ve, hi, fa] = await Promise.all([
     sb.from('pedidos').select('*').eq('numero', num).single(),
-    sb.from('pedidos_items').select('producto,rubro,es_queso,unidades').eq('pedido_numero', num),
+    sb.from('pedidos_items').select('producto,rubro,es_queso,unidades,unidad').eq('pedido_numero', num),
     sb.from('pedidos_versiones').select('*').eq('pedido_numero', num).order('version'),
     sb.from('pedidos_historial').select('*').eq('pedido_numero', num).order('id'),
     sb.from('pedidos_facturas').select('*').eq('pedido_numero', num).order('fecha')]);
   if (p.error) throw p.error;
   return { p: p.data, items: ordenarItems(it.data || []), versiones: ve.data || [], historial: hi.data || [], facturas: fa.data || [] };
 }
-const ordenarItems = (arr) => [...arr].sort((a, b) => (a.es_queso - b.es_queso) || String(a.rubro).localeCompare(String(b.rubro)) || a.producto.localeCompare(b.producto));
-const rubroDe = (i) => i.es_queso ? 'Quesos' : (i.rubro || 'Otros');
+const ordenarItems = (arr) => [...arr].sort((a, b) => (grupoRubro(a.rubro, a.es_queso).orden - grupoRubro(b.rubro, b.es_queso).orden)
+  || grupoRubro(a.rubro, a.es_queso).nombre.localeCompare(grupoRubro(b.rubro, b.es_queso).nombre) || a.producto.localeCompare(b.producto));
+const rubroDe = (i) => grupoRubro(i.rubro, i.es_queso).nombre;
 
-function textoWa(d) {
-  const p = d.p, L = [];
-  const ult = d.versiones[d.versiones.length - 1];
-  if (p.estado === 'cancelado') {
-    L.push('*PEDIDO N° ' + p.numero + ' – CANCELADO*', 'Cliente: ' + p.cliente, 'Entrega: ' + diaLargo(p.fecha_entrega), 'Vendedor: ' + vendNom(p.vendedor_id));
-    if (p.motivo) L.push('Motivo: ' + p.motivo);
-    return L.join('\n');
-  }
-  if (p.version > 1) {
-    L.push('*PEDIDO N° ' + p.numero + ' – MODIFICADO (versión ' + p.version + ')*');
-    if (ult && ult.cambios) L.push('', '*Cambios:*', ult.cambios, '', '*Pedido completo:*');
-  } else L.push('*PEDIDO N° ' + p.numero + '*');
-  L.push('Vendedor: ' + vendNom(p.vendedor_id), 'Cliente: ' + p.cliente + (p.cliente_nuevo_id ? ' (cliente nuevo)' : ''), 'Entrega: ' + diaLargo(p.fecha_entrega));
-  if (p.estado === 'demorado') L.push('DEMORADO' + (p.motivo ? ': ' + p.motivo : ''));
-  let rub = null;
-  for (const i of d.items) { const r = rubroDe(i); if (r !== rub) { rub = r; L.push('', '_' + r + '_'); } L.push('• ' + i.unidades + ' × ' + i.producto); }
-  L.push('', 'Total: ' + d.items.reduce((a, i) => a + i.unidades, 0) + ' unidades');
-  if (p.comentario) L.push('', 'Comentario: ' + p.comentario);
-  return L.join('\n');
-}
-function prepararWa(a, d) {
-  a.href = 'https://wa.me/' + WA_DESPACHO + '?text=' + encodeURIComponent(textoWa(d));
-  a.onclick = () => { rpc('pedido_whatsapp', { p_numero: d.p.numero }).catch(() => {}); };
-}
-
+// Hoja para preparar: sin rubros, con la unidad pedida y lugar para anotar los kilos
 function proforma(d) {
   const p = d.p;
-  const tb = h('tbody');
-  let rub = null;
-  for (const i of d.items) {
-    const r = rubroDe(i);
-    if (r !== rub) { rub = r; tb.append(h('tr', { class: 'rb' }, h('td', { colspan: '3' }, r))); }
-    tb.append(h('tr', {}, h('td', {}, i.producto), h('td', { class: 'u' }, n0(i.unidades)), h('td', { class: 'ck' }, '')));
-  }
+  const tb = h('tbody', {}, ...d.items.map((i) => h('tr', {}, h('td', {}, i.producto), h('td', { class: 'u' }, cantFmt(i.unidades)), h('td', { class: 'un' }, uniTxt(i.unidad, i.unidades)), h('td', { class: 'ck' }, ''))));
   return h('div', { class: 'proforma' },
     h('div', { class: 'emp' }, h('div', {}, h('h1', {}, 'PEDIDO N° ' + String(p.numero).padStart(6, '0')), h('div', {}, EMPRESA)),
       h('div', { style: 'text-align:right' }, 'Cargado: ' + fmt.fechaHora(p.creado_en), h('br'), 'Impreso: ' + fmt.fechaHora(new Date()))),
     p.version > 1 ? h('div', { class: 'mod' }, 'VERSIÓN ' + p.version + ' (modificado el ' + fmt.fechaHora(p.modificado_en) + ') · Reemplaza a las impresiones anteriores') : null,
-    p.estado !== 'enviado' ? h('div', { class: 'mod' }, (ESTADOS[p.estado] || p.estado).toUpperCase() + (p.motivo ? ': ' + p.motivo : '')) : null,
+    !['enviado', 'preparacion'].includes(p.estado) ? h('div', { class: 'mod' }, (ESTADOS[p.estado] || p.estado).toUpperCase() + (p.motivo ? ': ' + p.motivo : '') + (p.estado === 'demorado' ? ' · NO PREPARAR' : '')) : null,
     h('table', {}, h('tbody', {},
       h('tr', {}, h('th', {}, 'Cliente'), h('td', {}, p.cliente + (p.cliente_nuevo_id ? ' (cliente nuevo)' : ''))),
       h('tr', {}, h('th', {}, 'Entrega'), h('td', {}, diaLargo(p.fecha_entrega))),
       h('tr', {}, h('th', {}, 'Vendedor'), h('td', {}, vendNom(p.vendedor_id))))),
-    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', { class: 'u' }, 'Unidades'), h('th', {}, 'Preparado'))), tb,
-      h('tfoot', {}, h('tr', {}, h('th', {}, 'Total'), h('th', { class: 'u' }, n0(d.items.reduce((a, i) => a + i.unidades, 0))), h('th', {}, '')))),
+    h('table', { class: 'items' }, h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', { class: 'u' }, 'Cantidad'), h('th', { class: 'un' }, 'Unidad'), h('th', { class: 'ck' }, 'Preparado (kg)'))), tb),
+    h('p', {}, h('b', {}, 'Total pedido: '), totalTxt(d.items)),
     p.comentario ? h('p', {}, h('b', {}, 'Comentarios: '), p.comentario) : null,
     h('div', { class: 'firmas' }, h('div', {}, 'Preparó'), h('div', {}, 'Controló')));
 }
-function imprimir(lista) {
+// Imprime y, si quien imprime tiene la lista de pedidos, los marca: aviso visto y "Enviado" → "En preparación"
+async function imprimir(lista) {
   const imp = $('#imp'); imp.replaceChildren(...lista.map(proforma));
   setTimeout(() => window.print(), 50);
+  if (VE_LISTA) {
+    try { const n = await rpc('pedidos_marcar_impresos', { p_numeros: lista.map((d) => d.p.numero) }); if (n) toast(n === 1 ? '1 pedido pasó a "En preparación".' : n + ' pedidos pasaron a "En preparación".'); }
+    catch (e) { toast(errTxt(e), true); }
+    setTimeout(refrescar, 800);
+  }
 }
 
 // ---------- Formulario genérico en un cuadro ----------
 function formulario(titulo, nota, campos, alAceptar) {
+  campos = campos.filter(Boolean);
   return new Promise((resolve) => {
     const dlg = $('#dForm'), cont = $('#fCampos');
     $('#fTit').textContent = titulo; $('#fNota').textContent = nota || ''; $('#fNota').hidden = !nota; $('#fMsg').textContent = '';
@@ -622,35 +645,32 @@ async function verPedido(num) {
   try { d = await datosPedido(num); } catch (e) { return toast(errTxt(e), true); }
   const p = d.p, c = $('#dCuerpo');
   $('#dTit').textContent = 'Pedido N° ' + p.numero + (p.version > 1 ? ' · versión ' + p.version : '');
-  const abierto = ['enviado', 'demorado'].includes(p.estado);
+  const abierto = ABIERTOS.includes(p.estado);
   const aTiempo = new Date() < limite(p.fecha_entrega);
-  const propio = ES_VEND && p.vendedor_id === miVend.id;
+  const propio = (miVend && p.vendedor_id === miVend.id) || p.creado_por === s.user.id;
 
   const acc = h('div', { class: 'acciones' });
-  const wa = h('a', { class: 'wa' }, p.estado === 'cancelado' ? 'Avisar cancelación por WhatsApp' : p.version > 1 ? 'Enviar modificación por WhatsApp' : 'Enviar por WhatsApp');
-  wa.target = '_blank'; wa.rel = 'noopener'; prepararWa(wa, d);
-  if (!ES_DESP) acc.append(wa);
-  if (abierto && (ES_ADMIN || (propio && aTiempo))) acc.append(h('button', { type: 'button', onclick: () => editarPedido(p.numero) }, 'Modificar'));
-  if (abierto && (ES_ADMIN || (propio && aTiempo))) acc.append(h('button', { type: 'button', onclick: () => accion('cancelar', d) }, 'Cancelar pedido'));
-  if (ES_ADMIN && p.estado === 'enviado') acc.append(h('button', { type: 'button', onclick: () => accion('demorado', d) }, 'Marcar demorado'));
-  if (ES_ADMIN && ['demorado', 'cancelado'].includes(p.estado)) acc.append(h('button', { type: 'button', onclick: () => accion('enviado', d) }, p.estado === 'demorado' ? 'Sacar de demorado' : 'Reactivar'));
-  if (ES_ADMIN && abierto) acc.append(h('button', { type: 'button', onclick: () => accion('facturado', d) }, 'Marcar facturado a mano'));
-  if ((ES_ADMIN || ES_DESP) && p.estado !== 'cancelado') acc.append(h('button', { type: 'button', onclick: () => accion('fecha', d) }, 'Cambiar fecha de entrega'));
-  if ((ES_ADMIN || ES_DESP) && p.aviso) acc.append(h('button', { type: 'button', class: 'pri', onclick: () => accion('visto', d) }, 'Visto'));
+  if (abierto && (GESTION || (propio && aTiempo && P('nuevo')))) acc.append(h('button', { type: 'button', onclick: () => editarPedido(p.numero) }, 'Modificar'));
+  if (abierto && (GESTION || (propio && aTiempo))) acc.append(h('button', { type: 'button', onclick: () => accion('cancelar', d) }, 'Cancelar pedido'));
+  if (GESTION && ['enviado', 'preparacion'].includes(p.estado)) acc.append(h('button', { type: 'button', onclick: () => accion('demorado', d) }, 'Marcar demorado'));
+  if (GESTION && ['demorado', 'cancelado'].includes(p.estado)) acc.append(h('button', { type: 'button', onclick: () => accion('enviado', d) }, p.estado === 'demorado' ? 'Sacar de demorado' : 'Reactivar'));
+  if (GESTION && abierto) acc.append(h('button', { type: 'button', onclick: () => accion('facturado', d) }, 'Marcar facturado a mano'));
+  if (VE_LISTA && p.estado !== 'cancelado') acc.append(h('button', { type: 'button', onclick: () => accion('fecha', d) }, 'Cambiar fecha de entrega'));
+  if (VE_LISTA && p.aviso) acc.append(h('button', { type: 'button', class: 'pri', onclick: () => accion('visto', d) }, 'Visto'));
   acc.append(h('button', { type: 'button', onclick: () => imprimir([d]) }, 'Imprimir proforma'));
 
   const tb = h('tbody'); let rub = null;
-  for (const i of d.items) { const r = rubroDe(i); if (r !== rub) { rub = r; tb.append(h('tr', {}, h('td', { class: 'l', colspan: '2', style: 'color:var(--dusk);font-weight:600' }, r))); } tb.append(h('tr', {}, h('td', { class: 'l' }, i.producto), h('td', {}, n0(i.unidades)))); }
+  for (const i of d.items) { const r = rubroDe(i); if (r !== rub) { rub = r; tb.append(h('tr', {}, h('td', { class: 'l', colspan: '3', style: 'color:var(--dusk);font-weight:600' }, r))); } tb.append(h('tr', {}, h('td', { class: 'l' }, i.producto), h('td', {}, cantFmt(i.unidades)), h('td', { class: 'l' }, uniTxt(i.unidad, i.unidades)))); }
 
   rc(c,
     p.aviso ? h('div', { class: 'banda' }, 'Aviso para despacho: ' + p.aviso + ' (' + fmt.fechaHora(p.aviso_en) + '). Falta que despacho toque "Visto".') : null,
     h('div', { class: 'kpis' },
       h('div', { class: 'kpi' }, h('div', { class: 'et' }, 'Cliente'), h('div', { style: 'font-size:19px;font-weight:600;margin-top:6px' }, p.cliente), h('div', { class: 's' }, p.cliente_nuevo_id ? 'Cliente nuevo' : vendNom(p.vendedor_id))),
-      h('div', { class: 'kpi' }, h('div', { class: 'et' }, 'Entrega'), h('div', { style: 'font-size:19px;font-weight:600;margin-top:6px' }, diaLargo(p.fecha_entrega)), h('div', { class: 's' }, abierto ? (aTiempo ? (ES_VEND ? 'Lo podés modificar hasta el ' : 'El vendedor puede modificar hasta el ') + limiteTxt(p.fecha_entrega) : (ES_VEND ? 'Ya no lo podés modificar: avisá a administración' : 'Ya no lo puede modificar el vendedor')) : '')),
+      h('div', { class: 'kpi' }, h('div', { class: 'et' }, 'Entrega'), h('div', { style: 'font-size:19px;font-weight:600;margin-top:6px' }, diaLargo(p.fecha_entrega)), h('div', { class: 's' }, abierto ? (aTiempo ? (propio ? 'Lo podés modificar hasta el ' : 'El vendedor puede modificar hasta el ') + limiteTxt(p.fecha_entrega) : (propio && !GESTION ? 'Ya no lo podés modificar: avisá a administración' : 'Ya no lo puede modificar el vendedor')) : '')),
       h('div', { class: 'kpi' }, h('div', { class: 'et' }, 'Estado'), h('div', { style: 'margin-top:8px' }, chip(p.estado)), h('div', { class: 's' }, p.motivo || (p.estado === 'facturado' ? (p.facturado_auto ? 'Detectado solo' : 'Marcado a mano') : '')))),
     acc,
-    h('div', {}, h('h3', {}, 'Productos'), h('div', { class: 'scroll', style: 'max-height:none' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', {}, 'Unidades'))), tb,
-      h('tfoot', {}, h('tr', {}, h('th', { class: 'l' }, 'Total'), h('th', {}, n0(d.items.reduce((a, i) => a + i.unidades, 0)))))))),
+    h('div', {}, h('h3', {}, 'Productos'), h('div', { class: 'scroll', style: 'max-height:none' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', {}, 'Cantidad'), h('th', { class: 'l' }, 'Unidad'))), tb,
+      h('tfoot', {}, h('tr', {}, h('th', { class: 'l' }, 'Total'), h('th', { class: 'l', colspan: '2' }, totalTxt(d.items))))))),
     p.comentario ? h('p', {}, h('b', {}, 'Comentarios: '), p.comentario) : null,
     d.facturas.length ? h('p', { class: 'nota' }, 'Facturas vinculadas: ' + d.facturas.map((f) => f.comprobante + ' (' + fmt.fecha(f.fecha) + ')').join(', ')) : null,
     d.versiones.length > 1 ? compararVersiones(d) : null,
@@ -671,7 +691,8 @@ function compararVersiones(d) {
     for (const i of prods) {
       const a = ma.get(i.producto), b = mb.get(i.producto);
       const cls = !a ? 'dif-mas' : !b ? 'dif-fuera' : a.unidades !== b.unidades ? 'dif-menos' : '';
-      tb.append(h('tr', { class: cls }, h('td', { class: 'l' }, i.producto), h('td', {}, a ? n0(a.unidades) : '—'), h('td', {}, b ? n0(b.unidades) : '—')));
+      const cls2 = cls || (a && b && (a.unidad || 'unidad') !== (b.unidad || 'unidad') ? 'dif-menos' : '');
+      tb.append(h('tr', { class: cls2 }, h('td', { class: 'l' }, i.producto), h('td', {}, a ? cantTxt(a.unidades, a.unidad || 'unidad') : '—'), h('td', {}, b ? cantTxt(b.unidades, b.unidad || 'unidad') : '—')));
     }
     const fila = (t, x, y) => x !== y ? h('p', { class: 'nota' }, t + ': ' + (x || '—') + ' → ' + (y || '—')) : null;
     rc(out,
@@ -686,7 +707,7 @@ function compararVersiones(d) {
 }
 
 function historial(d) {
-  const TIT = { alta: 'Pedido cargado', modificacion: 'Modificado', estado: 'Cambio de estado', fecha: 'Cambio de fecha de entrega', visto: 'Despacho vio el cambio', whatsapp: 'WhatsApp', facturado: 'Facturado' };
+  const TIT = { alta: 'Pedido cargado', modificacion: 'Modificado', estado: 'Cambio de estado', fecha: 'Cambio de fecha de entrega', visto: 'Despacho vio el cambio', whatsapp: 'WhatsApp', facturado: 'Facturado', impreso: 'Impreso' };
   return h('div', {}, h('h3', {}, 'Historial'), h('ul', { class: 'hist' }, ...d.historial.map((x) =>
     h('li', {}, h('b', {}, TIT[x.tipo] || x.tipo), ' · ', h('span', { class: 'q' }, fmt.fechaHora(x.cuando) + ' · ' + (x.usuario_nombre || '—')),
       x.antes || x.despues ? h('div', {}, [x.antes, x.despues].filter(Boolean).join(' → ')) : null,
@@ -699,9 +720,7 @@ async function accion(que, d) {
     if (que === 'cancelar') {
       const r = await formulario('Cancelar el pedido N° ' + num, null, [{ id: 'motivo', label: 'Motivo *', req: true, area: true }], (v) => rpc('pedido_cancelar', { p_numero: num, p_motivo: v.motivo }).then(() => v));
       if (!r) return;
-      const nd = await datosPedido(num); $('#dDet').close();
-      $('#wTit').textContent = 'Pedido N° ' + num + ' cancelado'; $('#wTxt').textContent = 'Avisale a despacho por WhatsApp para que no lo prepare.';
-      prepararWa($('#wLnk'), nd); $('#dWa').showModal();
+      toast('Pedido N° ' + num + ' cancelado. Despacho lo ve con el aviso "Cancelado".');
     } else if (que === 'demorado') {
       const r = await formulario('Marcar demorado el pedido N° ' + num, 'Por ejemplo: esperando un pago.', [{ id: 'motivo', label: 'Motivo *', req: true, area: true }], (v) => rpc('pedido_cambiar_estado', { p_numero: num, p_estado: 'demorado', p_motivo: v.motivo }).then(() => v));
       if (!r) return; toast('Pedido demorado. Despacho ve el aviso.');
@@ -725,20 +744,26 @@ function refrescar() { const t = (tabs.find((b) => b.getAttribute('aria-selected
 // =====================================================================
 // MIS PEDIDOS (vendedor)
 // =====================================================================
+// Franja de día: "Lunes 21/12 · 8 pedidos"
+function filaDia(txt, cols, cls) { return h('tr', { class: 'dia' + (cls ? ' ' + cls : '') }, h('td', { colspan: String(cols) }, txt)); }
+const diaTitulo = (iso) => { const t = new Date(iso + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'long', day: '2-digit', month: '2-digit' }); return t.charAt(0).toUpperCase() + t.slice(1); };
 async function cargarMios() {
   const est = $('#mEstado').value;
   try {
-    let q = () => { let x = sb.from('pedidos').select('numero,cliente,fecha_entrega,estado,version,motivo,pedidos_items(unidades)').gte('fecha_entrega', sumarDias(hoyISO(), -90)).order('fecha_entrega', { ascending: false }).order('numero', { ascending: false });
-      if (est === 'activos') x = x.in('estado', ['enviado', 'demorado']); else if (est) x = x.eq('estado', est); return x; };
+    let q = () => { let x = sb.from('pedidos').select('numero,cliente,fecha_entrega,estado,version,motivo,pedidos_items(unidades,unidad)').gte('fecha_entrega', sumarDias(hoyISO(), -90)).order('fecha_entrega', { ascending: false }).order('numero', { ascending: false });
+      if (est === 'activos') x = x.in('estado', ABIERTOS); else if (est) x = x.eq('estado', est);
+      return miVend ? x.eq('vendedor_id', miVend.id) : x.eq('creado_por', s.user.id); };
     const filas = await traerTodo(q);
     const tb = $('#mBody'); tb.replaceChildren();
     if (!filas.length) tb.append(h('tr', {}, h('td', { colspan: '7', class: 'vacio' }, 'No hay pedidos.')));
+    let dia = null;
     for (const p of filas) {
-      const ab = ['enviado', 'demorado'].includes(p.estado), at = new Date() < limite(p.fecha_entrega);
+      if (p.fecha_entrega !== dia) { dia = p.fecha_entrega; const n = filas.filter((x) => x.fecha_entrega === dia).length; tb.append(filaDia(diaTitulo(dia) + ' · ' + n + (n === 1 ? ' pedido' : ' pedidos'), 7)); }
+      const ab = ABIERTOS.includes(p.estado), at = new Date() < limite(p.fecha_entrega);
       tb.append(h('tr', { onclick: () => verPedido(p.numero) },
         h('td', {}, p.numero), h('td', { class: 'l' }, p.cliente), h('td', {}, diaCorto(p.fecha_entrega)),
         h('td', { class: 'l' }, chip(p.estado), p.motivo && p.estado === 'demorado' ? ' ' + p.motivo : ''),
-        h('td', {}, n0(p.pedidos_items.reduce((a, i) => a + i.unidades, 0))), h('td', {}, p.version),
+        h('td', { class: 'l' }, totalTxt(p.pedidos_items)), h('td', {}, p.version),
         h('td', { class: 'l ' + (ab && !at ? 'warn' : '') }, ab ? (at ? limiteTxt(p.fecha_entrega) : 'Ya no (avisá a administración)') : '—')));
     }
   } catch (e) { toast(errTxt(e), true); }
@@ -746,18 +771,20 @@ async function cargarMios() {
 $('#mEstado').onchange = cargarMios; $('#mAct').onclick = cargarMios;
 
 async function cargarMisClientes() {
-  const { data, error } = await sb.from('clientes_nuevos').select('*').order('creado_en', { ascending: false });
+  let q = sb.from('clientes_nuevos').select('*').order('creado_en', { ascending: false });
+  q = miVend ? q.eq('vendedor_id', miVend.id) : q.eq('creado_por', s.user.id);
+  const { data, error } = await q;
   if (error) return toast(errTxt(error), true);
   const EST = { pendiente: 'Pendiente de alta', exportado: 'En carga en Finnegans', alta: 'Dado de alta' };
   U.tabla($('#mcBody'), data, [{ k: 'creado_en', f: fmt.fechaHora, l: 1 }, { k: 'razon_social', l: 1 }, { k: 'cuit', l: 1 }, { k: 'localidad', l: 1 }, { k: 'estado', f: (v) => EST[v] || v, l: 1 }], 'Todavía no cargaste clientes nuevos.');
 }
-$('#mcNuevo').onclick = async () => { const c = await altaCliente(miVend.id); if (c) { toast('Cliente nuevo cargado.'); cargarMisClientes(); cargadas.nuevo = false; } };
+$('#mcNuevo').onclick = async () => { const c = await altaCliente(miVend ? miVend.id : null); if (c) { toast('Cliente nuevo cargado.'); cargarMisClientes(); cargadas.nuevo = false; } };
 
 // =====================================================================
 // PEDIDOS (administración y despacho)
 // =====================================================================
-if (ES_ADMIN || ES_DESP) {
-  $('#pDesde').value = sumarDias(hoyISO(), ES_DESP ? -1 : -7);
+if (VE_LISTA) {
+  $('#pDesde').value = sumarDias(hoyISO(), GESTION ? -7 : -1);
   $('#pHasta').value = sumarDias(hoyISO(), 30);
   $('#pVend').append(...VENDS.map((v) => h('option', { value: v.id }, v.nombre + (v.activo ? '' : ' (baja)'))));
 }
@@ -766,19 +793,19 @@ async function cargarPedidos() {
   try {
     const est = $('#pEstado').value, ven = $('#pVend').value;
     const filas = await traerTodo(() => {
-      let x = sb.from('pedidos').select('*,pedidos_items(unidades),pedidos_facturas(comprobante)').gte('fecha_entrega', $('#pDesde').value).lte('fecha_entrega', $('#pHasta').value);
-      if (est === 'activos') x = x.in('estado', ['enviado', 'demorado']); else if (est) x = x.eq('estado', est);
+      let x = sb.from('pedidos').select('*,pedidos_items(unidades,unidad),pedidos_facturas(comprobante)').gte('fecha_entrega', $('#pDesde').value).lte('fecha_entrega', $('#pHasta').value);
+      if (est === 'activos') x = x.in('estado', ABIERTOS); else if (est) x = x.eq('estado', est);
       if (ven) x = x.eq('vendedor_id', +ven);
       return x.order('fecha_entrega').order('numero');
     });
     // Los cambios sin ver se muestran aunque estén fuera del filtro de fechas
-    const { data: avs } = await sb.from('pedidos').select('*,pedidos_items(unidades),pedidos_facturas(comprobante)').not('aviso', 'is', null);
+    const { data: avs } = await sb.from('pedidos').select('*,pedidos_items(unidades,unidad),pedidos_facturas(comprobante)').not('aviso', 'is', null);
     const vistos = new Set(filas.map((f) => f.numero));
     for (const a of avs || []) if (!vistos.has(a.numero)) filas.push(a);
     LISTA = filas; pintarPedidos();
     const nav = (avs || []).length;
     $('#pBanda').hidden = !nav;
-    $('#pBanda').textContent = nav === 1 ? 'Hay 1 pedido con cambios que despacho todavía no vio. Está arriba de todo, en rojo.' : 'Hay ' + nav + ' pedidos con cambios que despacho todavía no vio. Están arriba de todo, en rojo.';
+    $('#pBanda').textContent = (nav === 1 ? 'Hay 1 pedido nuevo o con cambios que despacho todavía no vio. Está' : 'Hay ' + nav + ' pedidos nuevos o con cambios que despacho todavía no vio. Están') + ' arriba de todo, en rojo. Al imprimirlos (o tocar "Visto") se marcan como vistos.';
   } catch (e) { toast(errTxt(e), true); }
 }
 function pintarPedidos() {
@@ -787,26 +814,34 @@ function pintarPedidos() {
     .sort((a, b) => (!!b.aviso - !!a.aviso) || a.fecha_entrega.localeCompare(b.fecha_entrega) || a.numero - b.numero);
   const tb = $('#pBody'); tb.replaceChildren();
   if (!filas.length) tb.append(h('tr', {}, h('td', { colspan: '10', class: 'vacio' }, 'No hay pedidos con estos filtros.')));
-  let uds = 0;
+  let grupo = null;
   for (const p of filas) {
-    const u = p.pedidos_items.reduce((a, i) => a + i.unidades, 0); uds += u;
+    const g = p.aviso ? 'aviso' : p.fecha_entrega;
+    if (g !== grupo) {
+      grupo = g;
+      const del = filas.filter((x) => (x.aviso ? 'aviso' : x.fecha_entrega) === g);
+      tb.append(g === 'aviso'
+        ? filaDia('Nuevos o con cambios sin ver · ' + del.length, 10, 'av')
+        : filaDia(diaTitulo(g) + ' · ' + del.length + (del.length === 1 ? ' pedido' : ' pedidos') + ' · ' + totalTxt(del.flatMap((x) => x.pedidos_items)), 10));
+    }
     tb.append(h('tr', { class: p.aviso ? 'aviso' : '', onclick: () => verPedido(p.numero) },
       h('td', {}, p.numero), h('td', { class: 'l av' }, p.aviso || ''), h('td', {}, diaCorto(p.fecha_entrega)), h('td', { class: 'l' }, p.cliente),
-      h('td', { class: 'l' }, vendNom(p.vendedor_id)), h('td', { class: 'l' }, chip(p.estado)), h('td', {}, n0(u)), h('td', {}, p.version),
+      h('td', { class: 'l' }, vendNom(p.vendedor_id)), h('td', { class: 'l' }, chip(p.estado)), h('td', { class: 'l' }, totalTxt(p.pedidos_items)), h('td', {}, p.version),
       h('td', { class: 'l' }, fmt.fechaHora(p.creado_en)), h('td', { class: 'l' }, p.pedidos_facturas.map((f) => f.comprobante).join(', ') || '—')));
   }
-  $('#pRes').textContent = filas.length + (filas.length === 1 ? ' pedido · ' : ' pedidos · ') + n0(uds) + ' unidades';
+  $('#pRes').textContent = filas.length + (filas.length === 1 ? ' pedido' : ' pedidos');
   return filas;
 }
 ['pDesde', 'pHasta', 'pEstado', 'pVend'].forEach((id) => ($('#' + id).onchange = cargarPedidos));
 $('#pCli').addEventListener('input', pintarPedidos); $('#pSoloAv').onchange = pintarPedidos; $('#pAct').onclick = cargarPedidos;
 $('#pImp').onclick = async () => {
-  const filas = pintarPedidos().filter((p) => p.estado !== 'cancelado');
+  const filas = pintarPedidos().filter((p) => p.estado !== 'cancelado')
+    .sort((a, b) => a.fecha_entrega.localeCompare(b.fecha_entrega) || a.numero - b.numero);
   if (!filas.length) return toast('No hay pedidos para imprimir.', true);
   if (filas.length > 60) return toast('Son ' + filas.length + ' pedidos. Achicá el filtro (máximo 60).', true);
   try {
     const nums = filas.map((p) => p.numero);
-    const { data: it, error } = await sb.from('pedidos_items').select('pedido_numero,producto,rubro,es_queso,unidades').in('pedido_numero', nums);
+    const { data: it, error } = await sb.from('pedidos_items').select('pedido_numero,producto,rubro,es_queso,unidades,unidad').in('pedido_numero', nums);
     if (error) throw error;
     imprimir(filas.map((p) => ({ p, items: ordenarItems(it.filter((i) => i.pedido_numero === p.numero)) })));
   } catch (e) { toast(errTxt(e), true); }
@@ -816,12 +851,12 @@ $('#pFact').onclick = async () => {
   catch (e) { toast(errTxt(e), true); }
 };
 // Despacho: se actualiza solo cada 2 minutos
-if (ES_DESP) setInterval(() => { if (!$('#t-pedidos').hidden && !$('#dDet').open && !$('#dForm').open) cargarPedidos(); }, 120000);
+if (VE_LISTA && !GESTION) setInterval(() => { if (!$('#t-pedidos').hidden && !$('#dDet').open && !$('#dForm').open) cargarPedidos(); }, 120000);
 
 // =====================================================================
 // PEDIDO vs FACTURA (administración)
 // =====================================================================
-if (ES_ADMIN) { $('#cDesde').value = sumarDias(hoyISO(), -30); $('#cHasta').value = hoyISO(); }
+if (P('control')) { $('#cDesde').value = sumarDias(hoyISO(), -30); $('#cHasta').value = hoyISO(); }
 async function cargarControl() {
   try {
     const filas = await rpcTodo('pedidos_control', { p_desde: $('#cDesde').value, p_hasta: $('#cHasta').value });
@@ -847,12 +882,12 @@ async function verControl(r) {
     const det = await rpc('pedido_control_detalle', { p_numero: r.numero });
     const CLS = { OK: 'ok', Parcial: 'warn', 'No salió': 'bad', 'De más': 'bad', 'No pedido': 'bad' };
     const tb = h('tbody');
-    U.tabla(tb, det, [{ k: 'producto', l: 1 }, { k: 'unidades', f: n0 }, { k: 'kg_unidad', f: (v) => v == null ? '—' : Number(v).toLocaleString('es-AR') }, { k: 'kg_estimados', f: kg }, { k: 'kg_facturados', f: kg }, { k: 'resultado', l: 1, cls: (v) => CLS[v] }]);
+    U.tabla(tb, det, [{ k: 'producto', l: 1 }, { k: (r) => r, f: (r) => r.unidad ? cantTxt(r.unidades, r.unidad) : '—', l: 1 }, { k: 'kg_unidad', f: (v) => v == null ? '—' : Number(v).toLocaleString('es-AR') }, { k: 'kg_estimados', f: kg }, { k: 'kg_facturados', f: kg }, { k: 'resultado', l: 1, cls: (v) => CLS[v] }]);
     $('#dTit').textContent = 'Pedido N° ' + r.numero + ' contra factura';
     rc($('#dCuerpo'),
       h('p', { class: 'lead' }, r.cliente + ' · entrega ' + diaLargo(r.fecha_entrega) + ' · ', h('b', {}, r.resultado)),
       h('p', { class: 'nota' }, 'Comprobantes: ' + (r.comprobantes || 'ninguno') + '. Tolerancia ±15 % por producto.'),
-      h('div', { class: 'scroll', style: 'max-height:none' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', {}, 'Unidades pedidas'), h('th', {}, 'Kg por unidad'), h('th', {}, 'Kg estimados'), h('th', {}, 'Kg facturados'), h('th', { class: 'l' }, 'Resultado'))), tb)),
+      h('div', { class: 'scroll', style: 'max-height:none' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', { class: 'l' }, 'Pedido'), h('th', {}, 'Kg por unidad pedida'), h('th', {}, 'Kg estimados'), h('th', {}, 'Kg facturados'), h('th', { class: 'l' }, 'Resultado'))), tb)),
       h('div', { class: 'acciones' }, h('button', { type: 'button', onclick: () => { $('#dDet').close(); verPedido(r.numero); } }, 'Ver el pedido')));
     $('#dDet').showModal();
   } catch (e) { toast(errTxt(e), true); }
@@ -943,10 +978,11 @@ $('#asReasignar').onclick = async () => {
 // =====================================================================
 // VENDEDORES Y PESOS (administración)
 // =====================================================================
-let PESOS = new Map(), PRODS_W = [];
+let FICHA = new Map(), PRODS_W = [];
 async function cargarConfig() {
   try {
-    const [us, pr, { data: pw, error: e3 }] = await Promise.all([rpcTodo('pd_usuarios_ventas'), rpcTodo('pedidos_productos'), sb.from('pesos_pedido').select('producto,kg_unidad')]);
+    const [us, pr, rubros, { data: pw, error: e3 }] = await Promise.all([rpcTodo('pd_usuarios_ventas'), rpcTodo('pedidos_productos'), rpcTodo('pedidos_rubros'),
+      sb.from('pesos_pedido').select('producto,kg_unidad,kg_gancho,kg_tira,unidades_admitidas')]);
     if (e3) throw e3;
     await cargarVendedores();
     const tb = $('#vBody'); tb.replaceChildren();
@@ -954,50 +990,65 @@ async function cargarConfig() {
     for (const v of VENDS) {
       const su = h('select', {}, h('option', { value: '' }, '— Sin usuario —'), ...us.map((u) => h('option', { value: u.id, selected: u.id === v.usuario_id }, u.nombre || u.id)));
       const tel = h('input', { type: 'tel', value: v.telefono || '', style: 'width:150px' });
-      const q = h('input', { type: 'checkbox', checked: v.ve_quesos, 'aria-label': 'Ve quesos' }), ac = h('input', { type: 'checkbox', checked: v.activo, 'aria-label': 'Activo' });
+      const ocultos = new Set(v.rubros_ocultos || []);
+      const cks = rubros.map((r) => ({ clave: r.clave, el: h('input', { type: 'checkbox', checked: !ocultos.has(r.clave), 'aria-label': v.nombre + ' ve ' + r.grupo }) }));
+      const ruv = h('div', { class: 'ruv' }, ...cks.map((c, i) => h('label', {}, c.el, rubros[i].grupo)));
+      const ac = h('input', { type: 'checkbox', checked: v.activo, 'aria-label': 'Activo' });
       const b = h('button', { type: 'button', onclick: async () => {
-        const { error } = await sb.from('vendedores').update({ usuario_id: su.value || null, telefono: tel.value.trim() || null, ve_quesos: q.checked, activo: ac.checked }).eq('id', v.id);
+        const oc = cks.filter((c) => !c.el.checked).map((c) => c.clave);
+        const { error } = await sb.from('vendedores').update({ usuario_id: su.value || null, telefono: tel.value.trim() || null, rubros_ocultos: oc, ve_quesos: !oc.includes('quesos'), activo: ac.checked }).eq('id', v.id);
         if (error) return toast(/unique|duplicate/i.test(error.message) ? 'Ese usuario ya está asociado a otro vendedor.' : errTxt(error), true);
         toast('Guardado: ' + v.nombre); cargadas.nuevo = false;
       } }, 'Guardar');
-      tb.append(h('tr', {}, h('td', { class: 'l' }, v.nombre), h('td', { class: 'l' }, su), h('td', { class: 'l' }, tel), h('td', { class: 'l' }, q), h('td', { class: 'l' }, ac), h('td', {}, b)));
+      tb.append(h('tr', {}, h('td', { class: 'l' }, v.nombre), h('td', { class: 'l' }, su), h('td', { class: 'l' }, tel), h('td', { class: 'l', style: 'white-space:normal' }, ruv), h('td', { class: 'l' }, ac), h('td', {}, b)));
     }
-    PESOS = new Map((pw || []).map((r) => [r.producto, r.kg_unidad])); PRODS_W = pr;
+    FICHA = new Map((pw || []).map((r) => [r.producto, r])); PRODS_W = pr;
     pintarPesos();
   } catch (e) { toast(errTxt(e), true); }
 }
+const numTxt = (v) => (v == null ? '' : Number(v).toLocaleString('es-AR', { maximumFractionDigits: 3 }));
+const leerNum = (t) => { t = String(t).trim(); if (!t) return null; t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t; const v = Number(t); return v > 0 ? v : NaN; };
 function pintarPesos() {
   const q = norm($('#wBuscar').value), tb = $('#wBody'); tb.replaceChildren();
   const lista = PRODS_W.filter((p) => !q || norm(p.producto).includes(q));
   for (const p of lista) {
-    const actual = PESOS.has(p.producto) ? Number(PESOS.get(p.producto)).toLocaleString('es-AR', { maximumFractionDigits: 3 }) : '';
-    const inp = h('input', { type: 'text', inputmode: 'decimal', value: actual, placeholder: '—', style: 'width:110px;text-align:right', 'data-p': p.producto, 'aria-label': 'Kg por unidad de ' + p.producto });
-    tb.append(h('tr', {}, h('td', { class: 'l' }, p.es_queso ? 'Quesos' : p.rubro), h('td', { class: 'l' }, p.producto), h('td', {}, inp)));
+    const f = FICHA.get(p.producto) || {}, adm = f.unidades_admitidas || ['kg', 'unidad'];
+    const tr = h('tr', { 'data-p': p.producto },
+      h('td', { class: 'l' }, p.grupo), h('td', { class: 'l' }, p.producto),
+      h('td', { class: 'l' }, h('div', { class: 'unis' }, ...UNI_ORDEN.map((u) => h('label', {}, h('input', { type: 'checkbox', checked: adm.includes(u), 'data-u': u, 'aria-label': p.producto + ' se pide en ' + UNI[u][1] }), UNI[u][1])))),
+      ...['kg_unidad', 'kg_gancho', 'kg_tira'].map((k) => h('td', {}, h('input', { type: 'text', inputmode: 'decimal', value: numTxt(f[k]), placeholder: '—', style: 'width:90px;text-align:right', 'data-k': k, 'aria-label': k.replace('kg_', 'Kg por ') + ' de ' + p.producto }))));
+    tb.append(tr);
   }
-  $('#wRes').textContent = PESOS.size + ' de ' + PRODS_W.length + ' productos con peso';
+  $('#wRes').textContent = FICHA.size + ' de ' + PRODS_W.length + ' productos configurados';
 }
 $('#wBuscar').addEventListener('input', pintarPesos);
 $('#wGuardar').onclick = async () => {
-  const sube = [], borra = [], malos = [];
-  document.querySelectorAll('#wBody input[data-p]').forEach((i) => {
-    const t = i.value.trim().replace(/\./g, (m, o, str) => (str.includes(',') ? '' : '.')).replace(',', '.');
-    const p = i.dataset.p, v = t === '' ? null : Number(t), ant = PESOS.has(p) ? Number(PESOS.get(p)) : null;
-    if (t !== '' && !(v > 0)) { malos.push(p); return; }
-    if (v === ant) return;
-    if (v == null || !(v > 0)) { if (ant != null) borra.push(p); } else sube.push({ producto: p, kg_unidad: v, actualizado_en: new Date().toISOString() });
+  const sube = [], malos = [];
+  document.querySelectorAll('#wBody tr[data-p]').forEach((tr) => {
+    const p = tr.dataset.p, f = FICHA.get(p) || {};
+    const adm = [...tr.querySelectorAll('input[data-u]')].filter((c) => c.checked).map((c) => c.dataset.u);
+    const fila = { producto: p, unidades_admitidas: adm };
+    let mal = !adm.length;
+    for (const i of tr.querySelectorAll('input[data-k]')) { const v = leerNum(i.value); if (Number.isNaN(v)) mal = true; fila[i.dataset.k] = v; }
+    if (mal) { malos.push(p); return; }
+    const antes = JSON.stringify([f.unidades_admitidas || ['kg', 'unidad'], f.kg_unidad == null ? null : Number(f.kg_unidad), f.kg_gancho == null ? null : Number(f.kg_gancho), f.kg_tira == null ? null : Number(f.kg_tira)]);
+    const ahora = JSON.stringify([UNI_ORDEN.filter((u) => adm.includes(u)), fila.kg_unidad, fila.kg_gancho, fila.kg_tira]);
+    const antesOrden = JSON.stringify([UNI_ORDEN.filter((u) => (f.unidades_admitidas || ['kg', 'unidad']).includes(u)), ...JSON.parse(antes).slice(1)]);
+    if (ahora !== antesOrden) sube.push({ ...fila, actualizado_en: new Date().toISOString() });
   });
-  if (malos.length) return toast('Revisá el peso de: ' + malos.join(', ') + '. Tiene que ser un número mayor que 0, por ejemplo 4,2.', true);
-  if (!sube.length && !borra.length) return toast('No hay cambios.');
+  if (malos.length) return toast('Revisá: ' + malos.join(', ') + '. Cada producto necesita al menos una unidad tildada y los pesos tienen que ser números mayores que 0 (por ejemplo 4,2).', true);
+  if (!sube.length) return toast('No hay cambios.');
   try {
-    if (sube.length) { const { error } = await sb.from('pesos_pedido').upsert(sube); if (error) throw error; }
-    if (borra.length) { const { error } = await sb.from('pesos_pedido').delete().in('producto', borra); if (error) throw error; }
-    toast('Pesos guardados (' + (sube.length + borra.length) + ' cambios).'); cargarConfig();
+    const { error } = await sb.from('pesos_pedido').upsert(sube); if (error) throw error;
+    toast('Productos guardados (' + sube.length + ' cambios).'); cargarConfig(); cargadas.nuevo = false;
   } catch (e) { toast(errTxt(e), true); }
 };
 
 // =====================================================================
 const CARGAR = { nuevo: prepararNuevo, mios: cargarMios, misclientes: cargarMisClientes, pedidos: cargarPedidos, control: cargarControl, clientes: cargarClientes, config: cargarConfig };
-irA(ES_VEND ? 'nuevo' : 'pedidos');
+const visibles = tabs.map((b) => b.dataset.t);
+if (!visibles.length) { $('#sinVend').textContent = 'Tu perfil no tiene ninguna solapa de Pedidos habilitada. Pedíselo a administración.'; $('#sinVend').hidden = false; $('#tabs').hidden = true; }
+else irA(ES_VEND && visibles.includes('nuevo') ? 'nuevo' : visibles.includes('pedidos') ? 'pedidos' : visibles[0]);
 })();
 </script>
 </body>

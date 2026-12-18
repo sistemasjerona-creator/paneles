@@ -13,7 +13,7 @@ window.PANELES = [
   {id: 'compras',       nombre: 'Compras',       grupo: 'Administración', icono: 'shopping-cart',      desc: 'Proveedores, pedidos, recepción',                     archivo: 'compras.html',       roles: ['direccion','administracion','compras']},
   {id: 'pedidos',       nombre: 'Pedidos',       grupo: 'Comercial',      icono: 'clipboard-list',     desc: 'Pedidos de los vendedores, clientes nuevos, despacho', archivo: 'pedidos.html',     roles: ['direccion','administracion','ventas','despacho']},
   {id: 'produccion',    nombre: 'Producción',    grupo: 'Planta',         icono: 'building-factory-2', desc: 'Lotes, cámaras, secaderos, rendimientos',            archivo: 'produccion.html',    roles: ['direccion','produccion','calidad']},
-  {id: 'mantenimiento', nombre: 'Mantenimiento', grupo: 'Planta',         icono: 'tool',               desc: 'Equipos, preventivo, órdenes de trabajo',             archivo: 'mantenimiento.html', roles: ['direccion','produccion']},
+  {id: 'mantenimiento', nombre: 'Mantenimiento', grupo: 'Planta',         icono: 'tool',               desc: 'Equipos, preventivo, órdenes de trabajo',             archivo: 'mantenimiento.html', roles: ['direccion','produccion','mantenimiento','frio','encargado_mant']},
   {id: 'calidad',       nombre: 'Calidad',       grupo: 'Planta',         icono: 'shield-check',       desc: 'Controles, lotes retenidos, trazabilidad',            archivo: 'calidad.html',       roles: ['direccion','calidad','produccion']},
   {id: 'rrhh',          nombre: 'RRHH',          grupo: 'Personal',       icono: 'users',              desc: 'Legajos, asistencia, vacaciones, pedidos',            archivo: 'rrhh.html',          roles: ['direccion','rrhh']},
   {id: 'fichador',      nombre: 'Fichador',      grupo: 'Personal',       icono: 'fingerprint',        desc: 'Entrada y salida con PIN y foto',                     archivo: 'fichador.html',      roles: ['tablet','rrhh']},
@@ -21,7 +21,50 @@ window.PANELES = [
   {id: 'usuarios',      nombre: 'Usuarios',      grupo: 'Configuración',  icono: 'user-cog',           desc: 'Usuarios, perfiles y accesos a cada módulo',          archivo: 'usuarios.html',      roles: ['direccion']}
 ];
 // Paneles ya publicados (los demás se muestran como "Próximamente")
-window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios'];
+window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento'];
+
+// Solapas de cada módulo, para la grilla de Configuración → Usuarios → Perfiles y accesos.
+// "todos": muestra datos de todos los vendedores (al perfil Vendedor se le avisa).
+// "accion": no es una solapa sino un permiso dentro del módulo.
+window.SOLAPAS = {
+  pedidos: [
+    {id: 'pedidos',     nombre: 'Pedidos (todos)',        todos: true,  desc: 'Lista de todos los pedidos, cambiar fecha de entrega, "Visto" e imprimir'},
+    {id: 'nuevo',       nombre: 'Nuevo pedido',                         desc: 'Un vendedor carga a su nombre; los demás eligen el vendedor'},
+    {id: 'mios',        nombre: 'Mis pedidos',                          desc: 'Los pedidos propios (o los que cargó)'},
+    {id: 'misclientes', nombre: 'Clientes nuevos (propios)',            desc: 'Dar de alta clientes nuevos y ver los propios'},
+    {id: 'control',     nombre: 'Pedido vs factura',      todos: true,  desc: 'Kilos pedidos contra facturados'},
+    {id: 'clientes',    nombre: 'Clientes',               todos: true,  desc: 'Clientes nuevos de todos, exportar a Finnegans y reasignar clientes'},
+    {id: 'config',      nombre: 'Vendedores y pesos',     todos: true,  desc: 'Asociar vendedores, quesos y pesos por unidad'},
+    {id: 'estados',     nombre: 'Cambiar estados',        todos: true, accion: true, desc: 'Demorado, facturado, cancelar y modificar cualquier pedido sin límite horario'}
+  ],
+  ventas: [
+    {id: 'resumen',    nombre: 'Resumen',               todos: true},
+    {id: 'vendedores', nombre: 'Vendedores',            todos: true},
+    {id: 'clientes',   nombre: 'Clientes',              todos: true},
+    {id: 'productos',  nombre: 'Productos y kilos',     todos: true},
+    {id: 'objetivos',  nombre: 'Objetivo y proyección', todos: true},
+    {id: 'cargar',     nombre: 'Cargar datos',          todos: true}
+  ],
+  mantenimiento: [
+    {id: 'tablero',   nombre: 'Tablero',              desc: 'Alertas: vencidas, para hoy, sin fecha, rutinas, equipos parados y presupuestos'},
+    {id: 'cargar',    nombre: 'Cargar novedad',       desc: 'Avisar algo que hay que hacer o arreglar'},
+    {id: 'novedades', nombre: 'Novedades',            desc: 'Lista de novedades con su detalle e historial'},
+    {id: 'rutinas',   nombre: 'Tareas rutinarias',    desc: 'Tareas con frecuencia y alerta de la próxima vez'},
+    {id: 'equipos',   nombre: 'Planillas de equipos', desc: 'Una planilla por máquina y por equipo de frío'},
+    {id: 'config',    nombre: 'Configurar',           desc: 'Personal de mantenimiento, sectores y equipos'},
+    {id: 'mecanica',  nombre: 'Área mecánica',  accion: true, desc: 'Ve las máquinas y sus novedades'},
+    {id: 'frio',      nombre: 'Área frío',      accion: true, desc: 'Ve los equipos de frío y sus novedades'},
+    {id: 'gestionar', nombre: 'Gestionar',      accion: true, desc: 'Poner fecha, reprogramar, marcar hecha y cargar presupuestos'},
+    {id: 'aprobar',   nombre: 'Aprobar',        accion: true, desc: 'Asignar responsable y tiempo, aprobar o rechazar presupuestos, cancelar y reabrir'}
+  ],
+  finanzas: [
+    {id: 'resumen',     nombre: 'Resumen',        todos: true},
+    {id: 'clientes',    nombre: 'Clientes',       todos: true},
+    {id: 'proveedores', nombre: 'Proveedores',    todos: true},
+    {id: 'tesoreria',   nombre: 'Cajas y bancos', todos: true},
+    {id: 'cargar',      nombre: 'Cargar datos',   todos: true}
+  ]
+};
 
 // Versión de los archivos: se cambia en cada actualización para que el navegador baje lo nuevo
-window.VERSION = '20261217b';
+window.VERSION = '20261218a';
