@@ -10,9 +10,10 @@ window.SB_CONFIG = {
 window.PANELES = [
   {id: 'finanzas',      nombre: 'Finanzas',      grupo: 'Administración', icono: 'report-money',       desc: 'Deuda de clientes y proveedores, bancos, cash flow', archivo: 'finanzas.html',      roles: ['direccion','administracion']},
   {id: 'ventas',        nombre: 'Ventas',        grupo: 'Administración', icono: 'chart-line',         desc: 'Ventas en kilos y pesos, clientes, vendedores',      archivo: 'ventas.html',        roles: ['direccion','administracion']},
-  {id: 'compras',       nombre: 'Compras',       grupo: 'Administración', icono: 'shopping-cart',      desc: 'Proveedores, pedidos, recepción',                     archivo: 'compras.html',       roles: ['direccion','administracion','compras']},
+  {id: 'compras',       nombre: 'Compras',       grupo: 'Administración', icono: 'shopping-cart',      desc: 'Necesidad de materia prima de la semana, stock y recuento de insumos',                     archivo: 'compras.html',       roles: ['direccion','administracion','compras']},
   {id: 'pedidos',       nombre: 'Pedidos',       grupo: 'Comercial',      icono: 'clipboard-list',     desc: 'Pedidos de los vendedores, clientes nuevos, despacho', archivo: 'pedidos.html',     roles: ['direccion','administracion','ventas','despacho']},
   {id: 'produccion',    nombre: 'Producción',    grupo: 'Planta',         icono: 'building-factory-2', desc: 'Lotes, cámaras, secaderos, rendimientos',            archivo: 'produccion.html',    roles: ['direccion','produccion','calidad']},
+  {id: 'planta',        nombre: 'Tablets de planta', grupo: 'Planta',     icono: 'device-tablet',      desc: 'Recepción, congelado, cutter, secadero, cocidos y hornos (el operario usa su PIN)', archivo: 'planta.html', roles: ['tablet_planta','direccion','produccion']},
   {id: 'mantenimiento', nombre: 'Mantenimiento', grupo: 'Planta',         icono: 'tool',               desc: 'Equipos, preventivo, órdenes de trabajo',             archivo: 'mantenimiento.html', roles: ['direccion','produccion','mantenimiento','frio','encargado_mant']},
   {id: 'calidad',       nombre: 'Calidad',       grupo: 'Planta',         icono: 'shield-check',       desc: 'Controles, lotes retenidos, trazabilidad',            archivo: 'calidad.html',       roles: ['direccion','calidad','produccion']},
   {id: 'fichadas',      nombre: 'Fichador',      grupo: 'Personal',       icono: 'clock-check',        desc: 'Quién vino, a qué hora llegó y se fue, correcciones, empleados y turnos', archivo: 'fichadas.html', roles: ['direccion','rrhh','produccion']},
@@ -22,7 +23,7 @@ window.PANELES = [
   {id: 'usuarios',      nombre: 'Usuarios',      grupo: 'Configuración',  icono: 'user-cog',           desc: 'Usuarios, perfiles y accesos a cada módulo',          archivo: 'usuarios.html',      roles: ['direccion']}
 ];
 // Paneles ya publicados (los demás se muestran como "Próximamente")
-window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento', 'fichadas', 'fichador'];
+window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento', 'fichadas', 'fichador', 'produccion', 'planta', 'compras'];
 
 // Solapas de cada módulo, para la grilla de Configuración → Usuarios → Perfiles y accesos.
 // "todos": muestra datos de todos los vendedores (al perfil Vendedor se le avisa).
@@ -47,23 +48,53 @@ window.SOLAPAS = {
     {id: 'cargar',     nombre: 'Cargar datos',          todos: true}
   ],
   mantenimiento: [
-    {id: 'tablero',   nombre: 'Tablero',              desc: 'Alertas: vencidas, para hoy, sin fecha, rutinas, equipos parados y presupuestos'},
-    {id: 'cargar',    nombre: 'Cargar novedad',       desc: 'Avisar algo que hay que hacer o arreglar'},
-    {id: 'novedades', nombre: 'Novedades',            desc: 'Lista de novedades con su detalle e historial'},
-    {id: 'rutinas',   nombre: 'Tareas rutinarias',    desc: 'Tareas con frecuencia y alerta de la próxima vez'},
-    {id: 'equipos',   nombre: 'Planillas de equipos', desc: 'Una planilla por máquina y por equipo de frío'},
-    {id: 'config',    nombre: 'Configurar',           desc: 'Personal de mantenimiento, sectores y equipos'},
-    {id: 'mecanica',  nombre: 'Área mecánica',  accion: true, desc: 'Ve las máquinas y sus novedades'},
-    {id: 'frio',      nombre: 'Área frío',      accion: true, desc: 'Ve los equipos de frío y sus novedades'},
-    {id: 'gestionar', nombre: 'Gestionar',      accion: true, desc: 'Poner fecha, reprogramar, marcar hecha y cargar presupuestos'},
-    {id: 'aprobar',   nombre: 'Aprobar',        accion: true, desc: 'Asignar responsable y tiempo, aprobar o rechazar presupuestos, cancelar y reabrir'}
+    {id: 'tablero',      nombre: 'Tablero',              desc: 'Novedades pendientes y tareas rutinarias'},
+    {id: 'cargar',       nombre: 'Avisar una novedad',   desc: 'Carga rápida: qué es, qué pasa, urgencia, quién lo pide y foto'},
+    {id: 'novedades',    nombre: 'Novedades',            desc: 'Lista de novedades con su detalle e historial'},
+    {id: 'rutinas',      nombre: 'Tareas rutinarias',    desc: 'Tareas con frecuencia y aviso de la próxima vez'},
+    {id: 'trabajos',     nombre: 'Trabajos realizados',  desc: 'Qué se hizo por persona, por máquina o por categoría, entre fechas'},
+    {id: 'gestion',      nombre: 'Gestión',              desc: 'Presupuestos, unificar novedades repetidas y equipos parados'},
+    {id: 'equipos',      nombre: 'Planillas de equipos', desc: 'Una planilla por máquina y por equipo de frío'},
+    {id: 'config',       nombre: 'Configurar',           desc: 'Colaboradores, sectores, equipos y tareas rutinarias'},
+    {id: 'edilicio',     nombre: 'Ve edilicio',     accion: true, desc: 'Ve las novedades y rutinas edilicias'},
+    {id: 'mecanica',     nombre: 'Ve máquinas',     accion: true, desc: 'Ve las novedades, rutinas y planillas de máquinas'},
+    {id: 'frio',         nombre: 'Ve frío',         accion: true, desc: 'Ve las novedades, rutinas y planillas de frío'},
+    {id: 'otros',        nombre: 'Ve otros',        accion: true, desc: 'Ve las novedades y rutinas de "otros"'},
+    {id: 'resolver',     nombre: 'Resolver',        accion: true, desc: 'Terminada, posponer o cancelar; marcar rutinas hechas'},
+    {id: 'gestionar',    nombre: 'Gestionar',       accion: true, desc: 'Asignar quién y cuándo, editar, unificar y reabrir'},
+    {id: 'presupuestar', nombre: 'Cargar presupuestos', accion: true, desc: 'Cargar presupuestos en las novedades'},
+    {id: 'aprobar',      nombre: 'Aprobar presupuestos', accion: true, desc: 'Aprobar o rechazar presupuestos'}
   ],
   finanzas: [
     {id: 'resumen',     nombre: 'Resumen',        todos: true},
     {id: 'clientes',    nombre: 'Clientes',       todos: true},
     {id: 'proveedores', nombre: 'Proveedores',    todos: true},
     {id: 'tesoreria',   nombre: 'Cajas y bancos', todos: true},
+    {id: 'personal',    nombre: 'Personal',       todos: true, desc: 'Pagos al personal (solo dirección y administración)'},
+    {id: 'cashflow',    nombre: 'Cash flow 13 semanas', todos: true, desc: 'Proyección semanal de cobranzas, pagos y saldo'},
     {id: 'cargar',      nombre: 'Cargar datos',   todos: true}
+  ],
+  produccion: [
+    {id: 'stock',       nombre: 'Stock',               desc: 'Stock calculado por cámara, secadero y lote'},
+    {id: 'movimientos', nombre: 'Movimientos',         desc: 'Todo lo cargado en las tablets, con filtro por fecha'},
+    {id: 'secaderos',   nombre: 'Secaderos',           desc: 'Qué hay en cada secadero y mermas de las muestras'},
+    {id: 'hornos',      nombre: 'Hornos',              desc: 'Qué está en el horno, tiempos, temperaturas y mermas de cocción'},
+    {id: 'recuento',    nombre: 'Recuento',            desc: 'Cargar el conteo de fin de mes y ajustar diferencias'},
+    {id: 'config',      nombre: 'Configurar',          desc: 'Productos, fórmulas, materias primas, proveedores, cámaras y parámetros'},
+    {id: 'anular',      nombre: 'Anular cargas', accion: true, desc: 'Anular algo mal cargado en una tablet (pide motivo)'}
+  ],
+  planta: [
+    {id: 'recepcion', nombre: 'Recepción y congelado', desc: 'Lo que entra (crea el lote) y lo que se pasa a congelado'},
+    {id: 'cutter',    nombre: 'Cutter',                desc: 'Picadas con su lote de carne, papilla y cuero'},
+    {id: 'secadero',  nombre: 'Secadero',              desc: 'Colgar picadas y sacar ganchos al secadero 9'},
+    {id: 'cocidos',   nombre: 'Cocidos y hornos',      desc: 'Tandas de la cámara 4, entrada y salida de los hornos'}
+  ],
+  compras: [
+    {id: 'necesidad', nombre: 'Necesidad de la semana', desc: 'Cargar la producción de la semana y ver el total de materia prima por fórmula'},
+    {id: 'insumos',   nombre: 'Stock de insumos',       desc: 'Stock, consumo y mínimo de los insumos que no salen de la producción; cargar ingresos'},
+    {id: 'recuento',  nombre: 'Cargar recuento',        desc: 'Pasar al sistema la planilla de recuento de cada depósito'},
+    {id: 'planillas', nombre: 'Planillas de recuento',  desc: 'Imprimir una hoja por depósito para el recuento semanal'},
+    {id: 'config',    nombre: 'Configurar',             desc: 'Depósitos, insumos, mínimos y cómo se carga cada producto'}
   ],
   fichadas: [
     {id: 'ahora',  nombre: 'Ahora',                   desc: 'Cuántos están trabajando, quién llegó tarde y quién no vino'},
@@ -75,4 +106,4 @@ window.SOLAPAS = {
 };
 
 // Versión de los archivos: se cambia en cada actualización para que el navegador baje lo nuevo
-window.VERSION = '20261218g';
+window.VERSION = '20261219c';
