@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Producción · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="estilo.css?v=20261218h">
+<style>
+.wrap{white-space:normal}
+.chip{display:inline-block;background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.chip.bad{border-color:var(--bad);color:var(--bad)}.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.warn{border-color:var(--warn);color:var(--warn)}
+.ub{margin-top:14px}
+.ub h3{font-size:17px;font-weight:600;display:flex;gap:10px;align-items:baseline}
+.ub h3 .t{color:var(--mut);font-weight:400;font-size:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
+.sec{background:var(--bg3);border:1px solid var(--line);border-radius:14px;padding:14px}
+.sec h3{font-size:18px}
+.sec .v{font:300 30px/1.1 "Inter Tight";margin:4px 0}
+td input,td select{min-height:38px;padding:4px 8px;font-size:15px;width:100%}
+td input.n{max-width:110px;text-align:right}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;background:var(--bg3);border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 18px;border-radius:12px;max-width:min(560px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.mal{border-left-color:var(--bad)}
+.sub-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sub-tabs button[aria-selected=true]{background:var(--bg3);border-color:var(--acc);color:var(--acc)}
+.form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header class="barra">
+  <a class="volver" href="index.html">← Inicio</a>
+  <div><h1>Producción</h1><p class="mut" id="sub">Cargando…</p></div>
+  <span class="esp"></span>
+  <a href="planta.html" target="_blank" rel="noopener" id="lnkPlanta" hidden><button type="button">Abrir tablet de planta</button></a>
+  <button type="button" id="actualizar">Actualizar</button>
+  <button type="button" id="salir">Salir</button>
+</header>
+<nav class="tabs" role="tablist" id="tabs">
+  <button type="button" role="tab" data-t="stock" aria-selected="false">Stock</button>
+  <button type="button" role="tab" data-t="movimientos" aria-selected="false">Movimientos</button>
+  <button type="button" role="tab" data-t="secaderos" aria-selected="false">Secaderos</button>
+  <button type="button" role="tab" data-t="hornos" aria-selected="false">Hornos</button>
+  <button type="button" role="tab" data-t="recuento" aria-selected="false">Recuento</button>
+  <button type="button" role="tab" data-t="config" aria-selected="false">Configurar</button>
+</nav>
+
+<main>
+  <div id="sinAcceso" class="card vacio-grande" hidden>Tu perfil no tiene acceso a Producción.<br>Pedíselo a Nicolás (Configuración → Usuarios → Accesos).</div>
+
+  <section id="t-stock" hidden>
+    <p class="lead">Stock <b>calculado</b> por lugar de la fábrica: lo que entró menos lo que se usó. En el secadero 9 y la cámara 1 se resta lo facturado.</p>
+    <div class="kpis" id="sKpis"></div>
+    <div class="card">
+      <div class="filtros"><select id="sUbic"><option value="">Todos los lugares</option></select>
+        <label class="mut"><input type="checkbox" id="sLotes" checked> Ver lotes</label></div>
+      <div id="sCuerpo"></div>
+      <p class="nota">Es un estimativo: las piezas no pesan todas igual y la merma del secado es la de la muestra o un promedio. A fin de mes se ajusta con el recuento.</p>
+    </div>
+  </section>
+
+  <section id="t-movimientos" hidden>
+    <div class="card">
+      <h2>Lo que se cargó en las tablets</h2>
+      <div class="filtros"><label class="mut">Desde <input type="date" id="mDesde"></label><label class="mut">Hasta <input type="date" id="mHasta"></label>
+        <select id="mTipo"><option value="">Todo</option></select>
+        <label class="mut"><input type="checkbox" id="mAnul"> Ver anuladas</label>
+        <button type="button" id="mCopiar">Copiar para Excel</button></div>
+      <div class="scroll"><table><thead><tr><th class="l">Fecha y hora</th><th class="l">Qué</th><th class="l">Producto / materia</th><th class="l">Dónde</th><th>Cantidad</th><th>Kg</th><th class="l">Lote</th><th class="l">Operario</th><th class="l wrap">Comentario</th><th></th></tr></thead><tbody id="mBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="t-secaderos" hidden>
+    <div class="card"><h2>Qué hay en cada secadero</h2><div class="grid3" id="secGrid"></div>
+      <p class="nota">Picadas y kilos al colgar (antes de la merma). "Colgado" es la fecha de la primera picada que sigue adentro.</p></div>
+    <div class="card"><h2>Mermas medidas con el gancho de muestra</h2>
+      <div class="filtros"><label class="mut">Desde <input type="date" id="meDesde"></label><label class="mut">Hasta <input type="date" id="meHasta"></label></div>
+      <div id="meResu"></div>
+      <div class="scroll"><table><thead><tr><th class="l">Fecha</th><th class="l">Producto</th><th class="l">Secadero</th><th>Días</th><th>Muestra al colgar</th><th>Al sacar</th><th>Merma</th></tr></thead><tbody id="meBody"></tbody></table></div></div>
+  </section>
+
+  <section id="t-hornos" hidden>
+    <div class="card"><h2>En el horno ahora</h2><div class="grid3" id="hAhora"></div></div>
+    <div class="card"><h2>Horneadas terminadas</h2>
+      <div class="filtros"><label class="mut">Desde <input type="date" id="hDesde"></label><label class="mut">Hasta <input type="date" id="hHasta"></label></div>
+      <div id="hResu"></div>
+      <div class="scroll"><table><thead><tr><th class="l">Salió</th><th class="l">Producto</th><th class="l">Horno</th><th>Tiempo</th><th>Temp. salida</th><th>Kg entrada</th><th>Piezas</th><th>Kg salida</th><th class="l">Kg de</th><th>Merma</th></tr></thead><tbody id="hBody"></tbody></table></div></div>
+  </section>
+
+  <section id="t-recuento" hidden>
+    <div class="card">
+      <h2>Recuento de stock</h2>
+      <p class="nota">Elegí el lugar, cargá lo que contaste y guardá. La diferencia contra lo calculado queda registrada como ajuste. Lo que no cargues queda como está. Antes de contar el secadero 9 o la cámara 1, cargá las ventas por artículo hasta ese día.</p>
+      <div class="filtros"><select id="rUbic"></select><button type="button" id="rAgregar">+ Agregar algo que no figura</button></div>
+      <div class="scroll"><table><thead><tr><th class="l">Producto / materia</th><th class="l">Lote</th><th>Calculado (kg)</th><th>Contado (kg)</th><th>Diferencia</th></tr></thead><tbody id="rBody"></tbody></table></div>
+      <div class="filtros"><input id="rCom" placeholder="Comentario (opcional)" style="flex:1"><button type="button" class="pri" id="rGuardar">Guardar recuento</button></div>
+    </div>
+  </section>
+
+  <section id="t-config" hidden>
+    <div class="card">
+      <h2>Configurar producción</h2>
+      <div class="sub-tabs" id="cTabs"></div>
+      <div id="cCuerpo"></div>
+    </div>
+  </section>
+</main>
+<div id="toast" hidden role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=20261218h"></script>
+<script src="comun.js?v=20261218h"></script>
+<script>
+(async () => {
+const $ = (s, r = document) => r.querySelector(s);
+const TZ = 'America/Argentina/Buenos_Aires';
+const n1 = (x) => (Math.round((+x || 0) * 10) / 10).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nn = (x) => (x == null || x === '' ? '—' : (+x).toLocaleString('es-AR', { maximumFractionDigits: 2 }));
+const num = (v) => { const s = String(v ?? '').trim().replace(/\./g, '').replace(',', '.'); return s === '' ? null : (isFinite(+s) ? +s : NaN); };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hoyISO = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+const fh = (t) => new Date(t).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ });
+const ff = (d) => d ? new Date(d + 'T12:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—';
+const dur = (m) => m == null ? '—' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
+const errTxt = (e) => (e && (e.message || e.error_description || e.error)) || String(e);
+function toast(t, mal) { const el = $('#toast'); el.textContent = t; el.classList.toggle('mal', !!mal); el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => (el.hidden = true), mal ? 6000 : 3000); }
+const T = { recepcion: 'Recepción', congelado: 'Congelado', picada: 'Picada (cutter)', semielaborado: 'Papilla / cuero', colgado: 'Colgado', descolgado: 'Sacado del secadero',
+            tanda: 'Tanda cámara 4', horno_entrada: 'Entra al horno', horno_salida: 'Sale del horno', recuento: 'Recuento', ajuste: 'Ajuste' };
+
+const s = await exigirPanel('produccion');
+if (!s) return;
+$('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
+const P = s.perfil;
+const puede = (x) => puedeSolapa(P, 'produccion', x);
+if (puedeVer(P, 'planta')) $('#lnkPlanta').hidden = false;
+
+let C;
+async function catalogo() {
+  const { data, error } = await sb.rpc('prod_catalogo'); if (error) throw error;
+  C = data;
+  C.u = Object.fromEntries(C.ubicaciones.map((u) => [u.id, u])); C.uc = Object.fromEntries(C.ubicaciones.map((u) => [u.codigo, u]));
+  C.m = Object.fromEntries(C.materias.map((m) => [m.id, m])); C.p = Object.fromEntries(C.productos.map((p) => [p.id, p]));
+}
+// el catálogo solo trae lo activo; para nombres de cosas dadas de baja se leen las tablas
+let TODO = { u: {}, m: {}, p: {}, l: {} };
+async function nombres() {
+  const [u, m, p] = await Promise.all([sb.from('prod_ubicaciones').select('*').order('orden'), sb.from('prod_materias').select('*').order('orden'), sb.from('prod_productos').select('*').order('orden')]);
+  TODO.U = u.data || []; TODO.M = m.data || []; TODO.P = p.data || [];
+  TODO.u = Object.fromEntries(TODO.U.map((x) => [x.id, x])); TODO.m = Object.fromEntries(TODO.M.map((x) => [x.id, x])); TODO.p = Object.fromEntries(TODO.P.map((x) => [x.id, x]));
+}
+const nomU = (id) => (TODO.u[id] || {}).nombre || '—';
+const nomP = (id) => (TODO.p[id] || {}).nombre || '—';
+const nomM = (id) => (TODO.m[id] || {}).nombre || '—';
+async function lotes(ids) {
+  const falta = [...new Set(ids.filter((i) => i && !TODO.l[i]))];
+  if (falta.length) { const { data } = await sb.from('prod_lotes').select('id,codigo,fecha').in('id', falta); for (const l of data || []) TODO.l[l.id] = l; }
+}
+
+try { await catalogo(); await nombres(); }
+catch (e) { $('#sub').textContent = 'Falta correr 16_produccion.sql en Supabase (' + errTxt(e) + ')'; return; }
+
+async function subtitulo() {
+  const { data } = await sb.from('prod_operaciones').select('momento').order('momento', { ascending: false }).limit(1);
+  const { data: c } = await sb.from('prod_config').select('valor').eq('clave', 'ventas_desde').maybeSingle();
+  $('#sub').textContent = 'Última carga en planta: ' + (data && data[0] ? fh(data[0].momento) : 'ninguna todavía') +
+    ' · Descuenta ventas desde el ' + (c ? ff(c.valor) : '—') + ' · Actualizado ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+}
+
+// ---------- solapas ----------
+const TABS = ['stock', 'movimientos', 'secaderos', 'hornos', 'recuento', 'config'];
+const visibles = TABS.filter(puede);
+if (!visibles.length) { $('#sinAcceso').hidden = false; $('#tabs').hidden = true; return; }
+for (const b of document.querySelectorAll('#tabs button')) { b.hidden = !visibles.includes(b.dataset.t); b.onclick = () => abrir(b.dataset.t); }
+let TAB;
+function abrir(t) {
+  TAB = t;
+  for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', String(b.dataset.t === t));
+  for (const x of TABS) $('#t-' + x).hidden = x !== t;
+  try { sessionStorage.setItem('prod_tab', t); } catch (e) {}
+  dibujar().catch((e) => toast('No se pudo leer: ' + errTxt(e), true));
+}
+async function dibujar() {
+  subtitulo();
+  if (TAB === 'stock') return dStock();
+  if (TAB === 'movimientos') return dMov();
+  if (TAB === 'secaderos') return dSecaderos();
+  if (TAB === 'hornos') return dHornos();
+  if (TAB === 'recuento') return dRecuento();
+  if (TAB === 'config') return dConfig();
+}
+$('#actualizar').onclick = async () => { try { await catalogo(); await nombres(); } catch (e) {} dibujar(); };
+
+// =================== STOCK ===================
+let STOCK = [];
+async function leerStock() { const { data, error } = await sb.rpc('prod_stock'); if (error) throw error; STOCK = data || []; await lotes(STOCK.map((x) => x.lote_id)); return STOCK; }
+$('#sUbic').innerHTML += C.ubicaciones.map((u) => `<option value="${u.id}">${esc(u.nombre)}</option>`).join('');
+$('#sUbic').onchange = $('#sLotes').onchange = () => pintarStock();
+async function dStock() { await leerStock(); pintarStock(); }
+function pintarStock() {
+  const tot = (f) => STOCK.filter(f).reduce((a, x) => a + +x.kg, 0);
+  const tipo = (x) => (TODO.u[x.ubicacion_id] || {}).tipo;
+  $('#sKpis').innerHTML = [
+    ['Materia prima en cámaras', tot((x) => x.materia_id && tipo(x) === 'camara'), 'carne, tocino, papilla y cuero'],
+    ['En secaderos', tot((x) => tipo(x) === 'secadero'), 'kg al colgar'],
+    ['Secadero 9 (reposo)', tot((x) => tipo(x) === 'reposo'), 'menos lo facturado'],
+    ['Cámara 1 (terminado cocidos)', tot((x) => (TODO.u[x.ubicacion_id] || {}).codigo === 'C1'), 'menos lo facturado']
+  ].map(([e, v, s2]) => `<div class="kpi"><div class="et">${e}</div><div class="v${v < 0 ? ' bad' : ''}">${n1(v)} kg</div><div class="s">${s2}</div></div>`).join('');
+  const fu = +$('#sUbic').value || null, conLote = $('#sLotes').checked;
+  const ubs = TODO.U.filter((u) => (!fu || u.id === fu) && STOCK.some((x) => x.ubicacion_id === u.id));
+  if (!ubs.length) { $('#sCuerpo').innerHTML = '<p class="vacio-grande">No hay stock calculado todavía. Se arma a medida que se carga en las tablets.</p>'; return; }
+  $('#sCuerpo').innerHTML = ubs.map((u) => {
+    let filas = STOCK.filter((x) => x.ubicacion_id === u.id);
+    if (!conLote) { const g = new Map(); for (const x of filas) { const k = (x.materia_id || '') + '|' + (x.producto_id || ''); const a = g.get(k) || { ...x, kg: 0, picadas: 0, piezas: 0, lote_id: null }; a.kg += +x.kg; a.picadas += +x.picadas; a.piezas += +x.piezas; g.set(k, a); } filas = [...g.values()]; }
+    filas.sort((a, b) => (a.producto_id ? nomP(a.producto_id) : nomM(a.materia_id)).localeCompare(b.producto_id ? nomP(b.producto_id) : nomM(b.materia_id)) || ((TODO.l[a.lote_id] || {}).fecha || '').localeCompare((TODO.l[b.lote_id] || {}).fecha || ''));
+    const total = filas.reduce((a, x) => a + +x.kg, 0);
+    return `<div class="ub"><h3>${esc(u.nombre)} <span class="t">${n1(total)} kg</span></h3><div class="scroll" style="max-height:none"><table><thead><tr><th class="l">Producto / materia</th>${conLote ? '<th class="l">Lote</th><th class="l">Entró</th>' : ''}<th>Picadas</th><th>Piezas</th><th>Kg</th></tr></thead><tbody>${
+      filas.map((x) => `<tr><td class="l">${esc(x.producto_id ? nomP(x.producto_id) : nomM(x.materia_id))}</td>${conLote ? `<td class="l">${esc((TODO.l[x.lote_id] || {}).codigo || (x.lote_id ? '#' + x.lote_id : '—'))}</td><td class="l">${ff((TODO.l[x.lote_id] || {}).fecha)}</td>` : ''}
+        <td>${+x.picadas ? nn(x.picadas) : ''}</td><td>${+x.piezas ? nn(x.piezas) : ''}</td><td class="${x.kg < 0 ? 'bad' : ''}">${n1(x.kg)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  }).join('');
+}
+
+// =================== MOVIMIENTOS ===================
+$('#mDesde').value = hoyISO(new Date(Date.now() - 6 * 864e5)); $('#mHasta').value = hoyISO();
+$('#mTipo').innerHTML += Object.entries(T).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+['mDesde', 'mHasta', 'mTipo', 'mAnul'].forEach((i) => ($('#' + i).onchange = () => dMov()));
+const PUEDE_ANULAR = puede('anular');
+let MOVS = [];
+function cantTxt(o) {
+  if (o.tipo === 'picada' || o.tipo === 'colgado') return nn(o.cantidad) + ' pic.';
+  if (o.tipo === 'descolgado') return (o.datos.ganchos != null ? nn(o.datos.ganchos) + ' ganchos' : nn(o.datos.picadas) + ' pic.') + ' · merma ' + nn(o.datos.merma) + ' %';
+  if (o.tipo === 'tanda') return o.cantidad ? nn(o.cantidad) + ' salm.' : '';
+  if (o.tipo === 'horno_entrada') return (o.cantidad ? nn(o.cantidad) + ' pic. ' : '') + (o.piezas ? nn(o.piezas) + ' pzas' : '');
+  if (o.tipo === 'horno_salida') return nn(o.piezas) + ' pzas · ' + dur(o.datos.minutos);
+  if (o.tipo === 'recuento') return nn(o.cantidad) + ' ajustes';
+  return '';
+}
+async function dMov() {
+  const { data, error } = await sb.rpc('prod_dia', { p_desde: $('#mDesde').value, p_hasta: $('#mHasta').value, p_tipos: $('#mTipo').value ? [$('#mTipo').value] : null });
+  if (error) throw error;
+  MOVS = (data || []).filter((o) => $('#mAnul').checked || !o.anulada);
+  $('#mBody').innerHTML = MOVS.length ? MOVS.map((o) => `<tr${o.anulada ? ' style="opacity:.5"' : ''}>
+    <td class="l">${fh(o.momento)}</td><td class="l">${T[o.tipo] || o.tipo}${o.anulada ? ' <span class="chip bad">anulada</span>' : ''}</td>
+    <td class="l">${esc(o.producto_id ? nomP(o.producto_id) : o.materia_id ? nomM(o.materia_id) : '')}</td><td class="l">${esc(o.ubicacion_id ? nomU(o.ubicacion_id) : '')}</td>
+    <td>${esc(cantTxt(o))}</td><td>${o.kg != null ? n1(o.kg) : ''}</td><td class="l">${esc(o.lote || '')}${o.datos && o.datos.sin_lote ? ' <span class="chip warn" title="' + esc(o.datos.sin_lote.map((x) => nomM(x.materia_id) + ': ' + x.comentario).join(' · ')) + '">sin lote</span>' : ''}</td>
+    <td class="l">${esc(o.empleado || '')}${o.sin_pin ? ' <span class="chip warn">sin PIN</span>' : ''}</td>
+    <td class="l wrap">${esc([o.comentario, o.datos && o.datos.sin_lote ? o.datos.sin_lote.map((x) => 'Lote de ' + nomM(x.materia_id) + ': ' + x.comentario).join('; ') : '', o.anulada ? 'Anulada: ' + o.anulada_motivo : ''].filter(Boolean).join(' · '))}</td>
+    <td>${PUEDE_ANULAR && !o.anulada && o.tipo !== 'recuento' ? `<button type="button" data-anular="${o.id}">Anular</button>` : ''}</td></tr>`).join('')
+    : '<tr><td colspan="10" class="vacio">No hay nada cargado en esas fechas.</td></tr>';
+}
+$('#mBody').onclick = async (e) => {
+  const id = e.target.closest('[data-anular]')?.dataset.anular; if (!id) return;
+  const motivo = prompt('¿Por qué se anula? (queda registrado)'); if (!motivo || !motivo.trim()) return;
+  const { data, error } = await sb.rpc('prod_anular', { p_id: +id, p_motivo: motivo });
+  if (error || !data.ok) return toast('No se pudo anular: ' + (error ? errTxt(error) : data.error), true);
+  toast('Anulada ✓'); dMov();
+};
+$('#mCopiar').onclick = () => {
+  const filas = [['Fecha y hora', 'Qué', 'Producto / materia', 'Dónde', 'Cantidad', 'Kg', 'Lote', 'Operario', 'Comentario', 'Anulada'],
+    ...MOVS.map((o) => [fh(o.momento), T[o.tipo] || o.tipo, o.producto_id ? nomP(o.producto_id) : o.materia_id ? nomM(o.materia_id) : '', o.ubicacion_id ? nomU(o.ubicacion_id) : '',
+      cantTxt(o), o.kg != null ? String(o.kg).replace('.', ',') : '', o.lote || '', o.empleado || '', o.comentario || '', o.anulada ? 'sí: ' + o.anulada_motivo : ''])];
+  navigator.clipboard.writeText(filas.map((r) => r.join('\t')).join('\n')).then(() => toast('Copiado: pegalo en Excel'), () => toast('No se pudo copiar', true));
+};
+
+// =================== SECADEROS ===================
+$('#meDesde').value = hoyISO(new Date(Date.now() - 30 * 864e5)); $('#meHasta').value = hoyISO();
+$('#meDesde').onchange = $('#meHasta').onchange = () => dMermas();
+async function dSecaderos() {
+  await leerStock();
+  const desde = hoyISO(new Date(Date.now() - 30 * 864e5));
+  const { data: col } = await sb.rpc('prod_dia', { p_desde: desde, p_hasta: hoyISO(), p_tipos: ['colgado'] });
+  const secs = TODO.U.filter((u) => (u.tipo === 'secadero' || u.tipo === 'reposo') && u.activo);
+  $('#secGrid').innerHTML = secs.map((u) => {
+    const f = STOCK.filter((x) => x.ubicacion_id === u.id && x.producto_id);
+    const kg = f.reduce((a, x) => a + +x.kg, 0), pic = f.reduce((a, x) => a + +x.picadas, 0);
+    const c = (col || []).filter((o) => o.ubicacion_id === u.id && !o.anulada).map((o) => o.fecha).sort();
+    const desdeTxt = u.tipo === 'secadero' && pic > 0.01 && c.length ? 'Colgado desde el ' + ff(c[0]) : '';
+    const cap = u.capacidad_kg ? ' · ' + Math.round(kg / u.capacidad_kg * 100) + ' % de ' + n1(u.capacidad_kg) + ' kg' : '';
+    return `<div class="sec"><h3>${esc(u.nombre)}</h3><div class="v">${pic > 0.01 ? nn(pic) + ' picadas' : u.tipo === 'reposo' ? n1(kg) + ' kg' : 'Vacío'}</div>
+      <div class="mut" style="font-size:14px">${u.tipo === 'secadero' && pic > 0.01 ? n1(kg) + ' kg al colgar' + cap : ''}${desdeTxt ? '<br>' + desdeTxt : ''}</div>
+      <div style="margin-top:8px">${f.map((x) => `<span class="chip">${esc(nomP(x.producto_id))}: ${u.tipo === 'reposo' ? n1(x.kg) + ' kg' : nn(x.picadas)}</span>`).join(' ')}</div></div>`;
+  }).join('');
+  await dMermas();
+}
+async function dMermas() {
+  const { data, error } = await sb.rpc('prod_mermas', { p_desde: $('#meDesde').value, p_hasta: $('#meHasta').value });
+  if (error) throw error;
+  const g = new Map(); for (const x of data || []) { const a = g.get(x.producto_id) || []; a.push(+x.merma); g.set(x.producto_id, a); }
+  $('#meResu').innerHTML = g.size ? '<div class="filtros">' + [...g].map(([p, v]) => `<span class="chip">${esc(nomP(p))}: promedio ${nn(v.reduce((a, b) => a + b, 0) / v.length)} % (${v.length} muestra${v.length > 1 ? 's' : ''}) · en la ficha: ${nn((TODO.p[p] || {}).merma_secado)} %</span>`).join(' ') + '</div>' : '';
+  $('#meBody').innerHTML = (data || []).length ? data.map((x) => `<tr><td class="l">${ff(x.fecha)}</td><td class="l">${esc(nomP(x.producto_id))}</td><td class="l">${esc(nomU(x.ubicacion_id))}</td>
+    <td>${nn(x.dias)}</td><td>${nn(x.entrada_kg)} kg</td><td>${nn(x.salida_kg)} kg</td><td>${nn(x.merma)} %</td></tr>`).join('')
+    : '<tr><td colspan="7" class="vacio">Todavía no hay muestras pesadas al colgar y al sacar.</td></tr>';
+}
+
+// =================== HORNOS ===================
+$('#hDesde').value = hoyISO(new Date(Date.now() - 6 * 864e5)); $('#hHasta').value = hoyISO();
+$('#hDesde').onchange = $('#hHasta').onchange = () => dHornos();
+async function dHornos() {
+  const { data: pend, error } = await sb.rpc('prod_pendientes'); if (error) throw error;
+  $('#hAhora').innerHTML = pend.hornos.length ? pend.hornos.map((o) => { const m = Math.round((Date.now() - new Date(o.momento)) / 60000);
+    return `<div class="sec"><h3>${esc(nomU(o.ubicacion_id))}</h3><div class="v">${esc(nomP(o.producto_id))}</div><div class="mut">Entró ${fh(o.momento)} · hace ${dur(m)} · ${n1(o.kg)} kg${o.piezas ? ' · ' + nn(o.piezas) + ' piezas' : ''}</div></div>`; }).join('')
+    : '<p class="mut">No hay nada en los hornos.</p>';
+  const { data } = await sb.rpc('prod_dia', { p_desde: $('#hDesde').value, p_hasta: $('#hHasta').value, p_tipos: ['horno_salida'] });
+  const ok = (data || []).filter((o) => !o.anulada);
+  const g = new Map(); for (const o of ok) { const a = g.get(o.producto_id) || []; if (o.datos.minutos != null) a.push(o.datos.minutos); g.set(o.producto_id, a); }
+  $('#hResu').innerHTML = g.size ? '<div class="filtros">' + [...g].filter(([, v]) => v.length).map(([p, v]) => `<span class="chip">${esc(nomP(p))}: ${dur(Math.round(v.reduce((a, b) => a + b, 0) / v.length))} promedio (${v.length})</span>`).join(' ') + '</div>' : '';
+  const KG = { pesado: 'pesados', piezas: 'piezas × peso', entrada: 'igual a la entrada' };
+  $('#hBody').innerHTML = ok.length ? ok.map((o) => `<tr><td class="l">${fh(o.momento)}</td><td class="l">${esc(nomP(o.producto_id))}</td><td class="l">${esc(nomU(o.ubicacion_id))}</td>
+    <td>${dur(o.datos.minutos)}</td><td>${o.datos.temperatura != null ? nn(o.datos.temperatura) + ' °C' : '—'}</td><td>${n1(o.datos.kg_entrada)}</td><td>${nn(o.piezas)}</td><td>${n1(o.kg)}</td>
+    <td class="l">${KG[o.datos.kg_origen] || ''}</td><td>${o.datos.merma_coccion != null ? nn(o.datos.merma_coccion) + ' %' : '—'}</td></tr>`).join('')
+    : '<tr><td colspan="10" class="vacio">No hay horneadas terminadas en esas fechas.</td></tr>';
+}
+
+// =================== RECUENTO ===================
+$('#rUbic').innerHTML = C.ubicaciones.filter((u) => u.tipo !== 'horno').map((u) => `<option value="${u.id}">${esc(u.nombre)}</option>`).join('');
+$('#rUbic').onchange = () => dRecuento();
+let RFILAS = [];
+async function dRecuento() {
+  await leerStock();
+  const u = +$('#rUbic').value;
+  RFILAS = STOCK.filter((x) => x.ubicacion_id === u).map((x) => ({ ...x, contado: '' }));
+  pintarRec();
+}
+function pintarRec() {
+  $('#rBody').innerHTML = RFILAS.length ? RFILAS.map((x, i) => `<tr><td class="l">${x.nuevo ? `<select data-i="${i}" data-c="item"><option value="">Elegí…</option>${
+      C.productos.filter((p) => p.circuito !== 'semi').map((p) => `<option value="p${p.id}"${x.producto_id === p.id ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}${
+      C.materias.map((m) => `<option value="m${m.id}"${x.materia_id === m.id ? ' selected' : ''}>${esc(m.nombre)}</option>`).join('')}</select>` : esc(x.producto_id ? nomP(x.producto_id) : nomM(x.materia_id))}</td>
+    <td class="l">${esc((TODO.l[x.lote_id] || {}).codigo || '—')}</td><td>${n1(x.kg)}</td>
+    <td><input class="n" data-i="${i}" data-c="contado" inputmode="decimal" value="${esc(x.contado)}" placeholder="—"></td>
+    <td class="dif">${x.contado !== '' && !isNaN(num(x.contado)) ? n1(num(x.contado) - x.kg) : ''}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="vacio">No hay nada calculado en este lugar. Si contaste algo, agregalo.</td></tr>';
+}
+$('#rBody').oninput = $('#rBody').onchange = (e) => {
+  const i = e.target.dataset.i; if (i == null) return; const x = RFILAS[+i];
+  if (e.target.dataset.c === 'contado') { x.contado = e.target.value; const v = num(x.contado); e.target.closest('tr').querySelector('.dif').textContent = x.contado !== '' && !isNaN(v) ? n1(v - x.kg) : ''; }
+  else { const v = e.target.value; x.producto_id = v[0] === 'p' ? +v.slice(1) : null; x.materia_id = v[0] === 'm' ? +v.slice(1) : null; }
+};
+$('#rAgregar').onclick = () => { RFILAS.push({ nuevo: true, kg: 0, contado: '', lote_id: null, materia_id: null, producto_id: null }); pintarRec(); };
+$('#rGuardar').onclick = async () => {
+  const items = RFILAS.filter((x) => x.contado !== '' && (x.materia_id || x.producto_id));
+  if (items.some((x) => isNaN(num(x.contado)))) return toast('Hay un número mal escrito', true);
+  if (!items.length) return toast('No cargaste nada contado', true);
+  if (!confirm('Se registran ' + items.length + ' renglón(es) contados en ' + nomU(+$('#rUbic').value) + '. ¿Guardar?')) return;
+  const { data, error } = await sb.rpc('prod_recuento', { p: { ubicacion_id: +$('#rUbic').value, comentario: $('#rCom').value,
+    items: items.map((x) => ({ materia_id: x.materia_id, producto_id: x.producto_id, lote_id: x.lote_id, kg: num(x.contado) })) } });
+  if (error || !data.ok) return toast('No se pudo guardar: ' + (error ? errTxt(error) : data.error), true);
+  toast('Recuento guardado: ' + data.ajustes + ' ajuste(s)'); $('#rCom').value = ''; dRecuento();
+};
+
+// =================== CONFIGURAR ===================
+const CT = [['productos', 'Productos'], ['formulas', 'Fórmulas'], ['materias', 'Materias primas'], ['proveedores', 'Proveedores'], ['lugares', 'Cámaras y secaderos'], ['parametros', 'Parámetros']];
+let CTAB = 'productos';
+$('#cTabs').innerHTML = CT.map(([k, v]) => `<button type="button" data-c="${k}">${v}</button>`).join('');
+$('#cTabs').onclick = (e) => { const k = e.target.dataset.c; if (k) { CTAB = k; dConfig(); } };
+const CIRC = { seco: 'Seco', cocido: 'Cocido', mixto: 'Mixto (cutter + horno)', semi: 'Papilla / cuero' };
+const TIPOM = { carne: 'Carne', grasa: 'Grasa / tocino', semielaborado: 'Semielaborado', especia: 'Especias', insumo: 'Otro insumo' };
+const TIPOU = { camara: 'Cámara', secadero: 'Secadero', reposo: 'Reposo', proceso: 'En proceso', horno: 'Horno / autoclave', deposito: 'Depósito' };
+const opts = (o, v) => Object.entries(o).map(([k, t]) => `<option value="${k}"${String(v) === String(k) ? ' selected' : ''}>${esc(t)}</option>`).join('');
+const optsL = (l, v, vacio) => (vacio ? `<option value="">${vacio}</option>` : '') + l.map((x) => `<option value="${x.id}"${String(v) === String(x.id) ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
+// Tabla editable genérica: cols [{k, t, tipo: text|num|sel|chk|arr, o}]
+function editable(tabla, filas, cols, nuevo) {
+  const cel = (x, c) => {
+    const v = x[c.k];
+    if (c.tipo === 'sel') return `<select data-k="${c.k}">${c.o}</select>`.replace(`value="${v}"`, `value="${v}" selected`);
+    if (c.tipo === 'chk') return `<input type="checkbox" data-k="${c.k}"${v ? ' checked' : ''} style="width:auto;min-height:0">`;
+    if (c.tipo === 'arr') return `<input data-k="${c.k}" value="${esc((v || []).join(' | '))}" placeholder="nombre en Finnegans | otro…">`;
+    return `<input data-k="${c.k}"${c.tipo === 'num' ? ' class="n" inputmode="decimal"' : ''} value="${esc(v == null ? '' : c.tipo === 'num' ? String(v).replace('.', ',') : v)}">`;
+  };
+  const leer = (tr) => { const o = {}; for (const c of cols) { const el = tr.querySelector(`[data-k="${c.k}"]`); if (!el) continue;
+    o[c.k] = c.tipo === 'chk' ? el.checked : c.tipo === 'num' ? num(el.value) : c.tipo === 'arr' ? el.value.split('|').map((x) => x.trim()).filter(Boolean)
+      : c.tipo === 'sel' ? (el.value === '' ? null : (/^\d+$/.test(el.value) && c.k.endsWith('_id') ? +el.value : el.value)) : el.value.trim(); } return o; };
+  const d = document.createElement('div');
+  d.innerHTML = `<div class="scroll"><table><thead><tr>${cols.map((c) => `<th class="l">${c.t}</th>`).join('')}<th></th></tr></thead><tbody>${
+    [...filas, nuevo].map((x, i) => `<tr data-id="${x.id || ''}">${cols.map((c) => `<td class="l">${cel(x, c)}</td>`).join('')}<td><button type="button" data-g="1">${x.id ? 'Guardar' : '+ Agregar'}</button></td></tr>`).join('')}</tbody></table></div>`;
+  d.onclick = async (e) => {
+    if (!e.target.dataset.g) return; const tr = e.target.closest('tr'); const o = leer(tr); const id = tr.dataset.id;
+    for (const c of cols) if (c.tipo === 'num' && Number.isNaN(o[c.k])) return toast('Número mal escrito en ' + c.t, true);
+    const q = id ? sb.from(tabla).update(o).eq('id', +id) : sb.from(tabla).insert(o);
+    const { error } = await q; if (error) return toast('No se pudo guardar: ' + errTxt(error), true);
+    toast('Guardado ✓'); await catalogo(); await nombres(); dConfig();
+  };
+  return d;
+}
+async function dConfig() {
+  $('#cTabs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.c === CTAB)));
+  const cu = $('#cCuerpo'); cu.replaceChildren();
+  const puedeEd = puede('config');
+  if (!puedeEd) cu.append(Object.assign(document.createElement('div'), { className: 'aviso', textContent: 'Podés ver, pero para cambiar hace falta el permiso "Configurar".' }));
+  if (CTAB === 'productos') {
+    cu.insertAdjacentHTML('beforeend', '<p class="nota">Kg por picada: secos y mixtos (70). Para papilla y cuero es la tanda habitual, que la tablet propone. Ganchos por picada: para pasar de ganchos a picadas al sacar del secadero. Merma: la que se usa si no se pesa la muestra. Nombres en Finnegans: los artículos que descuentan este stock al facturar, separados con "|".</p>');
+    cu.append(editable('prod_productos', TODO.P, [
+      { k: 'codigo', t: 'Código' }, { k: 'nombre', t: 'Nombre' }, { k: 'circuito', t: 'Circuito', tipo: 'sel', o: opts(CIRC) },
+      { k: 'kg_picada', t: 'Kg por picada', tipo: 'num' }, { k: 'ganchos_picada', t: 'Ganchos por picada', tipo: 'num' }, { k: 'merma_secado', t: 'Merma secado %', tipo: 'num' },
+      { k: 'kg_pieza', t: 'Kg por pieza', tipo: 'num' }, { k: 'materia_id', t: 'Genera (solo papilla/cuero)', tipo: 'sel', o: optsL(TODO.M.filter((m) => m.tipo === 'semielaborado'), null, '—') },
+      { k: 'articulos', t: 'Nombres en Finnegans', tipo: 'arr' }, { k: 'orden', t: 'Orden', tipo: 'num' }, { k: 'activo', t: 'Activo', tipo: 'chk' }],
+      { codigo: '', nombre: '', circuito: 'seco', kg_picada: 70, merma_secado: 18, activo: true, orden: 0, articulos: [] }));
+    // marcar "Genera" con su valor
+    cu.querySelectorAll('tbody tr').forEach((tr, i) => { const p = TODO.P[i]; if (p && p.materia_id) tr.querySelector('[data-k=materia_id]').value = p.materia_id; });
+  }
+  if (CTAB === 'formulas') {
+    const sel = document.createElement('div'); sel.className = 'form';
+    sel.innerHTML = `<label>Producto<select id="fProd">${optsL(TODO.P.filter((p) => p.activo), window._fProd)}</select></label>`;
+    cu.append(sel);
+    const p = +(window._fProd || (TODO.P.find((x) => x.activo) || {}).id);
+    $('#fProd').value = p || ''; $('#fProd').onchange = (e) => { window._fProd = e.target.value; dConfig(); };
+    if (!p) { cu.insertAdjacentHTML('beforeend', '<p class="mut">Primero cargá un producto.</p>'); return; }
+    const pr = TODO.p[p];
+    cu.insertAdjacentHTML('beforeend', `<p class="nota">${pr.circuito === 'cocido' ? 'Cocidos: "por kg de carne" se multiplica por los kilos de carne de la tanda; "por salmuera", por la cantidad de salmueras. Las líneas con lote son la carne: el operario elige el lote.' : 'Kilos para una picada de ' + nn(pr.kg_picada) + ' kg (papilla y cuero: para una tanda de ' + nn(pr.kg_picada) + ' kg). Las líneas con "pide lote" son la carne: el operario elige el lote del desplegable.'} Para sacar una línea, poné 0 kg.</p>`);
+    const { data: f } = await sb.from('prod_formulas').select('*').eq('producto_id', p).order('orden').order('id');
+    const BASE = pr.circuito === 'cocido' ? { kg_carne: 'por kg de carne', salmuera: 'por salmuera' } : { picada: 'por picada' };
+    const tabla = editable('prod_formulas', f || [], [
+      { k: 'materia_id', t: 'Materia', tipo: 'sel', o: optsL(TODO.M) }, { k: 'cantidad', t: 'Kg', tipo: 'num' }, { k: 'base', t: 'Base', tipo: 'sel', o: opts(BASE) },
+      { k: 'ubicacion_id', t: 'Se descuenta de', tipo: 'sel', o: optsL(TODO.U.filter((u) => ['camara', 'deposito'].includes(u.tipo))) },
+      { k: 'pide_lote', t: 'Pide lote', tipo: 'chk' }, { k: 'orden', t: 'Orden', tipo: 'num' }],
+      { materia_id: (TODO.M[0] || {}).id, cantidad: '', base: Object.keys(BASE)[0], ubicacion_id: (TODO.U[0] || {}).id, pide_lote: false, orden: (f || []).length + 1 });
+    tabla.querySelectorAll('tbody tr').forEach((tr, i) => { const x = (f || [])[i];
+      for (const k of ['materia_id', 'ubicacion_id', 'base']) { const el = tr.querySelector(`[data-k=${k}]`); if (x) el.value = x[k]; } });
+    // la fila nueva lleva el producto; con 0 kg se borra la línea
+    tabla.addEventListener('click', async (e) => {
+      if (!e.target.dataset.g) return; e.stopImmediatePropagation();
+      const tr = e.target.closest('tr'), id = tr.dataset.id, g = (k) => tr.querySelector(`[data-k=${k}]`);
+      const o = { producto_id: p, materia_id: +g('materia_id').value, cantidad: num(g('cantidad').value), base: g('base').value, ubicacion_id: +g('ubicacion_id').value, pide_lote: g('pide_lote').checked, orden: num(g('orden').value) || 0 };
+      if (o.cantidad == null || isNaN(o.cantidad)) return toast('Poné los kg', true);
+      const r = id ? (o.cantidad === 0 ? await sb.from('prod_formulas').delete().eq('id', +id) : await sb.from('prod_formulas').update(o).eq('id', +id)) : await sb.from('prod_formulas').insert(o);
+      if (r.error) return toast('No se pudo guardar: ' + errTxt(r.error), true);
+      toast('Guardado ✓'); await catalogo(); dConfig();
+    }, true);
+    const tot = (f || []).filter((x) => x.base === 'picada').reduce((a, x) => a + +x.cantidad, 0);
+    cu.append(tabla);
+    if (pr.circuito !== 'cocido') cu.insertAdjacentHTML('beforeend', `<p class="nota">Total de la fórmula: ${n1(tot)} kg por picada.</p>`);
+  }
+  if (CTAB === 'materias') cu.append(editable('prod_materias', TODO.M, [
+    { k: 'codigo', t: 'Sigla (va en el lote)' }, { k: 'nombre', t: 'Nombre' }, { k: 'tipo', t: 'Tipo', tipo: 'sel', o: opts(TIPOM) },
+    { k: 'usa_lote', t: 'Usa lote', tipo: 'chk' }, { k: 'ubicacion_id', t: 'Entra a', tipo: 'sel', o: optsL(TODO.U.filter((u) => ['camara', 'deposito'].includes(u.tipo)), null, '—') },
+    { k: 'orden', t: 'Orden', tipo: 'num' }, { k: 'activo', t: 'Activa', tipo: 'chk' }], { codigo: '', nombre: '', tipo: 'carne', usa_lote: true, activo: true, orden: 0 }));
+  if (CTAB === 'materias') cu.querySelectorAll('tbody tr').forEach((tr, i) => { const x = TODO.M[i]; if (x) { tr.querySelector('[data-k=tipo]').value = x.tipo; tr.querySelector('[data-k=ubicacion_id]').value = x.ubicacion_id || ''; } });
+  if (CTAB === 'proveedores') {
+    const { data } = await sb.from('prod_proveedores').select('*').order('codigo');
+    cu.append(editable('prod_proveedores', data || [], [{ k: 'codigo', t: 'Código (inicial del lote)' }, { k: 'nombre', t: 'Nombre' }, { k: 'activo', t: 'Activo', tipo: 'chk' }], { codigo: '', nombre: '', activo: true }));
+  }
+  if (CTAB === 'lugares') {
+    cu.append(editable('prod_ubicaciones', TODO.U, [{ k: 'codigo', t: 'Código' }, { k: 'nombre', t: 'Nombre' }, { k: 'tipo', t: 'Tipo', tipo: 'sel', o: opts(TIPOU) },
+      { k: 'capacidad_kg', t: 'Capacidad kg', tipo: 'num' }, { k: 'orden', t: 'Orden', tipo: 'num' }, { k: 'activo', t: 'Activo', tipo: 'chk' }], { codigo: '', nombre: '', tipo: 'camara', orden: 0, activo: true }));
+    cu.querySelectorAll('tbody tr').forEach((tr, i) => { const x = TODO.U[i]; if (x) tr.querySelector('[data-k=tipo]').value = x.tipo; });
+    cu.insertAdjacentHTML('beforeend', '<p class="nota">No cambies los códigos C7, C2, C5, C4, C1, EMB, S9 y DEP: el sistema los usa para saber de dónde descuenta.</p>');
+  }
+  if (CTAB === 'parametros') {
+    const { data } = await sb.from('prod_config').select('*');
+    const v = Object.fromEntries((data || []).map((x) => [x.clave, x.valor]));
+    cu.insertAdjacentHTML('beforeend', `<div class="form"><label>Descontar ventas desde<input type="date" id="pVd" value="${esc(v.ventas_desde || '')}"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="pPin" style="min-height:0"${v.pide_pin !== false ? ' checked' : ''}> Pedir PIN al operario (si tiene PIN cargado)</label>
+      <button type="button" class="pri" id="pOk">Guardar</button></div>
+      <p class="nota">Las ventas por artículo de Finnegans descuentan el stock del secadero 9 (secos) y de la cámara 1 (cocidos y mixtos) desde esta fecha. Ponela el día que arranquen a cargar en planta.</p>`);
+    $('#pOk').onclick = async () => {
+      const { error } = await sb.from('prod_config').upsert([{ clave: 'ventas_desde', valor: $('#pVd').value }, { clave: 'pide_pin', valor: $('#pPin').checked }]);
+      if (error) return toast('No se pudo guardar: ' + errTxt(error), true); toast('Guardado ✓'); subtitulo();
+    };
+  }
+  if (!puedeEd) cu.querySelectorAll('input,select,button[data-g],#pOk').forEach((x) => (x.disabled = true));
+}
+
+let ini = 'stock'; try { ini = sessionStorage.getItem('prod_tab') || ini; } catch (e) {}
+abrir(visibles.includes(ini) ? ini : visibles[0]);
+})();
+</script>
+</body>
+</html>

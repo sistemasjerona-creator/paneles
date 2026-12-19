@@ -5,7 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finanzas · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=20261218a">
+<link rel="stylesheet" href="estilo.css?v=20261219f">
+<style>
+  tr.clic{cursor:pointer} tr.clic:hover td{background:var(--bg3)} tr.sel td{background:var(--bg3)}
+  .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;border:1px solid var(--line)}
+  .chip.bad{color:var(--bad);border-color:var(--bad)} .chip.ok{color:var(--ok);border-color:var(--ok)}
+  .ejemplo{border-left-color:var(--acc);font-weight:600}
+  .form{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px}
+  .form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+  textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;width:100%;min-height:90px}
+  td.neg{color:var(--bad)} tr.tot td{font-weight:600;border-top:2px solid var(--line)}
+  button.mini{min-height:32px;padding:0 10px;font-size:14px}
+  label.chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer} label.chk input{min-height:0;width:20px;height:20px;margin:0}
+</style>
 </head>
 <body>
 <header class="barra">
@@ -19,6 +31,8 @@
   <button type="button" data-t="clientes" aria-selected="false">Clientes</button>
   <button type="button" data-t="proveedores" aria-selected="false">Proveedores</button>
   <button type="button" data-t="tesoreria" aria-selected="false">Cajas y bancos</button>
+  <button type="button" data-t="personal" aria-selected="false">Personal</button>
+  <button type="button" data-t="cashflow" aria-selected="false">Cash flow</button>
   <button type="button" data-t="cargar" aria-selected="false" hidden id="tabCargar">Cargar datos</button>
 </nav>
 
@@ -42,11 +56,11 @@
   </section>
 
   <section id="t-clientes" hidden>
-    <div class="card"><h2>Deuda por vendedor</h2><p class="nota">Antigüedad en días desde la factura. "JERONA" son los clientes de la casa.</p>
-      <div class="scroll"><table><thead><tr><th>Vendedor</th><th>Clientes</th><th>Deuda</th><th>0 a 30</th><th>31 a 60</th><th>61 a 90</th><th>91 a 180</th><th>Más de 180</th></tr></thead><tbody id="tVend"></tbody></table></div></div>
+    <div class="card"><h2>Deuda por vendedor</h2><p class="nota">Antigüedad en días desde la factura. El vendedor es el asignado en Pedidos → Clientes (si un cliente no está asignado, va a "Sin vendedor"). En rojo, los clientes con una factura pendiente de más días que la alerta de su vendedor. El personal no está acá: está en la solapa Personal.</p>
+      <div class="scroll"><table><thead><tr><th>Vendedor</th><th>Clientes</th><th>En alerta</th><th>Deuda</th><th>0 a 30</th><th>31 a 60</th><th>61 a 90</th><th>91 a 180</th><th>Más de 180</th></tr></thead><tbody id="tVend"></tbody></table></div></div>
     <div class="card"><h2>Deuda por cliente</h2>
-      <div class="filtros"><select id="fVend" aria-label="Vendedor"><option value="">Todos los vendedores</option></select><input id="fBus" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente"><span class="mut" id="fCant"></span></div>
-      <div class="scroll"><table><thead><tr><th>Cliente</th><th class="l">Vendedor</th><th>Deuda</th><th>0 a 30</th><th>31 a 90</th><th>91 a 180</th><th>Más de 180</th><th>Última factura</th><th>Última cobranza</th></tr></thead><tbody id="tCli"></tbody></table></div></div>
+      <div class="filtros"><select id="fVend" aria-label="Vendedor"><option value="">Todos los vendedores</option></select><input id="fBus" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente"><label class="mut chk"><input type="checkbox" id="fAlerta"> Solo en alerta</label><span class="mut" id="fCant"></span></div>
+      <div class="scroll"><table><thead><tr><th>Cliente</th><th class="l">Vendedor</th><th>Deuda</th><th>0 a 30</th><th>31 a 90</th><th>91 a 180</th><th>Más de 180</th><th>Factura más vieja</th><th>Última factura</th><th>Última cobranza</th></tr></thead><tbody id="tCli"></tbody></table></div></div>
     <details class="card"><summary>Saldos para revisar en Finnegans (<span id="nRev">0</span>)</summary>
       <p class="nota">Cuentas con el saldo al revés: clientes con cobranzas sin factura y proveedores con pagos sin factura de compra. No suman en las deudas.</p>
       <div class="scroll"><table><thead><tr><th>Cuenta</th><th class="l">Situación</th><th>Saldo</th></tr></thead><tbody id="tRev"></tbody></table></div></details>
@@ -62,6 +76,68 @@
       <div class="aviso">Son los saldos contables de Finnegans, sin conciliar con el banco. Por eso hay cuentas en negativo. Para el saldo real hacen falta los extractos bancarios.</div>
       <div class="scroll"><table><thead><tr><th>Cuenta</th><th>Saldo</th><th>Ingresos</th><th>Egresos</th><th>Último movimiento</th></tr></thead><tbody id="tTeso"></tbody></table></div>
       <p class="nota">Ingresos y egresos desde la fecha del saldo inicial, sin transferencias entre cuentas ni ajustes.</p></div>
+  </section>
+
+  <section id="t-personal" hidden>
+    <div class="aviso">Finnegans tiene a los empleados cargados como clientes, con los pagos pero sin los sueldos a pagar, así que su cuenta crece sin fin. Acá se separan: es personal quien tiene movimientos en "Sueldos a Pagar" o "Indemnizaciones a pagar". No cuentan en la deuda de clientes ni en la de proveedores.</div>
+    <div class="kpis">
+      <div class="kpi"><div class="et">Pagado este mes</div><div class="v" id="p1">—</div><div class="s" id="p1s">Sueldos y adelantos</div></div>
+      <div class="kpi"><div class="et">Pagado el mes anterior</div><div class="v" id="p2">—</div><div class="s" id="p2s">—</div></div>
+      <div class="kpi"><div class="et">Promedio por mes</div><div class="v" id="p3">—</div><div class="s" id="p3s">Últimos 3 meses completos</div></div>
+      <div class="kpi"><div class="et">Indemnizaciones</div><div class="v" id="p4">—</div><div class="s">Últimos 12 meses</div></div>
+      <div class="kpi"><div class="et">Mercadería sin pagar</div><div class="v" id="p5">—</div><div class="s" id="p5s">—</div></div>
+    </div>
+    <div class="card"><h2>Pagado al personal por mes</h2><p class="nota">Sueldos, adelantos e indemnizaciones pagados, según la cuenta corriente de Finnegans. Antes de marzo de 2026 no hay pagos cargados en estas cuentas.</p><div class="graf"><canvas id="gPers" role="img" aria-label="Pagado al personal por mes"></canvas></div></div>
+    <div class="card"><h2>Por persona</h2><p class="nota">Tocá una fila para ver el detalle mes a mes. "Sin pagos recientes": no cobró nada en 45 días.</p>
+      <div class="filtros"><input id="pBus" type="search" placeholder="Buscar" aria-label="Buscar persona"><label class="mut chk"><input type="checkbox" id="pInact"> Mostrar sin pagos recientes</label><span class="mut" id="pCant"></span></div>
+      <div class="scroll"><table><thead><tr><th>Persona</th><th class="l">Estado</th><th>Este mes</th><th>Mes anterior</th><th>Promedio 3 meses</th><th>Último pago</th><th>Indemnizaciones 12 m</th><th>Mercadería sin pagar</th></tr></thead><tbody id="tPers"></tbody></table></div></div>
+    <div class="card" id="pDet" hidden><h2 id="pDetNom"></h2><p class="nota" id="pDetNota"></p>
+      <div class="scroll"><table><thead><tr><th>Mes</th><th>Pagado</th><th>Indemnización</th><th>Cargado en contra</th></tr></thead><tbody id="tPersDet"></tbody></table></div>
+      <p class="nota">"Cargado en contra": asientos que Finnegans pone del lado del sueldo, por lo general a fin de mes (sueldos devengados o ajustes). Hoy se usan solo para algunas personas.</p></div>
+  </section>
+
+  <section id="t-cashflow" hidden>
+    <div class="aviso ejemplo" id="cfEjemplo" hidden>DATOS DE EJEMPLO: los saldos de bancos y los egresos de esta pantalla son inventados, para ver cómo funciona. Las cobranzas, proveedores y sueldos sí salen de los datos reales.</div>
+    <div class="aviso" id="cfSinSql" hidden>Falta correr en Supabase el script 18_finanzas_cashflow.sql. Mientras tanto la proyección usa datos de ejemplo y no se puede guardar nada.</div>
+    <p class="lead">En 13 semanas el saldo pasa de <b id="c1">—</b> a <b id="c2">—</b>. La semana más ajustada es la del <b id="c3">—</b>.</p>
+    <div class="filtros"><label class="mut chk"><input type="checkbox" id="cfVerEj"> Ver con datos de ejemplo</label><span class="mut" id="cfBase"></span></div>
+    <div class="kpis">
+      <div class="kpi"><div class="et">Saldo inicial</div><div class="v" id="k6">—</div><div class="s" id="k6s">—</div></div>
+      <div class="kpi"><div class="et">Entra en 13 semanas</div><div class="v ok" id="k7">—</div><div class="s" id="k7s">—</div></div>
+      <div class="kpi"><div class="et">Sale en 13 semanas</div><div class="v bad" id="k8">—</div><div class="s" id="k8s">—</div></div>
+      <div class="kpi"><div class="et">Saldo más bajo</div><div class="v" id="k9">—</div><div class="s" id="k9s">—</div></div>
+    </div>
+    <div class="card"><h2>Semana por semana</h2><p class="nota">Pesos con IVA: es la plata que entra y sale. La semana 1 es la actual. La línea es el saldo al final de cada semana.</p><div class="graf" style="height:320px"><canvas id="gCf" role="img" aria-label="Ingresos, egresos y saldo proyectados por semana"></canvas></div></div>
+    <div class="card"><h2>Detalle</h2><p class="nota">Tocá una semana para ver qué clientes se espera que paguen.</p>
+      <div class="scroll"><table><thead id="hCf"></thead><tbody id="tCf"></tbody></table></div>
+      <div id="cfTop" class="nota"></div></div>
+    <details class="card"><summary>Cómo se calcula</summary><div class="nota" id="cfComo"></div></details>
+
+    <div class="grid2">
+      <div class="card"><h2>Saldos de bancos y caja</h2><p class="nota">El saldo real de cada cuenta (del home banking o del arqueo). Se toma el último cargado de cada una. Conviene cargarlo cada lunes.</p>
+        <div class="form" id="fSaldo"><label>Fecha<input type="date" id="sFecha"></label><label>Cuenta<input id="sCuenta" list="lCuentas" placeholder="Banco Nación"></label><label>Saldo<input id="sSaldo" inputmode="decimal" placeholder="12.500.000"></label><button type="button" class="pri" id="sGuardar">Guardar</button></div>
+        <datalist id="lCuentas"></datalist>
+        <div class="scroll"><table><thead><tr><th>Cuenta</th><th class="l">Fecha</th><th>Saldo</th><th></th></tr></thead><tbody id="tSaldos"></tbody></table></div></div>
+      <div class="card"><h2>Egresos con fecha</h2><p class="nota">Impuestos, cuotas del concurso, servicios, sueldos, vencimientos de proveedores. Si cargás sueldos en una semana, reemplazan al promedio. Si cargás vencimientos de proveedores, reemplazan a la estimación.</p>
+        <div class="form" id="fEgr"><label>Fecha<input type="date" id="eFecha"></label><label>Concepto<input id="eConc" placeholder="IIBB noviembre"></label>
+          <label>Categoría<select id="eCat"></select></label><label>Importe<input id="eImp" inputmode="decimal" placeholder="3.200.000"></label><button type="button" class="pri" id="eGuardar">Agregar</button></div>
+        <details style="margin-top:10px"><summary class="mut">Pegar varios desde Excel</summary>
+          <p class="nota">Copiá de Excel cuatro columnas en este orden: fecha, concepto, categoría e importe. Categorías: sueldos, impuestos, proveedores, servicios, concurso u otros.</p>
+          <textarea id="ePegar" placeholder="23/12/2026	IIBB	impuestos	3200000"></textarea>
+          <div class="filtros"><button type="button" id="ePegarBtn">Agregar lo pegado</button><span class="mut" id="ePegarRes"></span></div></details>
+        <div class="scroll"><table><thead><tr><th class="l">Fecha</th><th class="l">Concepto</th><th class="l">Categoría</th><th>Importe</th><th></th></tr></thead><tbody id="tEgr"></tbody></table></div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card"><h2>Parámetros</h2>
+        <div class="form"><label>% de lo atrasado que se cobra en la semana 1<input id="pCob" inputmode="decimal" style="width:120px"></label>
+          <label>Días a partir de los cuales una factura es dudosa<input id="pDud" inputmode="numeric" style="width:120px"></label>
+          <label>Días de alerta (vendedores sin los suyos)<input id="pAle" inputmode="numeric" style="width:120px"></label>
+          <button type="button" id="pGuardar">Guardar</button></div><p class="nota" id="pRes"></p></div>
+      <div class="card"><h2>Proyectado contra real</h2><p class="nota">Cada lunes guardá una foto de la proyección. Después se compara cada semana con lo que entró y salió de verdad según los mayores de cajas y bancos.</p>
+        <div class="filtros"><button type="button" id="fotoBtn">Guardar foto de hoy</button><span class="mut" id="fotoRes"></span></div>
+        <div class="scroll"><table><thead><tr><th>Semana</th><th>Cobranzas proyectadas</th><th>Cobranzas reales</th><th>Egresos proyectados</th><th>Egresos reales</th></tr></thead><tbody id="tReal"></tbody></table></div></div>
+    </div>
   </section>
 
   <section id="t-cargar" hidden>
@@ -80,10 +156,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
-<script src="config.js?v=20261218a"></script>
-<script src="comun.js?v=20261218a"></script>
-<script src="util.js?v=20261218a"></script>
-<script src="importar.js?v=20261218a"></script>
+<script src="config.js?v=20261219f"></script>
+<script src="comun.js?v=20261219f"></script>
+<script src="util.js?v=20261219f"></script>
+<script src="importar.js?v=20261219f"></script>
 <script>
 {
 const $ = (s) => document.querySelector(s);
@@ -102,27 +178,59 @@ document.querySelectorAll('.tabs [data-t]').forEach((b) => b.onclick = () => {
 });
 $('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
 
-let analisis = null;
+let analisis = null, corteActual = null, flujosActual = [], personal = null, excluidos = new Set();
+let alertaVend = new Map(), alertaDef = 60, cfParam = { cobrabilidad: 0.5, dias_dudoso: 180, alerta_mora: 60 };
+let perfilActual = null, haySql = true;
+
+// Personal: movimientos de quienes tienen Sueldos a Pagar o Indemnizaciones. Primero la función rápida; si no está, consulta directa.
+async function traerPersonal() {
+  const r = await sb.rpc('fin_personal_movs');
+  if (!r.error) return r.data || [];
+  const ents = new Set((await U.traerTodo(() => sb.from('cc_movimientos').select('entidad').in('cuenta', ['Sueldos a Pagar-SAP', 'Indemnizaciones a pagar-INDEMNPAS']).order('id'))).map((x) => x.entidad));
+  if (!ents.size) return [];
+  return U.traerTodo(() => sb.from('cc_movimientos').select('entidad,cuenta,tipo,clase,debe,haber,fecha').in('entidad', [...ents]).order('id'));
+}
+// Asignación de clientes de Pedidos (si la tabla no se puede leer, queda el vendedor de Finnegans)
+async function traerAsignacion() {
+  const [a, v] = await Promise.all([U.traerTodo(() => sb.from('clientes_asignados').select('*').order('cliente')).catch(() => null), sb.from('vendedores').select('*')]);
+  if (!a || v.error) return null;
+  const nom = new Map((v.data || []).map((x) => [x.id, x.nombre]));
+  alertaVend = new Map((v.data || []).filter((x) => x.dias_mora_alerta).map((x) => [x.nombre, Number(x.dias_mora_alerta)]));
+  return new Map(a.filter((x) => x.vendedor_id && nom.has(x.vendedor_id)).map((x) => [U.normNombre(x.cliente), nom.get(x.vendedor_id)]));
+}
+async function traerParam() {
+  const { data, error } = await sb.from('cf_param').select('clave,valor');
+  if (error) { haySql = false; return; }
+  for (const r of data || []) cfParam[r.clave] = Number(r.valor);
+  alertaDef = cfParam.alerta_mora || 60;
+}
 
 async function cargarDatos() {
   $('#sub').textContent = 'Cargando datos…';
   const { data: c } = await sb.from('composicion_saldos').select('fecha_corte').order('fecha_corte', { ascending: false }).limit(1);
-  const corte = c && c[0] && c[0].fecha_corte;
+  const corte = c && c[0] && c[0].fecha_corte; corteActual = corte;
   const { data: ult } = await sb.from('cargas').select('cargado').in('tabla', ['cc_movimientos', 'composicion_saldos', 'tesoreria_movimientos']).order('cargado', { ascending: false }).limit(1);
   $('#sub').textContent = corte ? 'Saldos al ' + fmt.fecha(corte) + ' · Última carga: ' + fmt.fechaHora(ult && ult[0] && ult[0].cargado) : 'Sin datos cargados';
   $('#sinDatos').hidden = !!corte;
   if (!corte) return;
-  const [comp, fl, cf, ts] = await Promise.all([
+  const [comp, fl, cf, ts, movsPers, asig] = await Promise.all([
     U.traerTodo(() => sb.from('composicion_saldos').select('entidad,fecha,tipo,lado,importe,vendedor').eq('fecha_corte', corte).order('id')),
     sb.from('v_flujos_mensuales').select('*'),
     sb.from('v_cashflow_mensual').select('*'),
     sb.from('v_tesoreria_saldos').select('*'),
+    traerPersonal().catch(() => []),
+    traerAsignacion().catch(() => null),
+    traerParam().catch(() => { haySql = false; }),
   ]);
-  analisis = U.analizarComposicion(comp, corte);
-  dibujarResumen(corte, fl.data || [], cf.data || []);
-  dibujarClientes(); dibujarProveedores();
+  excluidos = new Set(movsPers.filter((m) => U.esCuentaPersonal(m.cuenta)).map((m) => m.entidad));
+  analisis = U.analizarComposicion(comp, corte, { excluir: excluidos, asignacion: asig || undefined });
+  flujosActual = fl.data || [];
+  personal = U.analizarPersonal(movsPers, comp.filter((r) => excluidos.has(r.entidad)), U.hoyISO());
+  dibujarResumen(corte, flujosActual, cf.data || []);
+  dibujarClientes(); dibujarProveedores(); dibujarPersonal();
   U.tabla($('#tTeso'), (ts.data || []).sort((a, b) => n(b.saldo) - n(a.saldo)), [
     { k: 'cuenta' }, { k: 'saldo', f: fmt.pesos, cls: (v) => n(v) < 0 ? 'bad' : '' }, { k: 'ingresos', f: fmt.pesos }, { k: 'egresos', f: fmt.pesos }, { k: 'ultimo_movimiento', f: fmt.fecha }], 'Sin mayores cargados');
+  if (puedeSolapa(perfilActual, 'finanzas', 'cashflow')) cargarCashflow().catch((e) => { $('#cfBase').textContent = 'No se pudo armar el cash flow: ' + (e.message || e); });
 }
 
 function dibujarResumen(corte, flujos, cash) {
@@ -154,9 +262,12 @@ function dibujarResumen(corte, flujos, cash) {
     options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { ...ejeM, beginAtZero: true } }, plugins: { tooltip: tipM } } });
 }
 
+const alertaDe = (vend) => alertaVend.get(vend) || alertaDef;
+const enAlerta = (c) => c.dias_max > alertaDe(c.vendedor);
 function dibujarClientes() {
   const A = analisis;
-  U.tabla($('#tVend'), A.vendedores, [{ k: 'vendedor' }, { k: 'clientes' }, { k: 'saldo', f: fmt.pesos }, ...U.TRAMOS.map((t, i) => ({ k: t[0], f: fmt.pesos, cls: (v) => i >= 4 && n(v) > 0 ? 'bad' : i === 3 && n(v) > 0 ? 'warn' : '' }))]);
+  for (const v of A.vendedores) v.alerta = A.clientes.filter((c) => c.vendedor === v.vendedor && enAlerta(c)).length;
+  U.tabla($('#tVend'), A.vendedores, [{ k: 'vendedor' }, { k: 'clientes' }, { k: 'alerta', cls: (v) => v > 0 ? 'bad' : '' }, { k: 'saldo', f: fmt.pesos }, ...U.TRAMOS.map((t, i) => ({ k: t[0], f: fmt.pesos, cls: (v) => i >= 4 && n(v) > 0 ? 'bad' : i === 3 && n(v) > 0 ? 'warn' : '' }))]);
   const sel = $('#fVend'), act = sel.value;
   sel.replaceChildren(new Option('Todos los vendedores', ''), ...A.vendedores.map((v) => new Option(v.vendedor, v.vendedor))); sel.value = act;
   filtrarClientes();
@@ -165,16 +276,215 @@ function dibujarClientes() {
 }
 function filtrarClientes() {
   if (!analisis) return;
-  const v = $('#fVend').value, q = $('#fBus').value.trim().toLowerCase();
-  const filas = analisis.clientes.filter((c) => (!v || c.vendedor === v) && (!q || c.cliente.toLowerCase().includes(q)));
+  const v = $('#fVend').value, q = $('#fBus').value.trim().toLowerCase(), soloAl = $('#fAlerta').checked;
+  const filas = analisis.clientes.filter((c) => (!v || c.vendedor === v) && (!q || c.cliente.toLowerCase().includes(q)) && (!soloAl || enAlerta(c)));
   $('#fCant').textContent = filas.length + ' clientes · ' + fmt.millones(filas.reduce((s, c) => s + c.saldo, 0));
-  U.tabla($('#tCli'), filas, [{ k: 'cliente' }, { k: 'vendedor', l: true }, { k: 'saldo', f: fmt.pesos }, { k: 'd0_30', f: fmt.pesos },
+  U.tabla($('#tCli'), filas, [{ k: 'cliente', cls: (x, r) => enAlerta(r) ? 'bad' : '' }, { k: 'vendedor', l: true }, { k: 'saldo', f: fmt.pesos, cls: (x, r) => enAlerta(r) ? 'bad' : '' }, { k: 'd0_30', f: fmt.pesos },
     { k: (r) => r.d31_60 + r.d61_90, f: fmt.pesos }, { k: 'd91_180', f: fmt.pesos, cls: (x) => n(x) > 0 ? 'warn' : '' }, { k: 'd180', f: fmt.pesos, cls: (x) => n(x) > 0 ? 'bad' : '' },
+    { k: 'dias_max', f: (x) => x > 180 ? 'más de 180 días' : plural(x, 'día', 'días'), cls: (x, r) => enAlerta(r) ? 'bad' : '' },
     { k: 'ult_factura', f: fmt.fecha }, { k: 'ult_cobranza', f: fmt.fecha }], 'Ningún cliente coincide');
 }
-$('#fVend').onchange = filtrarClientes; $('#fBus').oninput = filtrarClientes;
+$('#fVend').onchange = filtrarClientes; $('#fBus').oninput = filtrarClientes; $('#fAlerta').onchange = filtrarClientes;
 function dibujarProveedores() {
   U.tabla($('#tProv'), analisis.proveedores, [{ k: 'proveedor' }, { k: 'saldo', f: fmt.pesos }, ...U.TRAMOS.map((t, i) => ({ k: t[0], f: fmt.pesos, cls: (v) => i >= 3 && n(v) > 0 ? 'warn' : '' })), { k: 'ult_factura', f: fmt.fecha }, { k: 'ult_pago', f: fmt.fecha }]);
+}
+
+// ---------- Personal ----------
+let persSel = null;
+function dibujarPersonal() {
+  const P = personal; if (!P) return;
+  const act = P.filas.filter((f) => f.estado === 'Activo'), sum = (a, k) => a.reduce((s, r) => s + n(r[k]), 0);
+  $('#p1').textContent = fmt.millones(sum(P.filas, 'pag_mes')); $('#p1s').textContent = 'Sueldos y adelantos de ' + fmt.mes(P.mesRef) + ', en curso';
+  $('#p2').textContent = fmt.millones(sum(P.filas, 'pag_ant')); $('#p2s').textContent = fmt.mes(P.mAnt);
+  $('#p3').textContent = fmt.millones(sum(P.filas, 'prom3')); $('#p3s').textContent = fmt.mes(P.m3[2]) + ' a ' + fmt.mes(P.m3[0]) + ' · ' + act.length + ' personas activas';
+  $('#p4').textContent = fmt.millones(sum(P.filas, 'indem12'));
+  const deben = P.filas.filter((f) => f.mercaderia > 1);
+  $('#p5').textContent = fmt.millones(sum(deben, 'mercaderia')); $('#p5s').textContent = plural(deben.length, 'persona', 'personas') + ' con compras sin pagar';
+  grafico('gPers', { type: 'bar', data: { labels: P.serie.map((s) => fmt.mes(s.mes)), datasets: [
+    { label: 'Sueldos y adelantos', data: P.serie.map((s) => s.pagado), backgroundColor: COL.lila, borderRadius: 4, stack: 'a' },
+    { label: 'Indemnizaciones', data: P.serie.map((s) => s.indemnizacion), backgroundColor: COL.amar, borderRadius: 4, stack: 'a' }] },
+    options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { ...ejeM, stacked: true } }, plugins: { tooltip: tipM } } });
+  filtrarPersonal();
+}
+function filtrarPersonal() {
+  if (!personal) return;
+  const q = $('#pBus').value.trim().toLowerCase(), inact = $('#pInact').checked;
+  const filas = personal.filas.filter((f) => (inact || f.estado === 'Activo') && (!q || f.empleado.toLowerCase().includes(q)));
+  $('#pCant').textContent = plural(filas.length, 'persona', 'personas');
+  U.tabla($('#tPers'), filas, [{ k: 'empleado' }, { k: 'estado', l: true, cls: (v) => v === 'Activo' ? '' : 'warn' }, { k: 'pag_mes', f: fmt.pesos }, { k: 'pag_ant', f: fmt.pesos }, { k: 'prom3', f: fmt.pesos },
+    { k: 'ult_pago', f: fmt.fecha }, { k: 'indem12', f: (v) => v ? fmt.pesos(v) : '—' }, { k: 'mercaderia', f: (v) => v > 1 ? fmt.pesos(v) : '—', cls: (v) => v > 1 ? 'warn' : '' }], 'Nadie coincide');
+  [...$('#tPers').children].forEach((tr, i) => { const f = filas[i]; if (!f) return; tr.classList.add('clic'); tr.tabIndex = 0; tr.classList.toggle('sel', f.empleado === persSel);
+    tr.onclick = tr.onkeydown = (e) => { if (e.type === 'keydown' && e.key !== 'Enter') return; persSel = f.empleado; detallePersona(f); filtrarPersonal(); }; });
+}
+function detallePersona(f) {
+  $('#pDet').hidden = false; $('#pDetNom').textContent = f.empleado;
+  $('#pDetNota').textContent = (f.entidades.length > 1 ? 'En Finnegans figura como: ' + f.entidades.join(' y ') + '. ' : '') + (f.ultima_compra ? 'Última compra de mercadería: ' + fmt.fecha(f.ultima_compra) + '.' : '');
+  U.tabla($('#tPersDet'), f.meses, [{ k: 'mes', f: fmt.mes }, { k: 'pagado', f: fmt.pesos }, { k: 'indemnizacion', f: (v) => v ? fmt.pesos(v) : '—' }, { k: 'cargado', f: (v) => v ? fmt.pesos(v) : '—' }], 'Sin movimientos');
+  $('#pDet').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+$('#pBus').oninput = filtrarPersonal; $('#pInact').onchange = filtrarPersonal;
+
+// ---------- Cash flow proyectado ----------
+const leerNum = (s) => { const t = String(s || '').trim().replace(/\$|\s/g, ''); if (!t) return NaN; const x = Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/[.,](?=\d{3}(\D|$))/g, '')); return isFinite(x) ? x : NaN; };
+const leerFecha = (s) => { const t = String(s || '').trim(); let m = t.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return t; m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if (!m) return null; const a = m[3].length === 2 ? '20' + m[3] : m[3]; return a + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0'); };
+let cf = null, cfSaldos = [], cfEgresos = [], cfSemSel = null;
+const mill = (v) => (v < 0 ? '−' : '') + (Math.abs(v) / 1e6).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' M';
+const plural = (k, uno, varios) => k + ' ' + (k === 1 ? uno : varios);
+const puedeCargarCf = () => haySql && perfilActual && ['admin', 'direccion', 'administracion'].includes(perfilActual.rol);
+
+// Datos de ejemplo: solo saldos y egresos (lo demás es real)
+function ejemplo(lun0) {
+  const d = (k) => U.sumarDias(lun0, k);
+  return { saldos: [{ id: 'e1', fecha: lun0, cuenta: 'Banco (ejemplo)', saldo: 85e6 }, { id: 'e2', fecha: lun0, cuenta: 'Caja (ejemplo)', saldo: 6e6 }],
+    egresos: [
+      { id: 'x1', fecha: d(3), concepto: 'IIBB (ejemplo)', categoria: 'impuestos', importe: 9e6 }, { id: 'x2', fecha: d(10), concepto: 'IVA (ejemplo)', categoria: 'impuestos', importe: 28e6 },
+      { id: 'x3', fecha: d(17), concepto: 'Cargas sociales (ejemplo)', categoria: 'impuestos', importe: 14e6 }, { id: 'x4', fecha: d(24), concepto: 'Cuota del concurso (ejemplo)', categoria: 'concurso', importe: 20e6 },
+      { id: 'x5', fecha: d(31), concepto: 'IIBB (ejemplo)', categoria: 'impuestos', importe: 9e6 }, { id: 'x6', fecha: d(38), concepto: 'IVA (ejemplo)', categoria: 'impuestos', importe: 28e6 },
+      ...[0, 1, 2].map((k) => ({ id: 'l' + k, fecha: d(4 + 28 * k), concepto: 'Luz, gas y agua (ejemplo)', categoria: 'servicios', importe: 7e6 })),
+      { id: 'x7', fecha: d(52), concepto: 'Cuota del concurso (ejemplo)', categoria: 'concurso', importe: 20e6 }] };
+}
+
+async function cargarCashflow() {
+  const hoy = U.hoyISO(), lun0 = U.lunesDe(hoy);
+  const [ritmo, sal, egr] = await Promise.all([
+    sb.rpc('fin_clientes_ritmo', { p_dias: 90 }),
+    haySql ? sb.from('cf_saldos').select('*').order('fecha', { ascending: false }).limit(500) : { data: [] },
+    haySql ? sb.from('cf_egresos').select('*').gte('fecha', U.sumarDias(lun0, -56)).order('fecha').limit(2000) : { data: [] },
+  ]);
+  cfSaldos = sal.data || []; cfEgresos = egr.data || [];
+  cf = { hoy, lun0, ritmo: new Map((ritmo.data || []).map((r) => [U.normNombre(r.entidad), { ventas: n(r.ventas), cobranzas: n(r.cobranzas) }])) };
+  const vacio = !cfSaldos.length && !cfEgresos.length;
+  if (!haySql || (vacio && !$('#cfVerEj').dataset.tocado)) $('#cfVerEj').checked = true;
+  $('#cfSinSql').hidden = haySql; $('#cfVerEj').disabled = !haySql;
+  ['#fSaldo', '#fEgr', '#pGuardar', '#fotoBtn', '#ePegarBtn'].forEach((s) => { const el = $(s); el.querySelectorAll ? el.querySelectorAll('input,select,button').forEach((x) => x.disabled = !puedeCargarCf()) : null; el.disabled = !puedeCargarCf(); });
+  $('#pCob').value = Math.round(cfParam.cobrabilidad * 100) + ' %'; $('#pDud').value = cfParam.dias_dudoso; $('#pAle').value = cfParam.alerta_mora;
+  calcularCf(); dibujarListasCf(); compararReal().catch(() => {});
+}
+
+function calcularCf() {
+  if (!cf || !analisis) return;
+  const ej = $('#cfVerEj').checked, E = ejemplo(cf.lun0);
+  $('#cfEjemplo').hidden = !ej;
+  const sueldoMensual = personal ? personal.filas.reduce((s, f) => s + f.prom3, 0) : 0;
+  const P = U.proyectarCashflow({ hoy: cf.hoy, corte: corteActual, analisis, ritmo: cf.ritmo, flujos: flujosActual, sueldoMensual,
+    egresos: ej ? E.egresos : cfEgresos, saldos: ej ? E.saldos : cfSaldos, param: cfParam });
+  cf.P = P; const S = P.semanas;
+  const ent = S.reduce((s, x) => s + x.ingresos, 0), sal = S.reduce((s, x) => s + x.total_egresos, 0);
+  const min = S.reduce((m, x) => (x.saldo < m.saldo ? x : m), S[0]);
+  $('#c1').textContent = fmt.millones(P.saldoInicial); $('#c2').textContent = fmt.millones(S[S.length - 1].saldo); $('#c3').textContent = fmt.fecha(min.lunes);
+  $('#k6').textContent = fmt.millones(P.saldoInicial); $('#k6s').textContent = P.saldoFecha ? plural(P.cuentas.length, 'cuenta', 'cuentas') + ' · al ' + fmt.fecha(P.saldoFecha) : 'Sin saldos cargados';
+  $('#k7').textContent = fmt.millones(ent); $('#k7s').textContent = 'Cobranzas de la deuda y de ventas futuras';
+  $('#k8').textContent = fmt.millones(sal); $('#k8s').textContent = 'Proveedores, sueldos y egresos cargados';
+  $('#k9').textContent = fmt.millones(min.saldo); $('#k9').className = 'v' + (min.saldo < 0 ? ' bad' : ''); $('#k9s').textContent = 'Semana del ' + fmt.fecha(min.lunes);
+  $('#cfBase').textContent = 'Deuda al ' + fmt.fecha(corteActual) + ' · cobro promedio ' + P.dso + ' días · pago promedio ' + P.dpo + ' días';
+  grafico('gCf', { data: { labels: S.map((s, i) => (i ? '' : 'Esta · ') + fmt.fecha(s.lunes).slice(0, 5)), datasets: [
+    { type: 'bar', label: 'Entra', data: S.map((s) => s.ingresos), backgroundColor: COL.ok, borderRadius: 4, order: 2 },
+    { type: 'bar', label: 'Sale', data: S.map((s) => -s.total_egresos), backgroundColor: COL.bad, borderRadius: 4, order: 2 },
+    { type: 'line', label: 'Saldo', data: S.map((s) => s.saldo), borderColor: COL.amar, backgroundColor: COL.amar, tension: 0, pointRadius: 3, order: 1 }] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { x: { stacked: true }, y: ejeM },
+      plugins: { tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmt.millones(Math.abs(c.parsed.y)) } } } } });
+  // Tabla: una columna por semana
+  const filas = [['Cobranzas de la deuda', 'cobranzas', 1], ['Cobranzas de ventas futuras', 'ventas_futuras', 1], ['Total que entra', 'ingresos', 1, 'tot'],
+    [P.hayProv ? 'Proveedores (estimado: reemplazado por lo cargado)' : 'Proveedores: deuda actual', 'proveedores', -1], ['Proveedores: compras futuras', 'compras_futuras', -1], ['Sueldos (promedio)', 'sueldos', -1],
+    ...Object.entries(U.CATEGORIAS_EGRESO).map(([k, l]) => [l + ' (cargado)', (s) => s.egresos[k], -1, null, k]),
+    ['Total que sale', 'total_egresos', -1, 'tot'], ['Neto de la semana', 'neto', 0, 'tot'], ['Saldo al final', 'saldo', 0, 'tot']]
+    .filter((f) => !f[4] || S.some((s) => s.egresos[f[4]]));
+  const th = document.createElement('tr'); th.append(Object.assign(document.createElement('th'), { textContent: 'Semana del' }));
+  S.forEach((s, i) => { const x = document.createElement('th'); x.textContent = fmt.fecha(s.lunes).slice(0, 5); x.style.cursor = 'pointer'; x.title = 'Ver clientes'; x.onclick = () => { cfSemSel = i; topSemana(); }; th.append(x); });
+  th.append(Object.assign(document.createElement('th'), { textContent: 'Total' })); $('#hCf').replaceChildren(th);
+  const tb = $('#tCf'); tb.replaceChildren();
+  for (const [l, k, signo, cls] of filas) {
+    const tr = document.createElement('tr'); if (cls) tr.className = cls;
+    tr.append(Object.assign(document.createElement('td'), { textContent: l }));
+    const vals = S.map((s) => (typeof k === 'function' ? k(s) : s[k]));
+    vals.forEach((v) => { const td = document.createElement('td'); td.textContent = Math.abs(v) >= 5e4 ? mill(v) : '—'; if (v < 0 && signo === 0) td.className = 'neg'; tr.append(td); });
+    const td = document.createElement('td'); td.textContent = k === 'saldo' ? '' : mill(vals.reduce((a, b) => a + b, 0)); tr.append(td);
+    tb.append(tr);
+  }
+  topSemana();
+  $('#cfComo').replaceChildren(...[
+    'Cobranzas de la deuda: cada factura pendiente de la composición de saldos (al ' + fmt.fecha(corteActual) + ') se espera a los días que ese cliente tarda en pagar: su deuda dividida por lo que compró por día en los últimos 90 días (entre 7 y 120 días). Si no compró, se usan los ' + P.dso + ' días promedio de la empresa.',
+    'Lo que ya pasó ese plazo y sigue sin cobrar (' + fmt.millones(P.atrasado) + ') va a la semana actual al ' + Math.round(P.cobrabilidad * 100) + ' % (' + fmt.millones(P.atrasadoSem1) + '). Las facturas de más de ' + P.dias_dudoso + ' días (' + fmt.millones(P.dudoso) + ') no se proyectan.',
+    'Ventas futuras: la venta diaria promedio de los últimos 3 meses completos (' + fmt.millones(P.ventaDia) + ' por día, con IVA), cobrada a ' + P.dso + ' días.',
+    P.hayProv ? 'Proveedores: se usan los vencimientos cargados en "Egresos con fecha".' : 'Proveedores: Finnegans no trae vencimientos, así que cada factura se paga a los ' + P.dpo + ' días promedio de pago. Lo atrasado (' + fmt.millones(P.provAtrasada) + ') se reparte en las primeras 4 semanas. La deuda de más de ' + P.dias_dudoso + ' días (' + fmt.millones(P.provVieja) + ', por ejemplo la del concurso) no se proyecta.',
+    'Compras futuras: la compra diaria promedio de los últimos 3 meses completos (' + fmt.millones(P.compraDia) + ' por día), pagada a ' + P.dpo + ' días.',
+    'Sueldos: el promedio pagado al personal en los últimos 3 meses (' + fmt.millones(P.sueldoSem) + ' por semana), salvo las semanas con sueldos cargados.',
+    'No incluye el personal en las cobranzas ni los asientos de ajuste de 50 M o más.'].map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+}
+function topSemana() {
+  const box = $('#cfTop'); if (!cf || !cf.P || cfSemSel == null) { box.textContent = ''; return; }
+  const s = cf.P.semanas[cfSemSel]; if (!s) return;
+  box.textContent = 'Semana del ' + fmt.fecha(s.lunes) + ': ' + (s.top.length ? 'se espera cobrar ' + fmt.millones(s.cobranzas) + ' de la deuda actual. Los que más: ' + s.top.map((t) => t.cliente + ' ' + fmt.millones(t.importe)).join(' · ') + '.' : 'no se espera cobrar nada de la deuda actual; lo que entra es de ventas futuras.');
+}
+$('#cfVerEj').onchange = () => { $('#cfVerEj').dataset.tocado = '1'; calcularCf(); };
+
+function dibujarListasCf() {
+  const ult = new Map(); for (const s of cfSaldos) if (!ult.has(s.cuenta)) ult.set(s.cuenta, s);
+  $('#lCuentas').replaceChildren(...[...ult.keys()].map((c) => new Option(c)));
+  borrables($('#tSaldos'), [...ult.values()], [{ k: 'cuenta' }, { k: 'fecha', l: true, f: fmt.fecha }, { k: 'saldo', f: fmt.pesos, cls: (v) => n(v) < 0 ? 'bad' : '' }], 'cf_saldos', 'Todavía no hay saldos cargados');
+  borrables($('#tEgr'), cfEgresos.filter((e) => e.fecha >= cf.lun0), [{ k: 'fecha', f: fmt.fecha }, { k: 'concepto', l: true }, { k: 'categoria', l: true, f: (v) => U.CATEGORIAS_EGRESO[v] || v }, { k: 'importe', f: fmt.pesos }], 'cf_egresos', 'Todavía no hay egresos cargados');
+}
+function borrables(tbody, filas, cols, tabla, vacio) {
+  U.tabla(tbody, filas, [...cols, { k: () => '' }], vacio);
+  if (!puedeCargarCf()) return;
+  [...tbody.children].forEach((tr, i) => { const f = filas[i]; if (!f) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.textContent = 'Borrar'; b.setAttribute('aria-label', 'Borrar');
+    b.onclick = async () => { if (!confirm('¿Borrar este renglón?')) return; const { error } = await sb.from(tabla).delete().eq('id', f.id); if (error) return alert(error.message); await cargarCashflow(); };
+    tr.lastChild.append(b); });
+}
+$('#eCat').replaceChildren(...Object.entries(U.CATEGORIAS_EGRESO).map(([k, l]) => new Option(l, k)));
+$('#sFecha').value = $('#eFecha').value = U.hoyISO();
+$('#sGuardar').onclick = async () => {
+  const fecha = $('#sFecha').value, cuenta = $('#sCuenta').value.trim(), saldo = leerNum($('#sSaldo').value);
+  if (!fecha || !cuenta || isNaN(saldo)) return alert('Completá fecha, cuenta y saldo.');
+  const { error } = await sb.from('cf_saldos').upsert({ fecha, cuenta, saldo }, { onConflict: 'fecha,cuenta' }); if (error) return alert(error.message);
+  $('#sSaldo').value = ''; $('#cfVerEj').checked = false; $('#cfVerEj').dataset.tocado = '1'; await cargarCashflow();
+};
+$('#eGuardar').onclick = async () => {
+  const fecha = $('#eFecha').value, concepto = $('#eConc').value.trim(), categoria = $('#eCat').value, importe = leerNum($('#eImp').value);
+  if (!fecha || !concepto || !(importe > 0)) return alert('Completá fecha, concepto e importe.');
+  const { error } = await sb.from('cf_egresos').insert({ fecha, concepto, categoria, importe }); if (error) return alert(error.message);
+  $('#eConc').value = $('#eImp').value = ''; $('#cfVerEj').checked = false; $('#cfVerEj').dataset.tocado = '1'; await cargarCashflow();
+};
+$('#ePegarBtn').onclick = async () => {
+  const filas = [], malas = [];
+  $('#ePegar').value.split(/\r?\n/).filter((l) => l.trim()).forEach((l, i) => {
+    const [f, c, cat, imp] = l.split('\t'); const fecha = leerFecha(f), importe = leerNum(imp), k = String(cat || '').trim().toLowerCase();
+    const categoria = U.CATEGORIAS_EGRESO[k] ? k : Object.keys(U.CATEGORIAS_EGRESO).find((x) => U.CATEGORIAS_EGRESO[x].toLowerCase() === k) || 'otros';
+    if (fecha && (c || '').trim() && importe > 0) filas.push({ fecha, concepto: c.trim(), categoria, importe }); else malas.push(i + 1);
+  });
+  if (!filas.length) return ($('#ePegarRes').textContent = 'No se entendió ningún renglón.');
+  const { error } = await sb.from('cf_egresos').insert(filas); if (error) return alert(error.message);
+  $('#ePegarRes').textContent = plural(filas.length, 'egreso agregado', 'egresos agregados') + (malas.length ? '. No se entendieron los renglones ' + malas.join(', ') : '.');
+  $('#ePegar').value = ''; $('#cfVerEj').checked = false; $('#cfVerEj').dataset.tocado = '1'; await cargarCashflow();
+};
+$('#pGuardar').onclick = async () => {
+  const cob = leerNum(String($('#pCob').value).replace('%', '')), dud = leerNum($('#pDud').value), ale = leerNum($('#pAle').value);
+  if (!(cob >= 0 && cob <= 100) || !(dud > 0) || !(ale > 0)) return ($('#pRes').textContent = 'Revisá los valores: el % va de 0 a 100 y los días tienen que ser mayores que 0.');
+  for (const [clave, valor] of [['cobrabilidad', cob / 100], ['dias_dudoso', Math.round(dud)], ['alerta_mora', Math.round(ale)]]) {
+    const { error } = await sb.from('cf_param').update({ valor }).eq('clave', clave); if (error) return ($('#pRes').textContent = error.message);
+    cfParam[clave] = valor;
+  }
+  alertaDef = cfParam.alerta_mora; $('#pRes').textContent = 'Guardado.'; calcularCf(); dibujarClientes();
+};
+$('#fotoBtn').onclick = async () => {
+  if (!cf || !cf.P) return;
+  if ($('#cfVerEj').checked) return ($('#fotoRes').textContent = 'Sacá "Ver con datos de ejemplo" antes de guardar la foto.');
+  const hoy = U.hoyISO(), filas = [];
+  for (const s of cf.P.semanas) for (const [k, v] of [['cobranzas', s.cobranzas + s.ventas_futuras], ['egresos', s.total_egresos]]) filas.push({ foto: hoy, semana: s.lunes, concepto: k, importe: Math.round(v * 100) / 100 });
+  const { error } = await sb.from('cf_fotos').upsert(filas, { onConflict: 'foto,semana,concepto' });
+  $('#fotoRes').textContent = error ? error.message : 'Foto guardada (' + fmt.fecha(hoy) + ').'; compararReal().catch(() => {});
+};
+// Proyectado (última foto sacada antes de esa semana) contra real (mayores de cajas y bancos)
+async function compararReal() {
+  if (!haySql) return U.tabla($('#tReal'), [], [{ k: 'x' }], 'Falta correr el script SQL.');
+  const desde = U.sumarDias(cf.lun0, -56);
+  const [fo, re] = await Promise.all([sb.from('cf_fotos').select('foto,semana,concepto,importe').gte('semana', desde).lt('semana', cf.lun0).order('foto'), sb.rpc('fin_real_semanal', { p_desde: desde })]);
+  const sem = new Map();
+  for (const f of fo.data || []) { if (f.foto > f.semana) continue; const s = sem.get(f.semana) || { semana: f.semana }; s['p_' + f.concepto] = n(f.importe); sem.set(f.semana, s); }
+  for (const r of re.data || []) { if (r.semana >= cf.lun0) continue; const s = sem.get(r.semana) || { semana: r.semana }; if (r.categoria === 'cobranzas') s.r_cobranzas = (s.r_cobranzas || 0) + n(r.ingresos); s.r_egresos = (s.r_egresos || 0) + n(r.egresos); sem.set(r.semana, s); }
+  const filas = [...sem.values()].sort((a, b) => (a.semana < b.semana ? 1 : -1));
+  const f = (v) => (v == null ? '—' : fmt.millones(v));
+  U.tabla($('#tReal'), filas, [{ k: 'semana', f: fmt.fecha }, { k: 'p_cobranzas', f }, { k: 'r_cobranzas', f }, { k: 'p_egresos', f }, { k: 'r_egresos', f }], 'Todavía no hay fotos guardadas ni semanas pasadas para comparar.');
 }
 
 // ---------- Carga de Excel ----------
@@ -267,6 +577,7 @@ $('#btnImportar').onclick = async () => {
 
 (async () => {
   const s = await exigirPanel('finanzas'); if (!s) return;
+  perfilActual = s.perfil;
   $('#tabCargar').hidden = !puedeSolapa(s.perfil, 'finanzas', 'cargar');
   aplicarSolapas(s.perfil, 'finanzas');
   try { await cargarDatos(); } catch (e) { $('#sub').textContent = 'No se pudieron leer los datos: ' + (e.message || e); }

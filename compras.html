@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compras · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=20261219a">
+<style>
+label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
+label.campo input,label.campo select{width:100%;color:var(--ink)}
+label.chk{display:inline-flex;gap:10px;align-items:center;min-height:44px;color:var(--ink)}
+label.chk input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
+.s-bajo{color:var(--bad)}.s-justo{color:var(--warn)}.s-ok{color:var(--ok)}.s-nada{color:var(--mut)}
+.cabcard{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cabcard h2{flex:1 1 auto}
+.semana{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.semana b{font:600 clamp(18px,2.2vw,24px) "Inter Tight",Inter,sans-serif;text-align:center}
+.semana button{min-width:44px;padding:0 12px}
+input.cant{width:110px;text-align:right;font-variant-numeric:tabular-nums}
+select.mini{min-height:40px;padding:4px 8px}
+tr.grupo td{background:var(--bg3);color:var(--acc);font-weight:600;text-align:left;font-size:14px;letter-spacing:.02em}
+tr.total td{font-weight:600;border-bottom:2px solid var(--line)}
+tr.det td{background:var(--bg);color:var(--mut);font-size:14px;white-space:normal;text-align:left}
+table.clic tbody tr.fila{cursor:pointer}table.clic tbody tr.fila:hover td{background:var(--bg3)}
+td.num1{font-variant-numeric:tabular-nums}
+.sucio{color:var(--warn);font-size:14px}
+.scroll.libre{max-height:none}
+.necgrid{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:1500px){.necgrid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.grandes{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.grandes button{min-height:60px;font-size:18px;flex:1 1 180px;border-radius:14px}
+.grandes button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a0f1f;font-weight:700}
+.prog{font:600 17px "Inter Tight",Inter,sans-serif}
+tr.lleno td{color:var(--ink)}tr.vacio-r td:nth-child(2){color:var(--mut)}
+input.rc{width:130px;text-align:right;font-size:18px;min-height:48px}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.err{color:var(--bad);font-size:15px}
+dialog{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:0;width:min(560px,96vw);max-height:94vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog .cab{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+dialog .cab h2{flex:1;font-size:22px}
+dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;background:var(--bg3);border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 18px;border-radius:12px;max-width:min(560px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.mal{border-left-color:var(--bad)}
+.demo{background:var(--warn);color:#1a0f1f;text-align:center;font-weight:600;padding:6px 12px;font-size:14px}
+#imp{display:none}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff!important;color:#000!important}
+  body>*:not(#imp){display:none!important}
+  #imp{display:block;font:12px/1.4 Inter,Arial,sans-serif;color:#000}
+  #imp .hoja{page-break-after:always}
+  #imp .hoja:last-child{page-break-after:auto}
+  #imp h1{font-size:20px;margin:0}
+  #imp .emp{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px;gap:12px}
+  #imp .datos{display:flex;gap:28px;margin:8px 0 10px;font-size:13px}
+  #imp table{width:100%;border-collapse:collapse}
+  #imp th,#imp td{border:1px solid #888;padding:5px 6px;color:#000;text-align:left;white-space:normal;font-size:12.5px}
+  #imp th{background:#eee}
+  #imp td.n{width:28px;text-align:center}
+  #imp td.vac{height:30px;width:110px}
+  #imp td.r{text-align:right}
+  #imp tr.g td{background:#eee;font-weight:700}
+}
+</style>
+</head>
+<body>
+<div class="demo" id="demoBanner" hidden>Vista previa con datos de ejemplo — no está conectada a la base</div>
+<header class="barra">
+  <a class="volver" href="index.html">← Inicio</a>
+  <div><h1>Compras</h1><p class="mut" id="sub">Cargando…</p></div>
+  <span class="esp"></span>
+  <button type="button" id="actualizar">Actualizar</button>
+  <button type="button" id="salir">Salir</button>
+</header>
+<nav class="tabs" role="tablist" id="tabs">
+  <button type="button" role="tab" data-t="necesidad" aria-selected="false">Necesidad de la semana</button>
+  <button type="button" role="tab" data-t="insumos" aria-selected="false">Stock de insumos</button>
+  <button type="button" role="tab" data-t="recuento" aria-selected="false">Cargar recuento</button>
+  <button type="button" role="tab" data-t="planillas" aria-selected="false">Planillas de recuento</button>
+  <button type="button" role="tab" data-t="config" aria-selected="false">Configurar</button>
+</nav>
+
+<main>
+  <div class="card" id="sinAcceso" hidden><p>Tu perfil no tiene habilitada ninguna parte de Compras.</p></div>
+  <div class="aviso" id="avisoProd" hidden></div>
+
+  <!-- ============ NECESIDAD ============ -->
+  <section data-s="necesidad" hidden>
+    <div class="card">
+      <div class="cabcard">
+        <div class="semana">
+          <button type="button" id="semAnt" aria-label="Semana anterior">◀</button>
+          <b id="semTxt"></b>
+          <button type="button" id="semSig" aria-label="Semana siguiente">▶</button>
+        </div>
+        <span class="esp" style="flex:1"></span>
+        <span class="mut" id="planInfo"></span>
+      </div>
+      <div class="kpis" id="necKpis" style="margin-top:14px"></div>
+    </div>
+
+    <div class="necgrid">
+      <div class="card">
+        <div class="cabcard"><h2>Producción de la semana</h2><span class="sucio" id="planSucio" hidden>● Sin guardar</span></div>
+        <p class="nota">Secos y embutidos en picadas, jamonería en tandas o kilos, lomos y pancetas en kilos. Enter pasa al renglón de abajo.</p>
+        <div class="scroll libre"><table><thead><tr><th class="l">Producto</th><th>Cantidad</th><th class="l">Se carga en</th><th>Kilos</th></tr></thead><tbody id="planBody"></tbody></table></div>
+        <div class="acciones" id="planAcc">
+          <button type="button" class="pri" id="planGuardar">Guardar</button>
+          <button type="button" id="planCopiar">Copiar la semana anterior</button>
+          <button type="button" id="planBorrar">Vaciar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cabcard"><h2>Lo que vas a necesitar</h2>
+          <button type="button" id="necCopiar">Copiar para Excel</button>
+          <button type="button" id="necImprimir">Imprimir</button>
+        </div>
+        <p class="nota">Total bruto por fórmula, sin restar el stock. El stock y el mínimo están solo de referencia. Tocá un renglón para ver de qué productos sale.</p>
+        <div class="scroll libre"><table class="clic"><thead><tr><th class="l">Materia prima</th><th>Necesidad</th><th>Stock hoy</th><th>Mínimo</th><th class="l">Estado</th></tr></thead><tbody id="necBody"></tbody></table></div>
+        <div id="semiWrap" hidden>
+          <p class="nota" style="margin-top:16px">Semielaborados que se arman en planta. Ya están abiertos en sus materias primas en la tabla de arriba:</p>
+          <div class="scroll"><table><thead><tr><th class="l">Semielaborado</th><th>Kilos a armar</th></tr></thead><tbody id="semiBody"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STOCK DE INSUMOS ============ -->
+  <section data-s="insumos" hidden>
+    <div class="kpis" id="insKpis"></div>
+    <div class="card">
+      <div class="cabcard"><h2>Insumos que no salen de la producción</h2>
+        <button type="button" id="ingNuevo">Cargar ingreso</button>
+        <button type="button" id="insCopiar">Copiar para Excel</button>
+      </div>
+      <p class="nota">Stock = último recuento + lo que entró después. Consumo semanal = recuento anterior + lo que entró en el medio − último recuento, llevado a 7 días.</p>
+      <div class="filtros">
+        <select id="insDep" aria-label="Depósito"></select>
+        <select id="insEst" aria-label="Estado"><option value="">Todos los estados</option><option value="bajo">Bajo el mínimo</option><option value="justo">Justos</option><option value="ok">Holgados</option><option value="nada">Sin recuento o sin mínimo</option></select>
+        <input id="insBus" type="search" placeholder="Buscar insumo" aria-label="Buscar insumo">
+      </div>
+      <div class="scroll"><table><thead><tr><th class="l">Insumo</th><th class="l">Depósito</th><th class="l">Unidad</th><th class="l">Último recuento</th><th>Contado</th><th>Entró después</th><th>Stock</th><th>Consumo / semana</th><th>Mínimo</th><th class="l">Estado</th></tr></thead><tbody id="insBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ CARGAR RECUENTO ============ -->
+  <section data-s="recuento" hidden>
+    <div class="card">
+      <h2>¿Qué depósito vas a cargar?</h2>
+      <p class="nota">La lista está en el mismo orden que la planilla impresa: escribí el número y apretá Enter.</p>
+      <div class="grandes" id="rcDeps"></div>
+    </div>
+    <div class="card" id="rcCard" hidden>
+      <div class="cabcard"><h2 id="rcTit"></h2><span class="prog" id="rcProg"></span></div>
+      <div class="form" style="margin-top:12px">
+        <label class="campo">Fecha del recuento<input type="date" id="rcFecha"></label>
+        <label class="campo">Quién contó<input type="text" id="rcQuien" autocomplete="off"></label>
+        <label class="campo">Comentario<input type="text" id="rcCom" autocomplete="off"></label>
+      </div>
+      <div class="scroll"><table><thead><tr><th class="l">#</th><th class="l">Insumo</th><th class="l">Unidad</th><th>Recuento anterior</th><th>Cantidad</th></tr></thead><tbody id="rcBody"></tbody></table></div>
+      <p class="err" id="rcErr" hidden></p>
+      <div class="acciones"><button type="button" class="pri" id="rcGuardar">Guardar recuento</button><button type="button" id="rcCancelar">Cancelar</button></div>
+    </div>
+    <div class="card">
+      <h2>Últimos recuentos</h2>
+      <div class="scroll"><table><thead><tr><th class="l">Fecha</th><th class="l">Depósito</th><th class="l">Contó</th><th>Renglones</th><th class="l">Comentario</th></tr></thead><tbody id="rcHist"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ PLANILLAS ============ -->
+  <section data-s="planillas" hidden>
+    <div class="card">
+      <h2>Planillas para el recuento semanal</h2>
+      <p class="nota">Sale una hoja por depósito con todos sus insumos, para que el que cuenta vaya renglón por renglón y no se olvide ninguno.</p>
+      <div class="form" style="margin-top:12px"><label class="campo">Fecha que va impresa<input type="date" id="plFecha"></label></div>
+      <div id="plDeps" style="display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px"></div>
+      <div class="acciones"><button type="button" class="pri" id="plImprimir">Imprimir planillas</button><button type="button" id="plTodos">Marcar todos</button></div>
+    </div>
+  </section>
+
+  <!-- ============ CONFIGURAR ============ -->
+  <section data-s="config" hidden>
+    <div class="grid2">
+      <div class="card">
+        <div class="cabcard"><h2>Depósitos</h2><button type="button" id="depNuevo">Agregar depósito</button></div>
+        <p class="nota">El orden es el de las planillas impresas.</p>
+        <div class="scroll"><table class="clic"><thead><tr><th>Orden</th><th class="l">Depósito</th><th>Insumos</th><th class="l">Estado</th></tr></thead><tbody id="depBody"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="cabcard"><h2>Mínimos de materias primas</h2><button type="button" class="pri" id="minGuardar">Guardar mínimos</button></div>
+        <p class="nota">Solo para el semáforo de la necesidad semanal. Las materias primas salen de Producción.</p>
+        <div class="scroll"><table><thead><tr><th class="l">Materia prima</th><th class="l">Unidad</th><th>Stock hoy</th><th>Mínimo</th></tr></thead><tbody id="minBody"></tbody></table></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="cabcard"><h2>Insumos</h2><select id="cfgInsDep" aria-label="Depósito"></select><button type="button" id="insNuevo">Agregar insumo</button></div>
+      <p class="nota">Tocá un insumo para cambiarlo. Los que se dan de baja no salen en las planillas.</p>
+      <div class="scroll"><table class="clic"><thead><tr><th>Orden</th><th class="l">Insumo</th><th class="l">Unidad</th><th class="l">Depósito</th><th>Mínimo</th><th class="l">Proveedor</th><th class="l">Cód. Finnegans</th><th class="l">Estado</th></tr></thead><tbody id="cfgInsBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="cabcard"><h2>Productos para el plan semanal</h2><button type="button" class="pri" id="cfgProdGuardar">Guardar cambios</button></div>
+      <p class="nota">"Kg por picada o tanda" pasa la cantidad a kilos. "Kg de la fórmula" son los kilos para los que está escrita la fórmula en Producción (una picada = 70). Los productos y las fórmulas se cambian en Producción → Configurar.</p>
+      <div class="scroll libre"><table><thead><tr><th class="l">Producto</th><th class="l">Familia</th><th class="l">Fórmula</th><th class="l">Se carga en</th><th>Kg por picada o tanda</th><th>Kg de la fórmula</th><th class="l">En el plan</th></tr></thead><tbody id="cfgProdBody"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="fForm"><div class="cab"><h2 id="fTit"></h2><button type="button" id="fCerrar" aria-label="Cerrar">✕</button></div><div class="cuerpo"><div class="form" id="fCampos"></div><p class="err" id="fErr" hidden></p><div class="acciones" style="margin-top:0"><button type="submit" class="pri">Guardar</button><button type="button" id="fCanc">Cancelar</button></div></div></form></dialog>
+<div id="toast" hidden role="status"></div>
+<div id="imp"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=20261219a"></script>
+<script src="comun.js?v=20261219a"></script>
+<script src="util.js?v=20261219a"></script>
+<script>
+(async () => {
+const DEMO = !!window.DEMO;
+const $ = (s) => document.querySelector(s);
+const F = U.fmt, HOY = U.hoyISO;
+const MODO = { picadas: 'Picadas', tandas: 'Tandas', kg: 'Kilos' };
+const GRUPO = { picadas: 'Secos y embutidos · picadas', tandas: 'Jamonería · tandas o kilos', kg: 'Lomos y pancetas · kilos' };
+const EST = { bajo: ['Bajo el mínimo', 's-bajo'], justo: ['Justo', 's-justo'], ok: ['Holgado', 's-ok'], sinmin: ['Sin mínimo', 's-nada'], sindato: ['Sin dato', 's-nada'] };
+const n1 = (v) => (v === null || v === undefined || !isFinite(v) ? '—' : Number(v).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+const nU = (v, u) => (v === null || v === undefined || !isFinite(v) ? '—' : /^kg|kilo/i.test(u || 'kg') ? n1(v) : Number(v).toLocaleString('es-AR', { maximumFractionDigits: 2 }));
+const parseNum = (s) => { const t = String(s ?? '').trim().replace(/\./g, '').replace(',', '.'); if (t === '') return null; const x = Number(t); return isFinite(x) && x >= 0 ? x : NaN; };
+const fmtIn = (v) => (v === null || v === undefined ? '' : String(v).replace('.', ','));
+const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+function h(tag, attrs, ...hijos) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of hijos.flat()) if (c !== null && c !== undefined && c !== false) el.append(c.nodeType ? c : String(c));
+  return el;
+}
+const poner = (el, ...xs) => el.replaceChildren(...xs.flat().filter((x) => x !== null && x !== undefined && x !== false));
+const chip = (k) => h('span', { class: 'chip ' + EST[k][1] }, EST[k][0]);
+const td = (txt, cls) => h('td', { class: cls || null }, txt);
+const vacioFila = (cols, txt) => h('tr', {}, h('td', { class: 'vacio', colspan: cols }, txt));
+let tt;
+function toast(txt, mal) { const t = $('#toast'); t.textContent = txt; t.classList.toggle('mal', !!mal); t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), mal ? 7000 : 4000); }
+const errTxt = (e) => (e && (e.message || e.error_description)) || String(e);
+async function rpc(fn, a) { const { data, error } = await sb.rpc(fn, a || {}); if (error) throw error; return data; }
+async function q(p) { const { data, error } = await p; if (error) throw error; return data; }
+function copiar(filas) {
+  const txt = filas.map((f) => f.join('\t')).join('\n');
+  navigator.clipboard.writeText(txt).then(() => toast('Copiado. Pegalo en Excel.'), () => toast('No se pudo copiar', true));
+}
+
+// ---------- fechas de la semana (semana = lunes) ----------
+const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dt = (s) => new Date(s + 'T12:00:00');
+const sumarDias = (s, n) => { const d = dt(s); d.setDate(d.getDate() + n); return iso(d); };
+const lunesDe = (s) => { const d = dt(s); return sumarDias(s, -((d.getDay() + 6) % 7)); };
+const proximoLunes = () => sumarDias(lunesDe(HOY()), 7);
+const ddmm = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
+
+// ---------- sesión y permisos ----------
+const s = await exigirPanel('compras');
+if (!s) return;
+if (DEMO) $('#demoBanner').hidden = false;
+$('#salir').onclick = async () => { if (!DEMO) await sb.auth.signOut(); location.href = 'index.html'; };
+const puede = (t) => puedeSolapa(s.perfil, 'compras', t);
+const visibles = aplicarSolapas(s.perfil, 'compras');
+if (!visibles.length) { $('#sinAcceso').hidden = false; $('#sub').textContent = ''; return; }
+const P_CONFIG = puede('config'), P_PLAN = puede('necesidad'), P_REC = puede('recuento'), P_ING = puede('insumos') || puede('recuento');
+
+// =====================================================================
+// Acceso a datos. En la vista previa (DEMO) todo vive en memoria.
+// =====================================================================
+const API = DEMO ? apiDemo() : {
+  base: async () => {
+    const [dep, ins, cfg, min, prod, rec, pl] = await Promise.all([
+      U.traerTodo(() => sb.from('compras_depositos').select('*').order('orden').order('nombre')),
+      U.traerTodo(() => sb.from('v_compras_insumos').select('*').order('deposito_orden').order('orden').order('nombre')),
+      U.traerTodo(() => sb.from('compras_prod_config').select('*')),
+      U.traerTodo(() => sb.from('compras_mp_minimos').select('*')),
+      rpc('compras_leer_prod'),
+      q(sb.from('compras_recuentos').select('*, compras_recuento_items(count)').order('fecha', { ascending: false }).order('id', { ascending: false }).limit(30)),
+      q(sb.from('compras_plan').select('actualizado_en').order('actualizado_en', { ascending: false }).limit(1))]);
+    return { dep, ins, cfg, min, prod, rec: rec.map((r) => ({ ...r, items: (r.compras_recuento_items[0] || {}).count || 0 })), ultPlan: pl[0] && pl[0].actualizado_en };
+  },
+  plan: (sem) => U.traerTodo(() => sb.from('compras_plan').select('*').eq('semana', sem)),
+  guardarPlan: (sem, items) => rpc('compras_guardar_plan', { p_semana: sem, p_items: items }),
+  guardarRecuento: (o) => rpc('compras_guardar_recuento', { p_fecha: o.fecha, p_deposito: o.deposito_id, p_contado_por: o.contado_por, p_comentario: o.comentario, p_items: o.items }),
+  guardarIngreso: (o) => q(sb.from('compras_ingresos').insert(o)),
+  guardarDeposito: (o) => (o.id ? q(sb.from('compras_depositos').update(sinId(o)).eq('id', o.id)) : q(sb.from('compras_depositos').insert(sinId(o)))),
+  guardarInsumo: (o) => (o.id ? q(sb.from('compras_insumos').update(sinId(o)).eq('id', o.id)) : q(sb.from('compras_insumos').insert(sinId(o)))),
+  guardarCfg: (rows) => q(sb.from('compras_prod_config').upsert(rows)),
+  guardarMin: (rows) => q(sb.from('compras_mp_minimos').upsert(rows)),
+};
+function sinId(o) { const c = { ...o }; delete c.id; return c; }
+
+// =====================================================================
+// Lectura de Producción: productos, materias, fórmulas y stock.
+// compras_leer_prod() devuelve las tablas tal cual; acá se reconocen las columnas.
+// =====================================================================
+const pick = (o, ks) => { for (const k of ks) if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; return undefined; };
+function leerProduccion(raw) {
+  const avisos = [];
+  raw = raw || {};
+  if (!raw.prod_productos || !raw.prod_formulas) avisos.push('Todavía no están las tablas de Producción (16_produccion.sql). La necesidad semanal aparece cuando estén cargados los productos y las fórmulas.');
+  const idx = (lista, ks) => { const m = new Map(); for (const x of lista) for (const k of ks) { const v = x._raw[k]; if (v !== undefined && v !== null && v !== '') { const key = norm(v); if (!m.has(key)) m.set(key, x); } } return m; };
+  const productos = (raw.prod_productos || []).filter((p) => p.activo !== false).map((p) => ({
+    _raw: p, id: String(pick(p, ['id', 'codigo', 'sigla', 'producto'])),
+    nombre: String(pick(p, ['nombre', 'descripcion', 'producto', 'codigo']) || ''),
+    familia: String(pick(p, ['familia', 'linea', 'tipo', 'circuito', 'rubro', 'categoria']) || ''),
+    kg_base: Number(pick(p, ['kg_base', 'kg_picada', 'base_kg', 'kg_formula', 'kg_receta'])) || null }));
+  const materias = (raw.prod_materias || []).filter((m) => m.activo !== false).map((m) => ({
+    _raw: m, id: String(pick(m, ['id', 'codigo', 'sigla', 'materia'])),
+    nombre: String(pick(m, ['nombre', 'descripcion', 'materia', 'sigla']) || ''),
+    unidad: String(pick(m, ['unidad', 'um', 'unidad_medida']) || 'kg'),
+    categoria: String(pick(m, ['categoria', 'tipo', 'grupo', 'familia', 'clase']) || 'Materias primas') }));
+  const pIdx = idx(productos, ['id', 'codigo', 'sigla', 'nombre']);
+  const mIdx = idx(materias, ['id', 'codigo', 'sigla', 'nombre']);
+  const formulas = new Map(); let sinMat = 0;
+  for (const f of raw.prod_formulas || []) {
+    const pr = pIdx.get(norm(pick(f, ['producto_id', 'producto', 'producto_codigo', 'id_producto', 'codigo_producto'])));
+    let mRef = pick(f, ['materia_id', 'materia', 'materia_codigo', 'insumo_id', 'insumo', 'id_materia', 'codigo_materia']);
+    let ma = mIdx.get(norm(mRef));
+    const cant = Number(pick(f, ['cantidad', 'kg', 'cantidad_kg', 'kg_picada', 'cant', 'por_picada']));
+    if (!pr || !isFinite(cant)) continue;
+    if (!ma) { if (mRef === undefined) { sinMat++; continue; } ma = { id: 'x:' + mRef, nombre: String(mRef), unidad: 'kg', categoria: 'Materias primas', _raw: {} }; materias.push(ma); mIdx.set(norm(mRef), ma); }
+    if (!formulas.has(pr.id)) formulas.set(pr.id, []);
+    formulas.get(pr.id).push({ materia: ma.id, cant });
+  }
+  if (sinMat) avisos.push(sinMat + ' renglones de fórmula sin materia prima reconocible.');
+  // Stock por materia (si Producción lo deja leer)
+  let stock = null;
+  let filas = raw.prod_stock;
+  if (Array.isArray(filas) && filas.length === 1 && Array.isArray(filas[0])) filas = filas[0];
+  if (Array.isArray(filas) && filas.length && typeof filas[0] === 'object') {
+    stock = new Map();
+    for (const r of filas) {
+      const ma = mIdx.get(norm(pick(r, ['materia_id', 'materia', 'materia_codigo', 'sigla', 'id_materia', 'item_id', 'item'])));
+      const v = Number(pick(r, ['kg', 'saldo', 'stock', 'cantidad', 'kg_stock', 'total', 'saldo_kg']));
+      if (ma && isFinite(v)) stock.set(ma.id, (stock.get(ma.id) || 0) + v);
+    }
+  } else if (raw.prod_stock_error || raw.prod_formulas) avisos.push('No se pudo leer el stock de Producción, así que la columna "Stock hoy" queda vacía.');
+  // Semielaborados: una materia que también es un producto con fórmula (papilla, emulsión de cuero)
+  const semi = new Map();
+  for (const m of materias) { const p = productos.find((x) => norm(x.nombre) === norm(m.nombre) && formulas.has(x.id)); if (p) semi.set(m.id, p.id); }
+  return { productos, materias, formulas, stock, semi, avisos, matDe: (id) => materias.find((m) => m.id === id) };
+}
+
+// =====================================================================
+// Estado
+// =====================================================================
+let DEP = [], INS = [], REC = [], PROD = leerProduccion({}), CFGROWS = new Map(), MIN = new Map(), ULTPLAN = null;
+let SEM = proximoLunes(), PLAN = new Map(), PLAN_SUCIO = false, ABIERTA = null;
+const depDe = (id) => DEP.find((d) => d.id === id);
+
+function modoSugerido(p) {
+  const t = norm(p.familia + ' ' + p.nombre);
+  if (/lomo|panceta/.test(t)) return 'kg';
+  if (/(jamon|inyec|cocid|paleta)/.test(t) && !/(salam|crudo|seco)/.test(t)) return 'tandas';
+  return 'picadas';
+}
+function cfg(pid) {
+  const r = CFGROWS.get(pid); const p = PROD.productos.find((x) => x.id === pid) || { familia: '', nombre: '' };
+  const modo = r ? r.modo : modoSugerido(p);
+  return {
+    modo, kg_unidad: r ? Number(r.kg_unidad) : (modo === 'tandas' ? 500 : 70),
+    kg_base: r ? Number(r.kg_base) : (p.kg_base || (modo === 'tandas' ? 500 : modo === 'kg' ? 100 : 70)),
+    en_plan: r ? r.en_plan : !/papilla|cuero|emulsi|salmuera/.test(norm(p.nombre)), guardado: !!r };
+}
+const kgDe = (pid, modo, cant) => (modo === 'kg' ? cant : cant * cfg(pid).kg_unidad);
+
+async function cargar() {
+  $('#actualizar').disabled = true;
+  try {
+    const b = await API.base();
+    DEP = b.dep; INS = b.ins; REC = b.rec; ULTPLAN = b.ultPlan;
+    CFGROWS = new Map(b.cfg.map((r) => [r.producto, r]));
+    MIN = new Map(b.min.map((r) => [r.materia, Number(r.minimo)]));
+    PROD = leerProduccion(b.prod);
+    const av = $('#avisoProd'); av.hidden = !PROD.avisos.length; av.textContent = PROD.avisos.join(' ');
+    await cargarPlan();
+    const ultRec = REC[0] && REC[0].fecha;
+    $('#sub').textContent = 'Último recuento: ' + (ultRec ? F.fecha(ultRec) : 'ninguno todavía') + ' · Último plan guardado: ' + (ULTPLAN ? F.fechaHora(ULTPLAN) : 'ninguno todavía')
+      + ' · Actualizado ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    dibujar();
+  } catch (e) {
+    $('#sub').textContent = 'No se pudo leer Compras: ' + errTxt(e) + (/compras_|cp_ver|does not exist|schema cache/i.test(errTxt(e)) ? ' — falta correr 17_compras.sql en Supabase.' : '');
+  } finally { $('#actualizar').disabled = false; }
+}
+async function cargarPlan() {
+  const filas = await API.plan(SEM);
+  PLAN = new Map(filas.map((r) => [r.producto, { modo: r.modo, cantidad: Number(r.cantidad) }]));
+  PLAN_SUCIO = false;
+}
+$('#actualizar').onclick = cargar;
+
+// ---------- solapas ----------
+let TAB = null;
+for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => abrirTab(b.dataset.t);
+function abrirTab(t) {
+  TAB = t;
+  for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', b.dataset.t === t);
+  for (const sec of document.querySelectorAll('section[data-s]')) sec.hidden = sec.dataset.s !== t;
+  dibujar();
+}
+function dibujar() {
+  if (TAB === 'necesidad') dibNecesidad();
+  else if (TAB === 'insumos') dibInsumos();
+  else if (TAB === 'recuento') dibRecuento();
+  else if (TAB === 'planillas') dibPlanillas();
+  else if (TAB === 'config') dibConfig();
+}
+
+// =====================================================================
+// NECESIDAD DE LA SEMANA
+// =====================================================================
+function productosPlan() {
+  return PROD.productos.filter((p) => cfg(p.id).en_plan || PLAN.has(p.id))
+    .sort((a, b) => ['picadas', 'tandas', 'kg'].indexOf(cfg(a.id).modo) - ['picadas', 'tandas', 'kg'].indexOf(cfg(b.id).modo) || a.nombre.localeCompare(b.nombre, 'es'));
+}
+function calcular() {
+  const nec = new Map(), semiKg = new Map();
+  const add = (mid, v, pid) => { if (!nec.has(mid)) nec.set(mid, { total: 0, por: new Map() }); const x = nec.get(mid); x.total += v; x.por.set(pid, (x.por.get(pid) || 0) + v); };
+  function abrir(pid, kgP, origen, prof) {
+    const base = cfg(pid).kg_base;
+    for (const r of PROD.formulas.get(pid) || []) {
+      const v = r.cant * kgP / base;
+      const sp = prof < 3 && PROD.semi.get(r.materia);
+      if (sp && sp !== pid) { semiKg.set(r.materia, (semiKg.get(r.materia) || 0) + v); abrir(sp, v, origen, prof + 1); }
+      else add(r.materia, v, origen);
+    }
+  }
+  let kgTot = 0, picadas = 0, sinFormula = [];
+  for (const [pid, it] of PLAN) {
+    if (!(it.cantidad > 0)) continue;
+    const k = kgDe(pid, it.modo, it.cantidad); kgTot += k;
+    if (it.modo === 'picadas') picadas += it.cantidad;
+    if (!PROD.formulas.has(pid)) { const p = PROD.productos.find((x) => x.id === pid); sinFormula.push(p ? p.nombre : pid); continue; }
+    abrir(pid, k, pid, 0);
+  }
+  return { nec, semiKg, kgTot, picadas, sinFormula };
+}
+// Orden de las categorías: carnes, especias y aditivos, tripas y envoltorios, el resto
+function ordenCat(c) { const t = norm(c); return /carne|cerdo|vacun|grasa|tocino/.test(t) ? 0 : /especia|aditiv|condiment|premezcla/.test(t) ? 1 : /tripa|envolt|bolsa|film/.test(t) ? 2 : 3; }
+function estadoStock(stock, min) {
+  if (!(min > 0)) return 'sinmin';
+  if (stock === null || stock === undefined) return 'sindato';
+  if (stock < min) return 'bajo';
+  if (stock < min * 1.5) return 'justo';
+  return 'ok';
+}
+const stockMat = (mid) => (PROD.stock ? (PROD.stock.has(mid) ? PROD.stock.get(mid) : 0) : null);
+
+function dibNecesidad() {
+  const lun = SEM, sab = sumarDias(SEM, 5);
+  $('#semTxt').textContent = 'Semana del ' + ddmm(lun) + ' al ' + ddmm(sab);
+  const prox = proximoLunes();
+  $('#planInfo').textContent = SEM === prox ? 'La semana que viene' : SEM === lunesDe(HOY()) ? 'Esta semana' : SEM < lunesDe(HOY()) ? 'Semana pasada' : '';
+  $('#planSucio').hidden = !PLAN_SUCIO;
+  $('#planAcc').hidden = !P_PLAN;
+  dibPlan();
+  dibResultado();
+}
+function dibPlan() {
+  const tb = $('#planBody'); const prods = productosPlan();
+  if (!prods.length) { poner(tb, vacioFila(4, PROD.productos.length ? 'No hay productos marcados para el plan (Configurar → Productos).' : 'Todavía no hay productos cargados en Producción.')); return; }
+  const filas = []; let grupo = null, sub = 0;
+  const cierre = () => { if (grupo) filas.push(h('tr', { class: 'total' }, td('Total ' + GRUPO[grupo].split(' · ')[0].toLowerCase(), 'l'), td(''), td(''), td(n1(sub) + ' kg', 'num1'))); };
+  for (const p of prods) {
+    const c = cfg(p.id);
+    if (c.modo !== grupo) { cierre(); grupo = c.modo; sub = 0; filas.push(h('tr', { class: 'grupo' }, h('td', { colspan: 4 }, GRUPO[grupo]))); }
+    const it = PLAN.get(p.id) || { modo: c.modo === 'kg' ? 'kg' : c.modo, cantidad: null };
+    const k = it.cantidad > 0 ? kgDe(p.id, it.modo, it.cantidad) : 0; sub += k;
+    const kgTd = td(it.cantidad > 0 ? n1(k) : '—', 'num1');
+    const inp = h('input', { class: 'cant', inputmode: 'decimal', value: fmtIn(it.cantidad), 'aria-label': 'Cantidad de ' + p.nombre, disabled: !P_PLAN, 'data-p': p.id });
+    inp.oninput = () => {
+      const v = parseNum(inp.value);
+      inp.style.borderColor = Number.isNaN(v) ? 'var(--bad)' : '';
+      if (Number.isNaN(v)) return;
+      const cur = PLAN.get(p.id) || { modo: it.modo };
+      if (v === null || v === 0) PLAN.delete(p.id); else PLAN.set(p.id, { modo: cur.modo, cantidad: v });
+      marcarSucio(); kgTd.textContent = v > 0 ? n1(kgDe(p.id, cur.modo, v)) : '—'; dibResultado(); subtotales();
+    };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); const all = [...document.querySelectorAll('#planBody input.cant')]; const i = all.indexOf(inp); if (all[i + 1]) { all[i + 1].focus(); all[i + 1].select(); } } };
+    let uni;
+    if (c.modo === 'tandas') {
+      uni = h('select', { class: 'mini', disabled: !P_PLAN, 'aria-label': 'Unidad de ' + p.nombre }, h('option', { value: 'tandas' }, 'Tandas de ' + n1(c.kg_unidad).replace(',0', '') + ' kg'), h('option', { value: 'kg' }, 'Kilos'));
+      uni.value = it.modo;
+      uni.onchange = () => { const cur = PLAN.get(p.id); it.modo = uni.value; if (cur) { cur.modo = uni.value; kgTd.textContent = n1(kgDe(p.id, cur.modo, cur.cantidad)); } marcarSucio(); dibResultado(); subtotales(); };
+    } else uni = c.modo === 'picadas' ? 'Picadas de ' + n1(c.kg_unidad).replace(',0', '') + ' kg' : 'Kilos';
+    filas.push(h('tr', { 'data-modo': c.modo }, td(p.nombre + (PROD.formulas.has(p.id) ? '' : ' (sin fórmula)'), 'l'), h('td', {}, inp), h('td', { class: 'l' }, uni), kgTd));
+  }
+  cierre();
+  poner(tb, filas);
+}
+function subtotales() {
+  // recalcula los renglones "Total …" sin redibujar los campos
+  let sub = 0;
+  for (const tr of $('#planBody').children) {
+    if (tr.classList.contains('grupo')) sub = 0;
+    else if (tr.classList.contains('total')) tr.lastChild.textContent = n1(sub) + ' kg';
+    else { const t = parseNum((tr.lastChild.textContent || '').replace(/\./g, '')); if (t > 0) sub += t; }
+  }
+}
+function marcarSucio() { PLAN_SUCIO = true; $('#planSucio').hidden = false; }
+
+function dibResultado() {
+  const r = calcular();
+  const filas = [...r.nec.entries()].map(([mid, x]) => {
+    const m = PROD.matDe(mid) || { nombre: mid, unidad: 'kg', categoria: 'Materias primas' };
+    const st = stockMat(mid), min = MIN.get(mid) || 0;
+    return { mid, m, total: x.total, por: x.por, st, min, est: estadoStock(st, min) };
+  }).sort((a, b) => ordenCat(a.m.categoria) - ordenCat(b.m.categoria) || a.m.categoria.localeCompare(b.m.categoria, 'es') || b.total - a.total);
+  const bajo = filas.filter((f) => f.est === 'bajo').length;
+  poner($('#necKpis'),
+    kpi('Kilos a producir', n1(r.kgTot), r.picadas ? r.picadas.toLocaleString('es-AR') + ' picadas de secos' : 'Sin producción cargada'),
+    kpi('Materias primas', filas.length, 'Con necesidad esta semana'),
+    kpi('Bajo el mínimo', bajo, bajo ? 'Revisá antes de pedir' : 'Ninguna por debajo', bajo ? 'bad' : 'ok'),
+    kpi('Sin fórmula', r.sinFormula.length, r.sinFormula.length ? r.sinFormula.slice(0, 3).join(', ') + (r.sinFormula.length > 3 ? '…' : '') : 'Todo tiene fórmula', r.sinFormula.length ? 'bad' : ''));
+  const tb = $('#necBody');
+  if (!filas.length) { poner(tb, vacioFila(5, 'Cargá la producción de la semana para ver lo que necesitás.')); $('#semiWrap').hidden = true; return; }
+  const out = []; let cat = null;
+  for (const f of filas) {
+    if (f.m.categoria !== cat) { cat = f.m.categoria; out.push(h('tr', { class: 'grupo' }, h('td', { colspan: 5 }, cat))); }
+    const u = f.m.unidad;
+    const tr = h('tr', { class: 'fila', tabindex: 0 }, td(f.m.nombre + ' (' + u + ')', 'l'), td(nU(f.total, u), 'num1'), td(nU(f.st, u), 'num1'), td(f.min > 0 ? nU(f.min, u) : '—', 'num1'), h('td', { class: 'l' }, chip(f.est)));
+    const abrirDet = () => { ABIERTA = ABIERTA === f.mid ? null : f.mid; dibResultado(); };
+    tr.onclick = abrirDet; tr.onkeydown = (e) => { if (e.key === 'Enter') abrirDet(); };
+    out.push(tr);
+    if (ABIERTA === f.mid) {
+      const det = [...f.por.entries()].sort((a, b) => b[1] - a[1]).map(([pid, v]) => { const p = PROD.productos.find((x) => x.id === pid); return (p ? p.nombre : pid) + ': ' + nU(v, u); });
+      out.push(h('tr', { class: 'det' }, h('td', { colspan: 5 }, 'Sale de: ' + det.join(' · '))));
+    }
+  }
+  poner(tb, out);
+  const semis = [...r.semiKg.entries()];
+  $('#semiWrap').hidden = !semis.length;
+  poner($('#semiBody'), semis.map(([mid, v]) => h('tr', {}, td((PROD.matDe(mid) || { nombre: mid }).nombre, 'l'), td(n1(v), 'num1'))));
+  dibResultado.ult = { filas, r };
+}
+function kpi(et, v, s2, cls) { return h('div', { class: 'kpi' }, h('div', { class: 'et' }, et), h('div', { class: 'v' + (cls ? ' ' + cls : '') }, String(v)), h('div', { class: 's' }, s2)); }
+
+$('#semAnt').onclick = () => cambiarSemana(-7);
+$('#semSig').onclick = () => cambiarSemana(7);
+async function cambiarSemana(d) {
+  if (PLAN_SUCIO && !confirm('Hay cambios sin guardar en esta semana. ¿Cambiar de semana igual?')) return;
+  SEM = sumarDias(SEM, d); ABIERTA = null;
+  try { await cargarPlan(); } catch (e) { toast(errTxt(e), true); }
+  dibNecesidad();
+}
+$('#planGuardar').onclick = async () => {
+  const items = [...PLAN.entries()].filter(([, it]) => it.cantidad > 0).map(([pid, it]) => {
+    const p = PROD.productos.find((x) => x.id === pid);
+    return { producto: pid, nombre: p ? p.nombre : pid, modo: it.modo, cantidad: it.cantidad, kg: Math.round(kgDe(pid, it.modo, it.cantidad) * 10) / 10 };
+  });
+  $('#planGuardar').disabled = true;
+  try { await API.guardarPlan(SEM, items); PLAN_SUCIO = false; ULTPLAN = new Date().toISOString(); $('#planSucio').hidden = true; toast('Producción de la semana guardada (' + items.length + ' productos).'); }
+  catch (e) { toast('No se pudo guardar: ' + errTxt(e), true); }
+  finally { $('#planGuardar').disabled = false; }
+};
+$('#planCopiar').onclick = async () => {
+  try {
+    const ant = await API.plan(sumarDias(SEM, -7));
+    if (!ant.length) { toast('La semana anterior no tiene producción cargada.', true); return; }
+    if (PLAN.size && !confirm('Se reemplaza lo cargado por la producción de la semana anterior. ¿Seguir?')) return;
+    PLAN = new Map(ant.map((r) => [r.producto, { modo: r.modo, cantidad: Number(r.cantidad) }]));
+    marcarSucio(); dibNecesidad(); toast('Copiada. Revisá y tocá Guardar.');
+  } catch (e) { toast(errTxt(e), true); }
+};
+$('#planBorrar').onclick = () => { if (!PLAN.size || !confirm('¿Vaciar todas las cantidades de esta semana?')) return; PLAN = new Map(); marcarSucio(); dibNecesidad(); };
+$('#necCopiar').onclick = () => {
+  const u = dibResultado.ult; if (!u || !u.filas.length) return;
+  copiar([['Materia prima', 'Unidad', 'Necesidad', 'Stock hoy', 'Mínimo', 'Estado'], ...u.filas.map((f) => [f.m.nombre, f.m.unidad, num2(f.total), f.st === null ? '' : num2(f.st), f.min || '', EST[f.est][0]])]);
+};
+const num2 = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+$('#necImprimir').onclick = () => {
+  const u = dibResultado.ult; if (!u || !u.filas.length) { toast('No hay nada para imprimir.', true); return; }
+  const prods = [...PLAN.entries()].filter(([, it]) => it.cantidad > 0).map(([pid, it]) => { const p = PROD.productos.find((x) => x.id === pid); return h('tr', {}, td(p ? p.nombre : pid), td(num2(it.cantidad) + ' ' + MODO[it.modo].toLowerCase(), 'r'), td(n1(kgDe(pid, it.modo, it.cantidad)) + ' kg', 'r')); });
+  let cat = null; const filas = [];
+  for (const f of u.filas) { if (f.m.categoria !== cat) { cat = f.m.categoria; filas.push(h('tr', { class: 'g' }, h('td', { colspan: 5 }, cat))); } filas.push(h('tr', {}, td(f.m.nombre), td(f.m.unidad), td(nU(f.total, f.m.unidad), 'r'), td(nU(f.st, f.m.unidad), 'r'), td(EST[f.est][0]))); }
+  poner($('#imp'), h('div', { class: 'hoja' },
+    h('div', { class: 'emp' }, h('div', {}, h('h1', {}, 'Necesidad de materia prima'), h('div', {}, $('#semTxt').textContent)), h('div', {}, 'Frigorífico Jerona · impreso ' + F.fecha(HOY()))),
+    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Producto'), h('th', {}, 'Cantidad'), h('th', {}, 'Kilos'))), h('tbody', {}, prods)),
+    h('div', { style: 'height:14px' }),
+    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Materia prima'), h('th', {}, 'Unidad'), h('th', {}, 'Necesidad bruta'), h('th', {}, 'Stock hoy'), h('th', {}, 'Estado'))), h('tbody', {}, filas))));
+  window.print();
+};
+
+// =====================================================================
+// STOCK DE INSUMOS
+// =====================================================================
+function estadoInsumo(i) {
+  const stock = i.ult_cantidad === null || i.ult_cantidad === undefined ? null : Number(i.ult_cantidad) + Number(i.ingresos_despues || 0);
+  let consumo = null;
+  if (i.ant_fecha && i.ult_fecha) {
+    const dias = Math.max(1, U.dias(i.ant_fecha, i.ult_fecha));
+    consumo = (Number(i.ant_cantidad) + Number(i.ingresos_entre || 0) - Number(i.ult_cantidad)) * 7 / dias;
+  }
+  return { stock, consumo, est: estadoStock(stock, Number(i.stock_minimo)) };
+}
+function llenarDeps(sel, todos) {
+  const v = sel.value;
+  poner(sel, h('option', { value: '' }, todos), DEP.filter((d) => d.activo).map((d) => h('option', { value: d.id }, d.nombre)));
+  sel.value = v;
+}
+function dibInsumos() {
+  llenarDeps($('#insDep'), 'Todos los depósitos');
+  $('#ingNuevo').hidden = !P_ING;
+  const dep = $('#insDep').value, est = $('#insEst').value, bus = norm($('#insBus').value);
+  const todas = INS.filter((i) => i.activo).map((i) => ({ ...i, ...estadoInsumo(i) }));
+  const ult = todas.reduce((m, i) => (i.ult_fecha && i.ult_fecha > m ? i.ult_fecha : m), '');
+  const c = (k) => todas.filter((i) => i.est === k).length;
+  poner($('#insKpis'),
+    kpi('Insumos activos', todas.length, DEP.filter((d) => d.activo).length + ' depósitos'),
+    kpi('Bajo el mínimo', c('bajo'), 'Hay que pedir', c('bajo') ? 'bad' : 'ok'),
+    kpi('Justos', c('justo'), 'Menos de 1,5 veces el mínimo'),
+    kpi('Último recuento', ult ? F.fecha(ult) : '—', todas.filter((i) => !i.ult_fecha).length + ' insumos nunca contados'));
+  const filas = todas.filter((i) => (!dep || String(i.deposito_id) === dep) && (!bus || norm(i.nombre).includes(bus))
+    && (!est || (est === 'nada' ? ['sinmin', 'sindato'].includes(i.est) : i.est === est)));
+  const tb = $('#insBody');
+  if (!filas.length) { poner(tb, vacioFila(10, INS.length ? 'Ningún insumo con ese filtro.' : 'Todavía no hay insumos cargados (Configurar → Insumos).')); return; }
+  poner(tb, filas.map((i) => h('tr', {}, td(i.nombre, 'l'), td(i.deposito || '—', 'l'), td(i.unidad, 'l'), td(i.ult_fecha ? F.fecha(i.ult_fecha) : 'Nunca', 'l'),
+    td(nU(i.ult_cantidad === null ? null : Number(i.ult_cantidad), i.unidad)), td(Number(i.ingresos_despues) ? nU(Number(i.ingresos_despues), i.unidad) : '—'),
+    td(nU(i.stock, i.unidad)), td(i.consumo === null ? '—' : nU(i.consumo, i.unidad)), td(Number(i.stock_minimo) ? nU(Number(i.stock_minimo), i.unidad) : '—'), h('td', { class: 'l' }, chip(i.est)))));
+  dibInsumos.ult = filas;
+}
+for (const id of ['#insDep', '#insEst']) $(id).onchange = dibInsumos;
+$('#insBus').oninput = dibInsumos;
+$('#insCopiar').onclick = () => {
+  const f = dibInsumos.ult || []; if (!f.length) return;
+  copiar([['Insumo', 'Depósito', 'Unidad', 'Último recuento', 'Contado', 'Entró después', 'Stock', 'Consumo semanal', 'Mínimo', 'Estado'],
+    ...f.map((i) => [i.nombre, i.deposito || '', i.unidad, i.ult_fecha ? F.fecha(i.ult_fecha) : '', i.ult_cantidad ?? '', i.ingresos_despues || 0, i.stock === null ? '' : num2(i.stock), i.consumo === null ? '' : num2(i.consumo), i.stock_minimo, EST[i.est][0]])]);
+};
+$('#ingNuevo').onclick = async () => {
+  const act = INS.filter((i) => i.activo);
+  const v = await formulario('Cargar ingreso', [
+    { k: 'insumo_id', label: 'Insumo', type: 'select', opts: act.map((i) => [i.id, i.nombre + ' (' + i.unidad + ')']), req: true },
+    { k: 'fecha', label: 'Fecha en que entró', type: 'date', value: HOY(), req: true },
+    { k: 'cantidad', label: 'Cantidad', type: 'num', req: true },
+    { k: 'comentario', label: 'Comentario (proveedor, factura…)', type: 'text' }], async (o) => {
+    if (!(o.cantidad > 0)) throw new Error('La cantidad tiene que ser mayor a cero');
+    await API.guardarIngreso({ insumo_id: Number(o.insumo_id), fecha: o.fecha, cantidad: o.cantidad, comentario: o.comentario || null });
+  });
+  if (v) { toast('Ingreso cargado.'); await cargar(); }
+};
+
+// =====================================================================
+// CARGAR RECUENTO
+// =====================================================================
+let RC_DEP = null;
+function dibRecuento() {
+  const deps = DEP.filter((d) => d.activo);
+  poner($('#rcDeps'), deps.length ? deps.map((d) => h('button', { type: 'button', 'aria-pressed': RC_DEP === d.id ? 'true' : 'false', disabled: !P_REC, onclick: () => elegirDep(d.id) }, d.nombre)) : h('p', { class: 'mut' }, 'No hay depósitos cargados.'));
+  if (!P_REC) $('#rcDeps').after(h('p', { class: 'nota' }, 'Tu perfil puede ver los recuentos pero no cargarlos.'));
+  $('#rcCard').hidden = !RC_DEP;
+  poner($('#rcHist'), REC.length ? REC.map((r) => h('tr', {}, td(F.fecha(r.fecha), 'l'), td((depDe(r.deposito_id) || {}).nombre || '—', 'l'), td(r.contado_por || '—', 'l'), td(String(r.items)), td(r.comentario || '', 'l'))) : vacioFila(5, 'Todavía no se cargó ningún recuento.'));
+}
+function elegirDep(id) {
+  if (RC_DEP && RC_DEP !== id && rcLlenos() && !confirm('Hay cantidades cargadas en el otro depósito. ¿Cambiar igual?')) return;
+  RC_DEP = id;
+  const d = depDe(id);
+  $('#rcTit').textContent = d.nombre;
+  if (!$('#rcFecha').value) $('#rcFecha').value = HOY();
+  $('#rcErr').hidden = true;
+  const ins = INS.filter((i) => i.activo && i.deposito_id === id);
+  poner($('#rcBody'), ins.length ? ins.map((i, k) => {
+    const inp = h('input', { class: 'rc', inputmode: 'decimal', 'data-id': i.id, 'aria-label': 'Cantidad de ' + i.nombre, autocomplete: 'off' });
+    inp.oninput = () => { const v = parseNum(inp.value); inp.style.borderColor = Number.isNaN(v) ? 'var(--bad)' : ''; inp.closest('tr').className = v === null ? 'vacio-r' : 'lleno'; rcProg(); };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); const all = [...document.querySelectorAll('#rcBody input.rc')]; const n = all[all.indexOf(inp) + 1]; if (n) { n.focus(); n.select(); } else $('#rcGuardar').focus(); } };
+    return h('tr', { class: 'vacio-r' }, td(String(k + 1), 'l'), td(i.nombre, 'l'), td(i.unidad, 'l'), td(i.ult_fecha ? nU(Number(i.ult_cantidad), i.unidad) + ' (' + ddmm(i.ult_fecha) + ')' : '—'), h('td', {}, inp));
+  }) : vacioFila(5, 'Este depósito no tiene insumos.'));
+  dibRecuento(); rcProg();
+  const pri = $('#rcBody input.rc'); if (pri) pri.focus();
+}
+function rcLlenos() { return [...document.querySelectorAll('#rcBody input.rc')].filter((x) => parseNum(x.value) !== null).length; }
+function rcProg() { const t = document.querySelectorAll('#rcBody input.rc').length; $('#rcProg').textContent = rcLlenos() + ' de ' + t + ' cargados'; }
+$('#rcCancelar').onclick = () => { if (rcLlenos() && !confirm('¿Descartar lo cargado?')) return; RC_DEP = null; poner($('#rcBody')); dibRecuento(); };
+$('#rcGuardar').onclick = async () => {
+  const inps = [...document.querySelectorAll('#rcBody input.rc')];
+  const malos = inps.filter((x) => Number.isNaN(parseNum(x.value)));
+  const err = $('#rcErr');
+  if (malos.length) { err.textContent = 'Hay ' + malos.length + ' cantidades mal escritas (marcadas en rojo).'; err.hidden = false; malos[0].focus(); return; }
+  const items = inps.filter((x) => parseNum(x.value) !== null).map((x) => ({ insumo_id: Number(x.dataset.id), cantidad: parseNum(x.value) }));
+  if (!items.length) { err.textContent = 'No cargaste ninguna cantidad.'; err.hidden = false; return; }
+  const vac = inps.length - items.length;
+  if (vac && !confirm('Quedaron ' + vac + ' renglones vacíos. Se guarda el recuento sin esos insumos. ¿Seguir?')) return;
+  if (!$('#rcFecha').value) { err.textContent = 'Falta la fecha.'; err.hidden = false; return; }
+  $('#rcGuardar').disabled = true;
+  try {
+    await API.guardarRecuento({ fecha: $('#rcFecha').value, deposito_id: RC_DEP, contado_por: $('#rcQuien').value, comentario: $('#rcCom').value, items });
+    toast('Recuento de ' + depDe(RC_DEP).nombre + ' guardado (' + items.length + ' insumos).');
+    RC_DEP = null; $('#rcCom').value = ''; poner($('#rcBody'));
+    await cargar();
+  } catch (e) { err.textContent = 'No se pudo guardar: ' + errTxt(e); err.hidden = false; }
+  finally { $('#rcGuardar').disabled = false; }
+};
+
+// =====================================================================
+// PLANILLAS DE RECUENTO
+// =====================================================================
+function dibPlanillas() {
+  if (!$('#plFecha').value) $('#plFecha').value = HOY();
+  const marcados = new Set([...document.querySelectorAll('#plDeps input:checked')].map((x) => Number(x.value)));
+  const primera = !document.querySelector('#plDeps input');
+  poner($('#plDeps'), DEP.filter((d) => d.activo).map((d) => {
+    const n = INS.filter((i) => i.activo && i.deposito_id === d.id).length;
+    return h('label', { class: 'chk' }, h('input', { type: 'checkbox', value: d.id, checked: primera || marcados.has(d.id) }), d.nombre + ' (' + n + ')');
+  }));
+}
+$('#plTodos').onclick = () => document.querySelectorAll('#plDeps input').forEach((x) => (x.checked = true));
+$('#plImprimir').onclick = () => {
+  const ids = [...document.querySelectorAll('#plDeps input:checked')].map((x) => Number(x.value));
+  if (!ids.length) { toast('Marcá al menos un depósito.', true); return; }
+  const f = $('#plFecha').value;
+  const hojas = DEP.filter((d) => ids.includes(d.id)).map((d) => {
+    const ins = INS.filter((i) => i.activo && i.deposito_id === d.id);
+    return h('div', { class: 'hoja' },
+      h('div', { class: 'emp' }, h('div', {}, h('h1', {}, 'Recuento semanal · ' + d.nombre), h('div', {}, 'Frigorífico Jerona')), h('div', {}, ins.length + ' insumos')),
+      h('div', { class: 'datos' }, h('span', {}, 'Fecha: ' + (f ? F.fecha(f) : '____/____/______')), h('span', {}, 'Contó: ______________________'), h('span', {}, 'Firma: ______________')),
+      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Insumo'), h('th', {}, 'Unidad'), h('th', {}, 'Cantidad'), h('th', {}, 'Observaciones'))),
+        h('tbody', {}, ins.length ? ins.map((i, k) => h('tr', {}, td(String(k + 1), 'n'), td(i.nombre), td(i.unidad), td('', 'vac'), td(''))) : h('tr', {}, h('td', { colspan: 5 }, 'Sin insumos cargados')))));
+  });
+  poner($('#imp'), hojas);
+  window.print();
+};
+
+// =====================================================================
+// CONFIGURAR
+// =====================================================================
+function dibConfig() {
+  $('#depNuevo').hidden = $('#insNuevo').hidden = $('#minGuardar').hidden = $('#cfgProdGuardar').hidden = !P_CONFIG;
+  // Depósitos
+  poner($('#depBody'), DEP.length ? DEP.map((d) => {
+    const tr = h('tr', { class: P_CONFIG ? 'fila' : null }, td(String(d.orden)), td(d.nombre, 'l'), td(String(INS.filter((i) => i.deposito_id === d.id && i.activo).length)), td(d.activo ? 'Activo' : 'De baja', 'l'));
+    if (P_CONFIG) tr.onclick = () => editarDeposito(d);
+    return tr;
+  }) : vacioFila(4, 'Sin depósitos.'));
+  // Insumos
+  llenarDeps($('#cfgInsDep'), 'Todos los depósitos');
+  const dep = $('#cfgInsDep').value;
+  const ins = INS.filter((i) => !dep || String(i.deposito_id) === dep);
+  poner($('#cfgInsBody'), ins.length ? ins.map((i) => {
+    const tr = h('tr', { class: P_CONFIG ? 'fila' : null }, td(String(i.orden)), td(i.nombre, 'l'), td(i.unidad, 'l'), td(i.deposito || '—', 'l'), td(Number(i.stock_minimo) ? nU(Number(i.stock_minimo), i.unidad) : '—'), td(i.proveedor || '', 'l'), td(i.codigo_finnegans || '', 'l'), td(i.activo ? 'Activo' : 'De baja', 'l'));
+    if (P_CONFIG) tr.onclick = () => editarInsumo(i);
+    return tr;
+  }) : vacioFila(8, 'Sin insumos.'));
+  // Mínimos de materias primas
+  const mats = PROD.materias.filter((m) => !PROD.semi.has(m.id)).sort((a, b) => ordenCat(a.categoria) - ordenCat(b.categoria) || a.categoria.localeCompare(b.categoria, 'es') || a.nombre.localeCompare(b.nombre, 'es'));
+  poner($('#minBody'), mats.length ? mats.map((m) => h('tr', {}, td(m.nombre, 'l'), td(m.unidad, 'l'), td(nU(stockMat(m.id), m.unidad)),
+    h('td', {}, h('input', { class: 'cant', inputmode: 'decimal', 'data-m': m.id, value: fmtIn(MIN.get(m.id) || ''), disabled: !P_CONFIG, 'aria-label': 'Mínimo de ' + m.nombre })))) : vacioFila(4, 'Sin materias primas en Producción.'));
+  // Productos
+  const prods = [...PROD.productos].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  poner($('#cfgProdBody'), prods.length ? prods.map((p) => {
+    const c = cfg(p.id);
+    const modo = h('select', { class: 'mini', 'data-k': 'modo', disabled: !P_CONFIG }, ['picadas', 'tandas', 'kg'].map((m) => h('option', { value: m }, MODO[m])));
+    modo.value = c.modo;
+    modo.onchange = () => { const ku = modo.closest('tr').querySelector('[data-k=kg_unidad]'); ku.disabled = modo.value === 'kg'; if (modo.value === 'kg') ku.value = ''; else if (!ku.value) ku.value = modo.value === 'tandas' ? '500' : '70'; };
+    return h('tr', { 'data-p': p.id }, td(p.nombre, 'l'), td(p.familia || '—', 'l'), td(PROD.formulas.has(p.id) ? PROD.formulas.get(p.id).length + ' materias' : 'Sin fórmula', 'l' + (PROD.formulas.has(p.id) ? '' : ' warn')),
+      h('td', { class: 'l' }, modo),
+      h('td', {}, h('input', { class: 'cant', inputmode: 'decimal', 'data-k': 'kg_unidad', value: c.modo === 'kg' ? '' : fmtIn(c.kg_unidad), placeholder: c.modo === 'kg' ? 'no va' : null, disabled: !P_CONFIG || c.modo === 'kg' })),
+      h('td', {}, h('input', { class: 'cant', inputmode: 'decimal', 'data-k': 'kg_base', value: fmtIn(c.kg_base), disabled: !P_CONFIG })),
+      h('td', { class: 'l' }, h('label', { class: 'chk' }, h('input', { type: 'checkbox', 'data-k': 'en_plan', checked: c.en_plan, disabled: !P_CONFIG }), c.guardado ? '' : 'sugerido')));
+  }) : vacioFila(7, 'Todavía no hay productos en Producción.'));
+}
+$('#cfgInsDep').onchange = dibConfig;
+$('#minGuardar').onclick = async () => {
+  const rows = []; let mal = 0;
+  for (const x of document.querySelectorAll('#minBody input')) {
+    const v = parseNum(x.value); if (Number.isNaN(v)) { mal++; continue; }
+    const m = PROD.matDe(x.dataset.m); const ant = MIN.get(x.dataset.m) || 0;
+    if ((v || 0) !== ant) rows.push({ materia: x.dataset.m, nombre: m ? m.nombre : null, minimo: v || 0, actualizado_en: new Date().toISOString() });
+  }
+  if (mal) { toast('Hay ' + mal + ' mínimos mal escritos.', true); return; }
+  if (!rows.length) { toast('No hay cambios.'); return; }
+  try { await API.guardarMin(rows); toast('Mínimos guardados.'); await cargar(); } catch (e) { toast(errTxt(e), true); }
+};
+$('#cfgProdGuardar').onclick = async () => {
+  const rows = [];
+  for (const tr of document.querySelectorAll('#cfgProdBody tr[data-p]')) {
+    const g = (k) => tr.querySelector('[data-k=' + k + ']');
+    const ku = g('modo').value === 'kg' ? 1 : parseNum(g('kg_unidad').value), kb = parseNum(g('kg_base').value);
+    if (!(ku > 0) || !(kb > 0)) { toast('Revisá los kilos de ' + tr.firstChild.textContent + ': tienen que ser mayores a cero.', true); return; }
+    const p = PROD.productos.find((x) => x.id === tr.dataset.p);
+    const nuevo = { producto: tr.dataset.p, nombre: p ? p.nombre : null, modo: g('modo').value, kg_unidad: ku, kg_base: kb, en_plan: g('en_plan').checked };
+    const c = cfg(tr.dataset.p);
+    if (!c.guardado || c.modo !== nuevo.modo || c.kg_unidad !== ku || c.kg_base !== kb || c.en_plan !== nuevo.en_plan) rows.push({ ...nuevo, actualizado_en: new Date().toISOString() });
+  }
+  if (!rows.length) { toast('No hay cambios.'); return; }
+  try { await API.guardarCfg(rows); toast('Productos guardados.'); await cargar(); } catch (e) { toast(errTxt(e), true); }
+};
+$('#depNuevo').onclick = () => editarDeposito(null);
+$('#insNuevo').onclick = () => editarInsumo(null);
+async function editarDeposito(d) {
+  const ok = await formulario(d ? 'Depósito' : 'Nuevo depósito', [
+    { k: 'nombre', label: 'Nombre', type: 'text', value: d && d.nombre, req: true },
+    { k: 'orden', label: 'Orden en las planillas', type: 'num', value: d ? d.orden : (DEP.reduce((m, x) => Math.max(m, x.orden), 0) + 1) },
+    { k: 'activo', label: 'Activo', type: 'chk', value: d ? d.activo : true }], (o) => API.guardarDeposito({ id: d && d.id, nombre: o.nombre.trim(), orden: Math.round(o.orden || 0), activo: o.activo }));
+  if (ok) { toast('Depósito guardado.'); await cargar(); }
+}
+async function editarInsumo(i) {
+  const depSel = $('#cfgInsDep').value;
+  const ok = await formulario(i ? 'Insumo' : 'Nuevo insumo', [
+    { k: 'nombre', label: 'Nombre', type: 'text', value: i && i.nombre, req: true },
+    { k: 'unidad', label: 'Unidad', type: 'text', value: i ? i.unidad : 'unidades', req: true, lista: ['unidades', 'kg', 'cajas', 'rollos', 'paquetes', 'bidones', 'metros', 'litros'] },
+    { k: 'deposito_id', label: 'Depósito', type: 'select', opts: DEP.map((d) => [d.id, d.nombre + (d.activo ? '' : ' (de baja)')]), value: i ? i.deposito_id : depSel, req: true },
+    { k: 'orden', label: 'Orden en la planilla', type: 'num', value: i ? i.orden : null },
+    { k: 'stock_minimo', label: 'Stock mínimo', type: 'num', value: i ? Number(i.stock_minimo) : 0 },
+    { k: 'proveedor', label: 'Proveedor habitual', type: 'text', value: i && i.proveedor },
+    { k: 'codigo_finnegans', label: 'Código en Finnegans', type: 'text', value: i && i.codigo_finnegans },
+    { k: 'activo', label: 'Activo', type: 'chk', value: i ? i.activo : true }], (o) => {
+    const dep = Number(o.deposito_id);
+    let orden = o.orden;
+    if (orden === null || orden === undefined) orden = INS.filter((x) => x.deposito_id === dep).reduce((m, x) => Math.max(m, x.orden), 0) + 1;
+    return API.guardarInsumo({ id: i && i.id, nombre: o.nombre.trim(), unidad: o.unidad.trim(), deposito_id: dep, orden: Math.round(orden), stock_minimo: o.stock_minimo || 0, proveedor: o.proveedor || null, codigo_finnegans: o.codigo_finnegans || null, activo: o.activo });
+  });
+  if (ok) { toast('Insumo guardado.'); await cargar(); }
+}
+
+// ---------- formulario genérico en un diálogo ----------
+function formulario(titulo, campos, guardar) {
+  return new Promise((res) => {
+    const dlg = $('#dlg'); $('#fTit').textContent = titulo; $('#fErr').hidden = true;
+    const els = {};
+    poner($('#fCampos'), campos.map((c) => {
+      let el;
+      if (c.type === 'select') { el = h('select', {}, h('option', { value: '' }, 'Elegir…'), c.opts.map(([v, t]) => h('option', { value: v }, t))); if (c.value !== undefined && c.value !== null) el.value = String(c.value); }
+      else if (c.type === 'chk') { el = h('input', { type: 'checkbox', checked: !!c.value }); els[c.k] = el; return h('label', { class: 'chk' }, el, c.label); }
+      else {
+        el = h('input', { type: c.type === 'num' ? 'text' : c.type, inputmode: c.type === 'num' ? 'decimal' : null, value: c.type === 'num' ? fmtIn(c.value) : (c.value ?? ''), autocomplete: 'off' });
+        if (c.lista) { const id = 'dl_' + c.k; el.setAttribute('list', id); el.after && setTimeout(() => el.after(h('datalist', { id }, c.lista.map((x) => h('option', { value: x })))), 0); }
+      }
+      els[c.k] = el;
+      return h('label', { class: 'campo' }, c.label, el);
+    }));
+    const cerrar = (v) => { dlg.close(); $('#fForm').onsubmit = null; res(v); };
+    $('#fCerrar').onclick = $('#fCanc').onclick = () => cerrar(null);
+    $('#fForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const o = {};
+      try {
+        for (const c of campos) {
+          const el = els[c.k];
+          if (c.type === 'chk') o[c.k] = el.checked;
+          else if (c.type === 'num') { const v = parseNum(el.value); if (Number.isNaN(v)) throw new Error(c.label + ': número mal escrito'); o[c.k] = v; }
+          else o[c.k] = el.value.trim();
+          if (c.req && (o[c.k] === '' || o[c.k] === null)) throw new Error('Falta: ' + c.label);
+        }
+        await guardar(o);
+        cerrar(o);
+      } catch (er) { $('#fErr').textContent = errTxt(er); $('#fErr').hidden = false; }
+    };
+    dlg.showModal();
+  });
+}
+
+// =====================================================================
+// Datos de ejemplo para la vista previa (solo DEMO)
+// =====================================================================
+function apiDemo() {
+  const M = (id, nombre, unidad, categoria) => ({ id, nombre, unidad, categoria });
+  const materias = [
+    M('PAL', 'Paleta', 'kg', 'Carnes'), M('REC', 'Recorte', 'kg', 'Carnes'), M('TOC', 'Tocino', 'kg', 'Carnes'), M('JAM', 'Jamón (nalga)', 'kg', 'Carnes'),
+    M('LOM', 'Lomo', 'kg', 'Carnes'), M('PAN', 'Pecho para panceta', 'kg', 'Carnes'), M('CUE', 'Cuero vacuno', 'kg', 'Carnes'),
+    M('PAP', 'Papilla', 'kg', 'Carnes'), M('EMU', 'Emulsión de cuero', 'kg', 'Carnes'),
+    M('SAL', 'Sal fina', 'kg', 'Especias y aditivos'), M('PIM', 'Pimienta negra', 'kg', 'Especias y aditivos'), M('AJO', 'Ajo en polvo', 'kg', 'Especias y aditivos'),
+    M('NIT', 'Sal de cura (nitrito)', 'kg', 'Especias y aditivos'), M('DEX', 'Dextrosa', 'kg', 'Especias y aditivos'), M('PAR', 'Pimentón', 'kg', 'Especias y aditivos'),
+    M('HIN', 'Hinojo', 'kg', 'Especias y aditivos'), M('FOS', 'Fosfato', 'kg', 'Especias y aditivos'), M('CAR', 'Carragenina', 'kg', 'Especias y aditivos'), M('ERI', 'Eritorbato', 'kg', 'Especias y aditivos'),
+    M('T50', 'Tripa colágeno 50 mm', 'metros', 'Tripas y envoltorios'), M('T38', 'Tripa colágeno 38 mm', 'metros', 'Tripas y envoltorios'), M('TNA', 'Tripa natural', 'metros', 'Tripas y envoltorios'),
+    M('BCO', 'Bolsa de cocción', 'unidades', 'Tripas y envoltorios')];
+  const P = (id, nombre, familia) => ({ id, nombre, familia });
+  const productos = [P('SM', 'Salame milán', 'Seco común'), P('SF', 'Salamín picado fino', 'Seco común'), P('SOP', 'Soppressata', 'Seco premium'), P('PEP', 'Pepperoni', 'Seco premium'),
+    P('LON', 'Longaniza', 'Seco común'), P('FUE', 'Fuet', 'Seco premium'), P('MOR', 'Mortadela', 'Bochas'), P('JC', 'Jamón cocido', 'Inyección/jamonería'),
+    P('PC', 'Paleta cocida', 'Inyección/jamonería'), P('LA', 'Lomo ahumado', 'Inyección/jamonería'), P('PA', 'Panceta ahumada', 'Salazones'), P('PAP', 'Papilla', 'Otros'), P('EMU', 'Emulsión de cuero', 'Otros')];
+  const seco = (pal, toc, extra) => [['PAL', pal], ['TOC', toc], ['PAP', 3.2], ['EMU', 3.2], ['SAL', 1.9], ['NIT', 0.2], ['DEX', 0.35], ['PIM', 0.15], ['AJO', 0.08], ...extra];
+  const F0 = {
+    SM: seco(51, 12.6, [['T50', 48]]), SF: seco(50, 13.6, [['T38', 95]]), SOP: seco(49, 14.6, [['PAR', 0.25], ['TNA', 40]]), PEP: seco(50, 13.6, [['PAR', 0.6], ['T38', 90]]),
+    LON: seco(48, 15.6, [['HIN', 0.12], ['TNA', 110]]), FUE: seco(52, 11.6, [['TNA', 120]]), MOR: [['REC', 45], ['TOC', 18], ['EMU', 5], ['SAL', 1.6], ['NIT', 0.2], ['FOS', 0.3], ['PIM', 0.1], ['T50', 20]],
+    JC: [['JAM', 500], ['SAL', 9], ['NIT', 1], ['FOS', 2.5], ['CAR', 3], ['ERI', 0.3], ['DEX', 4], ['BCO', 105]], PC: [['PAL', 500], ['SAL', 9], ['NIT', 1], ['FOS', 2.5], ['CAR', 3], ['DEX', 4], ['BCO', 100]],
+    LA: [['LOM', 100], ['SAL', 2], ['NIT', 0.2], ['DEX', 0.8], ['PIM', 0.2]], PA: [['PAN', 100], ['SAL', 3], ['NIT', 0.25], ['DEX', 0.6], ['PIM', 0.3]],
+    PAP: [['REC', 62], ['SAL', 1.2]], EMU: [['CUE', 60]] };
+  const prod_formulas = Object.entries(F0).flatMap(([p, rs]) => rs.map(([m, c]) => ({ producto_id: p, materia_id: m, cantidad: c })));
+  const stockKg = { PAL: 2350, REC: 410, TOC: 520, JAM: 1300, LOM: 90, PAN: 160, CUE: 140, SAL: 160, PIM: 3.5, AJO: 1.2, NIT: 14, DEX: 30, PAR: 1.1, HIN: 0.4, FOS: 9, CAR: 6, ERI: 1.5, T50: 2600, T38: 900, TNA: 3400, BCO: 540 };
+  const raw = { prod_productos: productos, prod_materias: materias, prod_formulas, prod_stock: Object.entries(stockKg).map(([materia_id, kg]) => ({ materia_id, ubicacion: 'varios', kg })) };
+  let dep = [{ id: 1, nombre: 'Empaque primario', orden: 1, activo: true }, { id: 2, nombre: 'Empaque secundario', orden: 2, activo: true }, { id: 3, nombre: 'Limpieza', orden: 3, activo: true }, { id: 4, nombre: 'Ropa y descartables', orden: 4, activo: true }];
+  let insumos = [[1, 'Bolsas de vacío chicas', 'unidades', 3000], [1, 'Bolsas de vacío grandes', 'unidades', 2000], [1, 'Clips', 'cajas', 4], [1, 'Hilo de atar', 'rollos', 6], [1, 'Precintos', 'unidades', 5000],
+    [2, 'Cajas de cartón grandes', 'unidades', 300], [2, 'Cajas de cartón chicas', 'unidades', 400], [2, 'Etiquetas', 'rollos', 10], [2, 'Cinta de embalar', 'rollos', 12],
+    [3, 'Detergente', 'bidones', 4], [3, 'Desinfectante', 'bidones', 3], [3, 'Rollos de papel', 'unidades', 20], [4, 'Guantes', 'cajas', 10], [4, 'Cofias', 'paquetes', 8], [4, 'Barbijos', 'cajas', 6]]
+    .map(([d, nombre, unidad, min], k) => ({ id: k + 1, deposito_id: d, nombre, unidad, stock_minimo: min, orden: k + 1, proveedor: null, codigo_finnegans: null, activo: true }));
+  const c1 = [4800, 2600, 7, 9, 9000, 420, 650, 18, 20, 7, 5, 30, 14, 12, 9], c2 = [2700, 1900, 5, 8, 7600, 260, 520, 14, 16, 3, 4, 26, 9, 11, 5];
+  let rec = [], items = [], ing = [{ insumo_id: 1, fecha: '2026-12-15', cantidad: 1000 }, { insumo_id: 6, fecha: '2026-12-16', cantidad: 200 }, { insumo_id: 10, fecha: '2026-12-19', cantidad: 4 }];
+  let rid = 0;
+  for (const [fecha, cs, quien] of [['2026-12-11', c1, 'Diego'], ['2026-12-18', c2, 'Diego']]) for (const d of dep) {
+    rec.push({ id: ++rid, fecha, deposito_id: d.id, contado_por: quien, comentario: null });
+    insumos.forEach((i, k) => { if (i.deposito_id === d.id) items.push({ recuento_id: rid, insumo_id: i.id, cantidad: cs[k] }); });
+  }
+  let cfgRows = [{ producto: 'JC', modo: 'tandas', kg_unidad: 500, kg_base: 500, en_plan: true }, { producto: 'PC', modo: 'tandas', kg_unidad: 500, kg_base: 500, en_plan: true },
+    { producto: 'LA', modo: 'kg', kg_unidad: 1, kg_base: 100, en_plan: true }, { producto: 'PA', modo: 'kg', kg_unidad: 1, kg_base: 100, en_plan: true },
+    { producto: 'PAP', modo: 'picadas', kg_unidad: 70, kg_base: 70, en_plan: false }, { producto: 'EMU', modo: 'picadas', kg_unidad: 70, kg_base: 70, en_plan: false }];
+  let min = [{ materia: 'PAL', minimo: 1500 }, { materia: 'TOC', minimo: 400 }, { materia: 'REC', minimo: 300 }, { materia: 'JAM', minimo: 1000 }, { materia: 'LOM', minimo: 100 }, { materia: 'PAN', minimo: 100 },
+    { materia: 'SAL', minimo: 100 }, { materia: 'PIM', minimo: 3 }, { materia: 'NIT', minimo: 10 }, { materia: 'DEX', minimo: 20 }, { materia: 'T38', minimo: 1000 }, { materia: 'T50', minimo: 1500 }, { materia: 'TNA', minimo: 2000 }, { materia: 'BCO', minimo: 400 }];
+  const sem0 = proximoLunes(), semAnt = sumarDias(sem0, -7);
+  let plan = [['SM', 'picadas', 6], ['SF', 'picadas', 8], ['SOP', 'picadas', 3], ['PEP', 'picadas', 4], ['LON', 'picadas', 2], ['FUE', 'picadas', 2], ['MOR', 'picadas', 3], ['JC', 'tandas', 2], ['PC', 'tandas', 1], ['LA', 'kg', 180], ['PA', 'kg', 250]]
+    .flatMap(([p, m, c]) => [{ semana: semAnt, producto: p, modo: m, cantidad: c }, { semana: sem0, producto: p, modo: m, cantidad: p === 'SF' ? 10 : c }]);
+  let ultPlan = new Date(Date.now() - 864e5).toISOString();
+  const vista = () => insumos.map((i) => {
+    const cs = items.filter((x) => x.insumo_id === i.id).map((x) => ({ ...x, r: rec.find((r) => r.id === x.recuento_id) })).sort((a, b) => (b.r.fecha + String(b.r.id).padStart(6, '0')).localeCompare(a.r.fecha + String(a.r.id).padStart(6, '0')));
+    const u = cs[0], a = cs[1], d = dep.find((x) => x.id === i.deposito_id) || {};
+    const sum = (f) => ing.filter((g) => g.insumo_id === i.id && f(g.fecha)).reduce((s2, g) => s2 + g.cantidad, 0);
+    return { ...i, deposito: d.nombre, deposito_orden: d.orden, ult_fecha: u ? u.r.fecha : null, ult_cantidad: u ? u.cantidad : null, ant_fecha: a ? a.r.fecha : null, ant_cantidad: a ? a.cantidad : null,
+      ingresos_entre: u && a ? sum((f) => f > a.r.fecha && f <= u.r.fecha) : 0, ingresos_despues: sum((f) => f > (u ? u.r.fecha : '1900-01-01')) };
+  }).sort((x, y) => (x.deposito_orden || 99) - (y.deposito_orden || 99) || x.orden - y.orden);
+  const espera = () => new Promise((r) => setTimeout(r, 120));
+  return {
+    base: async () => { await espera(); return { dep: [...dep].sort((a, b) => a.orden - b.orden), ins: vista(), cfg: cfgRows, min, prod: raw,
+      rec: [...rec].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id).slice(0, 30).map((r) => ({ ...r, items: items.filter((x) => x.recuento_id === r.id).length })), ultPlan }; },
+    plan: async (s2) => plan.filter((r) => r.semana === s2),
+    guardarPlan: async (s2, its) => { plan = plan.filter((r) => r.semana !== s2).concat(its.map((x) => ({ ...x, semana: s2 }))); ultPlan = new Date().toISOString(); return its.length; },
+    guardarRecuento: async (o) => { rec.push({ id: ++rid, fecha: o.fecha, deposito_id: o.deposito_id, contado_por: o.contado_por || null, comentario: o.comentario || null }); o.items.forEach((x) => items.push({ recuento_id: rid, ...x })); return rid; },
+    guardarIngreso: async (o) => { ing.push(o); },
+    guardarDeposito: async (o) => { if (o.id) Object.assign(dep.find((d) => d.id === o.id), o); else dep.push({ ...o, id: Math.max(...dep.map((d) => d.id)) + 1 }); },
+    guardarInsumo: async (o) => { if (o.id) Object.assign(insumos.find((d) => d.id === o.id), o); else insumos.push({ ...o, id: Math.max(...insumos.map((d) => d.id)) + 1 }); },
+    guardarCfg: async (rows) => { for (const r of rows) { cfgRows = cfgRows.filter((x) => x.producto !== r.producto); cfgRows.push(r); } },
+    guardarMin: async (rows) => { for (const r of rows) { min = min.filter((x) => x.materia !== r.materia); min.push(r); } },
+  };
+}
+
+// ---------- arranque ----------
+await cargar();
+abrirTab(visibles[0]);
+})();
+</script>
+</body>
+</html>

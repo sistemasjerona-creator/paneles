@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Planta · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=20261218h">
+<style>
+body{touch-action:manipulation;font-size:18px}
+button{min-height:56px;font-size:18px;border-radius:14px}
+input,select{min-height:56px;font-size:20px}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+#login form{width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px}
+#login label{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:15px}
+#lMsg{min-height:1.4em;color:var(--acc);font-size:15px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg2);position:sticky;top:0;z-index:5}
+header h1{font-size:24px}
+header .esp{flex:1}
+header .op{display:flex;align-items:center;gap:10px;font-size:17px}
+header .op b{color:var(--acc)}
+header button{min-height:46px;font-size:16px}
+.cuerpo{max-width:1100px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+.modos{display:flex;gap:10px;flex-wrap:wrap}
+.modos button{flex:1;min-width:150px;min-height:64px;font-size:20px;font-weight:600}
+.modos button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#1a0f1f}
+.grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.grilla button{min-height:76px;font-size:18px;line-height:1.2;padding:8px 10px;text-align:center}
+.grilla button small{display:block;color:var(--mut);font-size:14px;margin-top:3px}
+.grilla button.sel{background:var(--acc);border-color:var(--acc);color:#1a0f1f}
+.grilla button.sel small{color:#1a0f1f}
+.grilla.chica{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.grilla.chica button{min-height:64px}
+.paso{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.paso h2{font-size:20px;font-weight:600;color:var(--mut)}
+.paso h2 b{color:var(--ink)}
+.fila{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.fila label{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:15px;flex:1;min-width:160px}
+.num{font:300 34px "Inter Tight",Inter,sans-serif;text-align:center}
+.contador{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.contador .v{font:300 56px/1 "Inter Tight";min-width:110px;text-align:center;font-variant-numeric:tabular-nums}
+.contador button{min-width:76px;min-height:64px;font-size:22px}
+.guardar{min-height:72px;font-size:22px;font-weight:600;background:var(--acc);border-color:var(--acc);color:#1a0f1f}
+.lin{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) 110px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.lin .n{font-weight:600}.lin .n small{display:block;color:var(--mut);font-weight:400;font-size:14px}
+.lin .k{text-align:right;font-variant-numeric:tabular-nums;font-size:20px}
+.lin input.com{margin-top:6px;width:100%;font-size:16px;min-height:46px}
+.lista{font-size:16px}
+.lista td,.lista th{padding:10px 8px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ok);color:#1a0f1f;font-weight:600;padding:16px 26px;border-radius:16px;font-size:20px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:20;max-width:92vw;text-align:center}
+#toast.mal{background:var(--bad)}
+.modal{position:fixed;inset:0;background:rgba(10,5,14,.85);display:flex;align-items:center;justify-content:center;z-index:15;padding:16px}
+.modal .caja{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:20px;width:100%;max-width:760px;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+#puntos{display:flex;gap:18px;justify-content:center}
+#puntos i{width:24px;height:24px;border-radius:50%;border:2px solid var(--dusk)}
+#puntos i.on{background:var(--acc);border-color:var(--acc)}
+#teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:420px;width:100%;margin:0 auto}
+#teclado button{height:76px;font:300 32px "Inter Tight"}
+.chip{display:inline-block;background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:15px;margin:2px}
+.aviso.bad{border-left-color:var(--bad)}
+@media(max-width:640px){.lin{grid-template-columns:1fr;}.lin .k{text-align:left}}
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <form id="fLogin">
+    <h2 style="font-size:28px">Planta · Frigorífico Jerona</h2>
+    <p class="mut" style="margin:0">Entrá con el usuario de la tablet. Queda abierto hasta que alguien cierre la sesión.</p>
+    <label>Mail<input id="lMail" type="email" autocomplete="username" required></label>
+    <label>Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <div id="lMsg" role="status"></div>
+    <button class="pri" type="submit">Entrar</button>
+  </form>
+</section>
+
+<section id="app" hidden>
+  <header>
+    <h1 id="titulo">Planta</h1>
+    <button type="button" id="bSector">Cambiar sector</button>
+    <span class="esp"></span>
+    <div class="op"><span>Operario:</span> <b id="opNombre">—</b> <button type="button" id="bOp">Cambiar</button></div>
+    <button type="button" id="bSalir" title="Cerrar la sesión de la tablet">Salir</button>
+  </header>
+  <div class="cuerpo" id="cuerpo"></div>
+</section>
+
+<div class="modal" id="mSector" hidden><div class="caja">
+  <h2 style="font-size:26px">¿Qué sector es esta tablet?</h2>
+  <p class="mut" style="margin:0">Queda guardado en esta tablet. Se puede cambiar cuando quieras.</p>
+  <div class="grilla" id="gSector"></div>
+</div></div>
+
+<div class="modal" id="mOp" hidden><div class="caja">
+  <h2 style="font-size:26px" id="opTit">¿Quién carga?</h2>
+  <div id="opLista" class="grilla"></div>
+  <div id="opPin" hidden>
+    <p id="pinMsg" style="text-align:center;font-size:22px;font-weight:600;margin:0 0 12px">Marcá tu PIN</p>
+    <div id="puntos"><i></i><i></i><i></i><i></i></div>
+    <div id="teclado" style="margin-top:14px"></div>
+    <button type="button" id="pinVolver" style="margin-top:12px;width:100%">Volver a la lista</button>
+  </div>
+</div></div>
+
+<div id="toast" hidden role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=20261218h"></script>
+<script src="comun.js?v=20261218h"></script>
+<script>
+(async () => {
+const $ = (s, r = document) => r.querySelector(s);
+const TZ = 'America/Argentina/Buenos_Aires';
+const n1 = (x) => (Math.round((+x || 0) * 10) / 10).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nn = (x) => (+x || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+const num = (v) => { const s = String(v ?? '').trim().replace(/\./g, '').replace(',', '.'); return s === '' ? null : (isFinite(+s) ? +s : NaN); };
+const hm = (t) => new Date(t).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ });
+const hoyISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
+
+const SECTORES = [
+  { id: 'recepcion', nombre: 'Recepción y congelado', desc: 'Lo que entra y lo que se congela' },
+  { id: 'cutter',    nombre: 'Cutter',                desc: 'Picadas, papilla y cuero' },
+  { id: 'secadero',  nombre: 'Secadero',              desc: 'Colgar y sacar' },
+  { id: 'cocidos',   nombre: 'Cocidos y hornos',      desc: 'Tandas de la cámara 4 y hornos' }
+];
+const ROLES_PANEL = ['admin', 'direccion', 'produccion'];
+
+let C = null;            // catálogo
+let OP = null;           // operario actual {id, nombre, pin}
+let sector = localStorage.getItem('planta_sector') || null;
+let modo = null, tInact = null;
+
+function toast(t, mal) {
+  const el = $('#toast'); el.textContent = t; el.classList.toggle('mal', !!mal); el.hidden = false;
+  clearTimeout(el._t); el._t = setTimeout(() => (el.hidden = true), mal ? 5000 : 2600);
+}
+const sinRed = (e) => !navigator.onLine || /fetch|network|Failed/i.test(String(e && (e.message || e)));
+const errTxt = (e) => sinRed(e) ? 'Sin conexión: no se guardó. Probá de nuevo.' : (e && (e.message || e.error)) || String(e);
+
+// ---------- Sesión ----------
+async function arrancar() {
+  const s = await sesion();
+  if (!s || !s.perfil || s.perfil.activo === false) { $('#login').hidden = false; $('#app').hidden = true; return; }
+  if (!puedeVer(s.perfil, 'planta') && !ROLES_PANEL.includes(s.perfil.rol)) {
+    $('#login').hidden = false; $('#app').hidden = true;
+    $('#lMsg').textContent = 'Este usuario no tiene acceso a las tablets de planta.'; await sb.auth.signOut(); return;
+  }
+  $('#login').hidden = true; $('#app').hidden = false;
+  try { await cargarCatalogo(); } catch (e) { $('#cuerpo').replaceChildren(h(`<div class="aviso bad">No se pudo leer la configuración de producción: ${esc(errTxt(e))}. ¿Está corrido 16_produccion.sql?</div>`)); return; }
+  mantenerPantalla();
+  if (!sector || !C.permisos[sector]) elegirSector(); else abrirSector();
+}
+async function cargarCatalogo() {
+  const { data, error } = await sb.rpc('prod_catalogo'); if (error) throw error;
+  C = data;
+  C.u = Object.fromEntries(C.ubicaciones.map((u) => [u.id, u]));
+  C.uc = Object.fromEntries(C.ubicaciones.map((u) => [u.codigo, u]));
+  C.m = Object.fromEntries(C.materias.map((m) => [m.id, m]));
+  C.p = Object.fromEntries(C.productos.map((p) => [p.id, p]));
+  C.pv = Object.fromEntries(C.proveedores.map((p) => [p.id, p]));
+  C.pideP = C.pide_pin !== false;
+}
+$('#fLogin').onsubmit = async (e) => {
+  e.preventDefault(); $('#lMsg').textContent = 'Entrando…';
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lMail').value.trim(), password: $('#lPass').value });
+  if (error) { $('#lMsg').textContent = 'Mail o contraseña incorrectos.'; return; }
+  $('#lMsg').textContent = ''; arrancar();
+};
+$('#bSalir').onclick = async () => {
+  if (!confirm('¿Cerrar la sesión de la tablet? Después hay que volver a entrar con el mail y la contraseña.')) return;
+  await sb.auth.signOut(); location.reload();
+};
+async function mantenerPantalla() {
+  try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mantenerPantalla(); }, { once: true });
+}
+
+// ---------- Sector ----------
+function elegirSector() {
+  $('#gSector').replaceChildren(...SECTORES.filter((s) => C.permisos[s.id]).map((s) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = esc(s.nombre) + '<small>' + esc(s.desc) + '</small>';
+    b.onclick = () => { sector = s.id; localStorage.setItem('planta_sector', s.id); $('#mSector').hidden = true; abrirSector(); };
+    return b;
+  }));
+  $('#mSector').hidden = false;
+}
+$('#bSector').onclick = elegirSector;
+function abrirSector() {
+  const s = SECTORES.find((x) => x.id === sector);
+  $('#titulo').textContent = s.nombre;
+  modo = null;
+  ({ recepcion: pRecepcion, cutter: pCutter, secadero: pSecadero, cocidos: pCocidos })[sector]();
+}
+
+// ---------- Operario (con PIN) ----------
+// Queda elegido hasta 10 minutos sin tocar la pantalla.
+function tocar() { clearTimeout(tInact); if (OP) tInact = setTimeout(() => { OP = null; $('#opNombre').textContent = '—'; }, 10 * 60 * 1000); }
+document.addEventListener('pointerdown', tocar);
+let opResolver = null, opElegido = null, pin = '';
+async function pedirOperario() {
+  if (OP) return OP;
+  const { data, error } = await sb.rpc('prod_operarios');
+  if (error) { toast('No se pudo leer la lista de operarios: ' + errTxt(error), true); return null; }
+  $('#opLista').replaceChildren(...data.map((o) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = o.nombre;
+    b.onclick = () => elegirOp(o); return b;
+  }));
+  $('#opLista').hidden = false; $('#opPin').hidden = true; $('#opTit').textContent = '¿Quién carga?';
+  $('#mOp').hidden = false;
+  return new Promise((r) => (opResolver = r));
+}
+function cerrarOp(v) { $('#mOp').hidden = true; if (opResolver) { opResolver(v); opResolver = null; } }
+$('#mOp').addEventListener('click', (e) => { if (e.target.id === 'mOp') cerrarOp(null); });
+async function elegirOp(o) {
+  opElegido = o;
+  if (!o.tiene_pin || !C.pideP) {
+    const { data, error } = await sb.rpc('prod_operario', { p_emp: o.id, p_pin: '' });
+    if (error || !data.ok) { toast('No se pudo elegir el operario', true); return; }
+    fijarOp({ id: o.id, nombre: o.nombre, pin: '' }); return;
+  }
+  pin = ''; puntos(); $('#pinMsg').textContent = o.nombre + ': marcá tu PIN'; $('#pinMsg').style.color = '';
+  $('#opLista').hidden = true; $('#opPin').hidden = false; $('#opTit').textContent = '';
+}
+function fijarOp(o) { OP = o; $('#opNombre').textContent = o.nombre; tocar(); cerrarOp(o); }
+$('#bOp').onclick = () => { OP = null; $('#opNombre').textContent = '—'; pedirOperario(); };
+$('#pinVolver').onclick = () => { $('#opLista').hidden = false; $('#opPin').hidden = true; $('#opTit').textContent = '¿Quién carga?'; };
+$('#teclado').replaceChildren(...['1','2','3','4','5','6','7','8','9','Borrar','0','OK'].map((k) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k;
+  if (k === 'OK') b.className = 'pri'; return b;
+}));
+function puntos() { [...$('#puntos').children].forEach((d, i) => d.classList.toggle('on', i < pin.length)); }
+$('#teclado').onclick = async (e) => {
+  const k = e.target.closest('button')?.dataset.k; if (!k) return;
+  if (k === 'Borrar') pin = pin.slice(0, -1);
+  else if (k !== 'OK' && pin.length < 4) pin += k;
+  puntos();
+  if (pin.length === 4 || (k === 'OK' && pin.length)) {
+    const { data, error } = await sb.rpc('prod_operario', { p_emp: opElegido.id, p_pin: pin });
+    if (error || !data.ok) { $('#pinMsg').textContent = 'PIN incorrecto'; $('#pinMsg').style.color = 'var(--bad)'; pin = ''; puntos(); return; }
+    fijarOp({ id: opElegido.id, nombre: opElegido.nombre, pin });
+  }
+};
+
+// ---------- Guardar ----------
+let guardando = false;
+async function registrar(p, okMsg) {
+  if (guardando) return null;
+  const o = await pedirOperario(); if (!o) return null;
+  guardando = true;
+  try {
+    const { data, error } = await sb.rpc('prod_registrar', { p: { ...p, empleado_id: o.id, pin: o.pin } });
+    if (error) throw error;
+    if (!data.ok) { if (data.error === 'PIN incorrecto') { OP = null; $('#opNombre').textContent = '—'; } throw new Error(data.error); }
+    toast(typeof okMsg === 'function' ? okMsg(data) : okMsg || 'Guardado ✓');
+    return data;
+  } catch (e) { toast(errTxt(e), true); return null; }
+  finally { guardando = false; }
+}
+
+// ---------- Piezas de pantalla ----------
+function modos(lista, alElegir) {
+  const d = document.createElement('div'); d.className = 'modos'; d.setAttribute('role', 'tablist');
+  for (const [id, nombre] of lista) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = nombre; b.dataset.m = id; b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(modo === id));
+    b.onclick = () => { modo = id; d.querySelectorAll('button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.m === id))); alElegir(id); };
+    d.append(b);
+  }
+  return d;
+}
+function botones(items, sel, onSel, chica) {
+  const g = document.createElement('div'); g.className = 'grilla' + (chica ? ' chica' : '');
+  for (const it of items) {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = esc(it.nombre) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '');
+    if (sel != null && String(sel) === String(it.id)) b.classList.add('sel');
+    b.onclick = () => { g.querySelectorAll('button').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); onSel(it); };
+    g.append(b);
+  }
+  return g;
+}
+function contador(inicial, pasos, onCambio) {
+  const d = document.createElement('div'); d.className = 'contador';
+  let v = inicial;
+  const out = document.createElement('div'); out.className = 'v';
+  const pint = () => { out.textContent = nn(v); onCambio(v); };
+  const mk = (t, dv) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { v = Math.max(0, v + dv); pint(); }; return b; };
+  d.append(mk('−1', -1), out, ...pasos.map((p) => mk('+' + p, p)));
+  const cero = document.createElement('button'); cero.type = 'button'; cero.textContent = 'Borrar'; cero.onclick = () => { v = 0; pint(); };
+  d.append(cero); pint();
+  d.valor = () => v; d.poner = (x) => { v = x; pint(); };
+  return d;
+}
+const nomU = (id) => C.u[id] ? C.u[id].nombre : '?';
+const nomP = (id) => C.p[id] ? C.p[id].nombre : '?';
+const nomM = (id) => C.m[id] ? C.m[id].nombre : '?';
+
+// Lista de lo cargado hoy en este sector
+async function cargadoHoy(cont, tipos) {
+  cont.replaceChildren(h('<p class="mut">Cargando…</p>'));
+  const { data, error } = await sb.rpc('prod_dia', { p_desde: hoyISO(), p_hasta: null, p_tipos: tipos });
+  if (error) { cont.replaceChildren(h(`<p class="mut">No se pudo leer: ${esc(error.message)}</p>`)); return; }
+  if (!data.length) { cont.replaceChildren(h('<p class="mut">Todavía no se cargó nada hoy.</p>')); return; }
+  const T = { recepcion: 'Recepción', congelado: 'Congelado', picada: 'Picada', semielaborado: 'Papilla / cuero', colgado: 'Colgado',
+              descolgado: 'Sacado', tanda: 'Tanda', horno_entrada: 'Entra al horno', horno_salida: 'Sale del horno' };
+  const filas = data.map((o) => {
+    let que = o.producto_id ? nomP(o.producto_id) : o.materia_id ? nomM(o.materia_id) : '';
+    let det = '';
+    if (o.tipo === 'picada' || o.tipo === 'colgado') det = nn(o.cantidad) + ' picada' + (o.cantidad == 1 ? '' : 's');
+    else if (o.tipo === 'descolgado') det = (o.datos.ganchos != null ? nn(o.datos.ganchos) + ' ganchos · ' : '') + n1(o.kg) + ' kg (merma ' + nn(o.datos.merma) + ' %)';
+    else if (o.tipo === 'horno_salida') det = nn(o.piezas) + ' piezas · ' + n1(o.kg) + ' kg' + (o.datos.minutos != null ? ' · ' + Math.floor(o.datos.minutos / 60) + ' h ' + (o.datos.minutos % 60) + ' min' : '');
+    else det = n1(o.kg) + ' kg' + (o.tipo === 'tanda' && o.cantidad ? ' · ' + nn(o.cantidad) + ' salmueras' : '');
+    return `<tr${o.anulada ? ' style="opacity:.45;text-decoration:line-through"' : ''}><td>${hm(o.momento)}</td><td class="l">${T[o.tipo] || o.tipo}</td><td class="l">${esc(que)}</td>
+      <td class="l">${esc(o.ubicacion_id ? nomU(o.ubicacion_id) : '')}</td><td>${esc(det)}</td><td class="l">${esc(o.lote || '')}</td><td class="l">${esc(o.empleado || '')}${o.sin_pin ? ' <span class="mut">(sin PIN)</span>' : ''}</td></tr>`;
+  }).join('');
+  cont.replaceChildren(h(`<div class="scroll" style="max-height:50vh"><table class="lista"><thead><tr><th>Hora</th><th class="l">Qué</th><th class="l">Producto</th><th class="l">Dónde</th><th>Cantidad</th><th class="l">Lote</th><th class="l">Operario</th></tr></thead><tbody>${filas}</tbody></table></div>
+    <p class="nota">Si algo quedó mal cargado, avisale al encargado: lo anula desde el panel de Producción.</p>`));
+}
+function seccionHoy(tipos) {
+  const d = h('<div class="paso"><h2>Cargado hoy</h2><div class="hoy"></div></div>').firstElementChild;
+  cargadoHoy($('.hoy', d), tipos); d.refrescar = () => cargadoHoy($('.hoy', d), tipos); return d;
+}
+
+// Líneas de consumo según la fórmula. Las de carne piden lote (desplegable del más viejo al más nuevo).
+// factor: base → multiplicador (picada: cantidad de picadas; salmuera: cantidad de salmueras; kg_carne: kilos de carne)
+async function lineasFormula(cont, prodId, factor) {
+  const f = C.formulas.filter((x) => x.producto_id === prodId);
+  cont.replaceChildren();
+  const lineas = [];
+  if (!f.length) cont.append(h('<div class="aviso">Este producto no tiene fórmula cargada: se registra igual, pero no descuenta materia prima. Se carga en Producción → Configurar.</div>'));
+  for (const x of f) {
+    const L = { materia_id: x.materia_id, ubicacion_id: x.ubicacion_id || (C.m[x.materia_id] || {}).ubicacion_id, base: x.base, cantidad: +x.cantidad, pide_lote: x.pide_lote, lote_id: null, comentario: '' };
+    const row = h(`<div class="lin"><div class="n">${esc(nomM(L.materia_id))}<small>${esc(nomU(L.ubicacion_id))}</small></div><div class="lt"></div><div class="k">— kg</div></div>`).firstElementChild;
+    L.row = row;
+    if (x.pide_lote) {
+      const sel = document.createElement('select'); sel.innerHTML = '<option value="">Cargando lotes…</option>';
+      const com = document.createElement('input'); com.className = 'com'; com.placeholder = 'No encuentro el lote: ¿qué pasó?'; com.hidden = true;
+      $('.lt', row).append(sel, com);
+      sb.rpc('prod_lotes_disp', { p_materia: L.materia_id, p_ubicacion: L.ubicacion_id }).then(({ data, error }) => {
+        const ops = (data || []).map((l) => `<option value="${l.id}">${esc(l.codigo)} · ${n1(l.kg)} kg · ${new Date(l.fecha + 'T12:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}</option>`).join('');
+        sel.innerHTML = `<option value="">Elegí el lote…</option>${ops}<option value="no">No encuentro el lote</option>`;
+        if (error) sel.innerHTML = '<option value="no">No se pudieron leer los lotes</option>';
+      });
+      sel.onchange = () => { L.lote_id = sel.value && sel.value !== 'no' ? +sel.value : null; L.no = sel.value === 'no'; com.hidden = sel.value !== 'no'; if (!com.hidden) com.focus(); };
+      com.oninput = () => (L.comentario = com.value);
+    } else $('.lt', row).append(h('<span class="mut">sin lote</span>'));
+    cont.append(row); lineas.push(L);
+  }
+  const pintar = (fac) => { for (const L of lineas) { L.kg = Math.round(L.cantidad * (fac[L.base] || 0) * 1000) / 1000; $('.k', L.row).textContent = n1(L.kg) + ' kg'; } };
+  pintar(factor);
+  return { lineas, pintar };
+}
+function validarLineas(lineas) {
+  for (const L of lineas) if (L.pide_lote && L.kg > 0) {
+    if (!L.lote_id && !L.no) return 'Falta elegir el lote de ' + nomM(L.materia_id) + ' (' + nomU(L.ubicacion_id) + ')';
+    if (L.no && !L.comentario.trim()) return 'Escribí qué pasó con el lote de ' + nomM(L.materia_id);
+  }
+  return null;
+}
+const lineasPayload = (lineas) => lineas.map((L) => ({ materia_id: L.materia_id, ubicacion_id: L.ubicacion_id, lote_id: L.lote_id, kg: L.kg, comentario: L.no ? L.comentario : '' }));
+
+async function pendientes() { const { data, error } = await sb.rpc('prod_pendientes'); if (error) throw error; return data; }
+
+// =================== RECEPCIÓN Y CONGELADO ===================
+function pRecepcion() {
+  const cuerpo = $('#cuerpo'); cuerpo.replaceChildren();
+  const zona = document.createElement('div'); zona.style.cssText = 'display:flex;flex-direction:column;gap:16px';
+  cuerpo.append(modos([['rec', 'Recepción'], ['cong', 'Congelado']], (m) => (m === 'rec' ? fRecepcion(zona) : fCongelado(zona))), zona);
+  modo = 'rec'; cuerpo.querySelector('[data-m=rec]').click();
+}
+function fRecepcion(zona) {
+  const st = { materia: null, prov: null, destino: null };
+  const mats = C.materias.filter((m) => m.tipo !== 'especia' || true);
+  const ubicDest = C.ubicaciones.filter((u) => u.tipo === 'camara' || u.tipo === 'deposito');
+  zona.replaceChildren(h(`
+    <div class="paso"><h2>1. ¿Qué entra?</h2><div class="gMat"></div></div>
+    <div class="paso"><h2>2. Proveedor</h2><div class="gProv"></div></div>
+    <div class="paso"><h2>3. Kilos y destino</h2>
+      <div class="fila"><label>Kilos<input class="num" id="rKg" inputmode="decimal" autocomplete="off" placeholder="0,0"></label>
+        <label>Lote<input id="rLote" autocomplete="off" placeholder="se arma solo"></label></div>
+      <div class="gDest"></div>
+      <div class="fila"><label>Remito<input id="rRem" autocomplete="off"></label><label>Temperatura (°C)<input id="rTemp" inputmode="decimal" autocomplete="off"></label>
+        <label>Vencimiento<input id="rVto" type="date"></label></div>
+      <label class="mut" style="display:flex;flex-direction:column;gap:6px;font-size:15px">Comentario<input id="rCom" autocomplete="off"></label>
+      <button type="button" class="guardar" id="rOk">Guardar entrada</button></div>`), seccionHoy(['recepcion']));
+  const hoy = zona.lastElementChild;
+  const dd = hoyISO().slice(8, 10) + hoyISO().slice(5, 7);
+  const lotePrev = () => { if (!st.materia || !st.materia.usa_lote) { $('#rLote').value = ''; $('#rLote').placeholder = 'sin lote'; return; }
+    $('#rLote').placeholder = (st.prov ? st.prov.codigo : 'XX') + '-' + st.materia.codigo + '-' + dd; };
+  const pintarDest = () => $('.gDest', zona).replaceChildren(botones(ubicDest.map((u) => ({ id: u.id, nombre: u.nombre })), st.destino, (u) => (st.destino = u.id), true));
+  $('.gMat', zona).append(botones(mats.map((m) => ({ id: m.id, nombre: m.nombre, sub: m.usa_lote ? 'con lote' : '' })), null, (it) => {
+    st.materia = C.m[it.id]; st.destino = st.materia.ubicacion_id || C.uc.C7.id; pintarDest(); lotePrev(); }));
+  $('.gProv', zona).append(botones(C.proveedores.map((p) => ({ id: p.id, nombre: p.codigo, sub: p.nombre })), null, (it) => { st.prov = C.pv[it.id]; lotePrev(); }, true));
+  pintarDest();
+  $('#rOk').onclick = async () => {
+    const kg = num($('#rKg').value);
+    if (!st.materia) return toast('Elegí qué entra', true);
+    if (st.materia.usa_lote && !st.prov && !$('#rLote').value.trim()) return toast('Elegí el proveedor (arma el lote)', true);
+    if (!kg || kg <= 0 || isNaN(kg)) return toast('Poné los kilos', true);
+    const r = await registrar({ tipo: 'recepcion', materia_id: st.materia.id, proveedor_id: st.prov ? st.prov.id : null, kg, ubicacion_id: st.destino,
+      lote: $('#rLote').value.trim(), remito: $('#rRem').value.trim(), temperatura: num($('#rTemp').value), vencimiento: $('#rVto').value, comentario: $('#rCom').value },
+      (d) => 'Entrada guardada ✓' + (d.lote ? ' · lote ' + d.lote : ''));
+    if (r) { ['#rKg', '#rLote', '#rRem', '#rTemp', '#rVto', '#rCom'].forEach((s) => ($(s).value = '')); hoy.refrescar(); }
+  };
+}
+function fCongelado(zona) {
+  const st = { materia: null, desde: C.uc.C7.id, hacia: (C.uc.C2 || {}).id, lote: null };
+  const mats = C.materias.filter((m) => ['carne', 'grasa', 'semielaborado'].includes(m.tipo));
+  const frias = C.ubicaciones.filter((u) => u.tipo === 'camara' && u.codigo !== 'C7' && u.codigo !== 'C1');
+  zona.replaceChildren(h(`
+    <div class="paso"><h2>1. ¿Qué se congela?</h2><div class="gMat"></div></div>
+    <div class="paso"><h2>2. Lote (de la ${esc(nomU(st.desde))})</h2><div class="gLote"><p class="mut">Elegí primero qué se congela.</p></div></div>
+    <div class="paso"><h2>3. Kilos y a qué cámara va</h2>
+      <div class="fila"><label>Kilos<input class="num" id="cKg" inputmode="decimal" autocomplete="off" placeholder="0,0"></label></div>
+      <div class="gDest"></div>
+      <button type="button" class="guardar" id="cOk">Guardar congelado</button></div>`), seccionHoy(['congelado']));
+  const hoy = zona.lastElementChild;
+  $('.gDest', zona).append(botones(frias.map((u) => ({ id: u.id, nombre: u.nombre })), st.hacia, (u) => (st.hacia = u.id), true));
+  $('.gMat', zona).append(botones(mats.map((m) => ({ id: m.id, nombre: m.nombre })), null, async (it) => {
+    st.materia = C.m[it.id]; st.lote = null;
+    const g = $('.gLote', zona);
+    if (!st.materia.usa_lote) { g.replaceChildren(h('<p class="mut">Sin lote.</p>')); return; }
+    g.replaceChildren(h('<p class="mut">Cargando lotes…</p>'));
+    const { data } = await sb.rpc('prod_lotes_disp', { p_materia: st.materia.id, p_ubicacion: st.desde });
+    if (!data || !data.length) { g.replaceChildren(h('<p class="mut">No hay lotes con stock en la cámara 6/7. Se guarda sin lote.</p>')); return; }
+    g.replaceChildren(botones(data.map((l) => ({ id: l.id, nombre: l.codigo, sub: n1(l.kg) + ' kg' })), null, (l) => (st.lote = l.id), true));
+  }));
+  $('#cOk').onclick = async () => {
+    const kg = num($('#cKg').value);
+    if (!st.materia) return toast('Elegí qué se congela', true);
+    if (st.materia.usa_lote && !st.lote && $('.gLote button', zona)) return toast('Elegí el lote', true);
+    if (!kg || kg <= 0 || isNaN(kg)) return toast('Poné los kilos', true);
+    const r = await registrar({ tipo: 'congelado', materia_id: st.materia.id, lote_id: st.lote, kg, desde_id: st.desde, hacia_id: st.hacia }, 'Congelado guardado ✓');
+    if (r) { $('#cKg').value = ''; hoy.refrescar(); $('.gMat .sel', zona)?.click(); }
+  };
+}
+
+// =================== CUTTER ===================
+function pCutter() {
+  const cuerpo = $('#cuerpo'); cuerpo.replaceChildren();
+  const st = { prod: null, form: null, cant: 1 };
+  const picables = C.productos.filter((p) => p.circuito === 'seco' || p.circuito === 'mixto');
+  const semis = C.productos.filter((p) => p.circuito === 'semi');
+  cuerpo.append(h(`
+    <div class="paso"><h2>1. ¿Qué picada hacés?</h2><div class="gProd"></div>
+      ${semis.length ? '<h2 style="margin-top:6px">Papilla y cuero (para stock)</h2><div class="gSemi"></div>' : ''}</div>
+    <div class="paso" id="cPaso2" hidden><h2 id="cTit2">2. Cantidad</h2><div id="cCant"></div></div>
+    <div class="paso" id="cPaso3" hidden><h2>3. Qué se usa <span class="mut" style="font-weight:400">(según la fórmula)</span></h2><div id="cLin"></div>
+      <label class="mut" style="display:flex;flex-direction:column;gap:6px;font-size:15px">Comentario<input id="cCom" autocomplete="off"></label>
+      <button type="button" class="guardar" id="cOk">Guardar</button></div>`), seccionHoy(['picada', 'semielaborado']));
+  const hoy = cuerpo.lastElementChild;
+  const elegir = async (p) => {
+    st.prod = p; $('#cPaso2').hidden = $('#cPaso3').hidden = false;
+    cuerpo.querySelectorAll((p.circuito === 'semi' ? '.gProd' : '.gSemi') + ' .sel').forEach((b) => b.classList.remove('sel'));
+    const fac = (v) => (p.circuito === 'semi' ? { picada: v / (+p.kg_picada || 1) } : { picada: v });
+    if (p.circuito === 'semi') {
+      $('#cTit2').textContent = '2. Kilos que armaste';
+      $('#cCant').replaceChildren(h(`<div class="fila"><label>Kilos<input class="num" id="cKg" inputmode="decimal" value="${nn(p.kg_picada)}"></label></div>`));
+      st.form = await lineasFormula($('#cLin'), p.id, fac(+p.kg_picada));
+      $('#cKg').oninput = () => { const k = num($('#cKg').value) || 0; st.form.pintar(fac(k)); };
+    } else {
+      $('#cTit2').textContent = '2. ¿Cuántas picadas? (' + nn(p.kg_picada) + ' kg cada una)';
+      const c = contador(1, [1], (v) => { st.cant = v; if (st.form) st.form.pintar(fac(v)); });
+      $('#cCant').replaceChildren(c);
+      st.form = await lineasFormula($('#cLin'), p.id, fac(1)); st.cant = 1; c.poner(1);
+    }
+  };
+  $('.gProd', cuerpo).append(picables.length ? botones(picables.map((p) => ({ id: p.id, nombre: p.nombre, sub: p.circuito === 'mixto' ? 'va al horno' : p.codigo })), null, (it) => elegir(C.p[it.id]))
+    : h('<p class="mut">No hay productos cargados. Se cargan en Producción → Configurar.</p>'));
+  if (semis.length) $('.gSemi', cuerpo).append(botones(semis.map((p) => ({ id: p.id, nombre: p.nombre, sub: 'a la ' + nomU((C.m[p.materia_id] || {}).ubicacion_id) })), null, (it) => elegir(C.p[it.id]), true));
+  $('#cOk').onclick = async () => {
+    const p = st.prod; if (!p) return toast('Elegí el producto', true);
+    const err = validarLineas(st.form.lineas); if (err) return toast(err, true);
+    let r;
+    if (p.circuito === 'semi') {
+      const kg = num($('#cKg').value); if (!kg || kg <= 0) return toast('Poné los kilos', true);
+      r = await registrar({ tipo: 'semielaborado', producto_id: p.id, kg, lineas: lineasPayload(st.form.lineas), comentario: $('#cCom').value }, p.nombre + ': ' + n1(kg) + ' kg guardados ✓');
+    } else {
+      if (!st.cant) return toast('Poné cuántas picadas', true);
+      r = await registrar({ tipo: 'picada', producto_id: p.id, picadas: st.cant, lineas: lineasPayload(st.form.lineas), comentario: $('#cCom').value },
+        p.nombre + ': ' + nn(st.cant) + ' picada' + (st.cant == 1 ? '' : 's') + ' guardada' + (st.cant == 1 ? '' : 's') + ' ✓');
+    }
+    if (r) { $('#cCom').value = ''; hoy.refrescar(); elegir(p); }
+  };
+}
+
+// =================== SECADERO ===================
+function pSecadero() {
+  const cuerpo = $('#cuerpo'); cuerpo.replaceChildren();
+  const zona = document.createElement('div'); zona.style.cssText = 'display:flex;flex-direction:column;gap:16px';
+  cuerpo.append(modos([['colgar', 'Colgar'], ['sacar', 'Sacar del secadero']], (m) => (m === 'colgar' ? fColgar(zona) : fSacar(zona))), zona);
+  modo = 'colgar'; cuerpo.querySelector('[data-m=colgar]').click();
+}
+const secaderos = () => C.ubicaciones.filter((u) => u.tipo === 'secadero');
+async function fColgar(zona) {
+  const clave = 'planta_secadero_' + hoyISO();
+  let sec = +localStorage.getItem(clave) || null;
+  const secos = C.productos.filter((p) => p.circuito === 'seco');
+  zona.replaceChildren(h(`
+    <div class="paso"><h2>Secadero del día</h2><div class="gSec"></div></div>
+    <div class="paso"><h2>Tocá el producto cada vez que cuelgan una picada</h2>
+      <div class="fila"><label>Peso del gancho de muestra al colgar (kg, opcional)<input id="sMu" class="num" inputmode="decimal" placeholder="—"></label></div>
+      <p class="nota" style="margin:0">Si pesan la muestra, ponela antes de tocar el producto: queda con esa picada.</p>
+      <div class="gProd"></div></div>
+    <div class="paso"><h2>Hoy en el secadero</h2><div class="resu mut">—</div></div>
+    <div class="paso"><h2>Picadas del cutter que faltan colgar</h2><div class="falta mut">—</div></div>`), seccionHoy(['colgado']));
+  const hoy = zona.lastElementChild;
+  $('.gSec', zona).append(botones(secaderos().map((u) => ({ id: u.id, nombre: u.nombre })), sec, (u) => { sec = u.id; localStorage.setItem(clave, u.id); resumen(); }, true));
+  async function resumen() {
+    try {
+      const d = await pendientes();
+      const col = d.colgados_hoy.filter((x) => x.ubicacion_id === sec);
+      $('.resu', zona).innerHTML = !sec ? 'Elegí el secadero del día.' : col.length
+        ? col.map((x) => `<span class="chip">${esc(nomP(x.producto_id))}: <b>${nn(x.picadas)}</b> picada${x.picadas == 1 ? '' : 's'}</span>`).join(' ') + `<p style="margin:8px 0 0">Total: <b>${nn(col.reduce((a, x) => a + +x.picadas, 0))}</b> picadas en ${esc(nomU(sec))}</p>`
+        : 'Todavía no se colgó nada hoy en ' + esc(nomU(sec)) + '.';
+      const emb = d.stock.filter((x) => x.ubicacion_id === C.uc.EMB.id && x.producto_id && (C.p[x.producto_id] || {}).circuito === 'seco' && +x.picadas > 0.01);
+      $('.falta', zona).innerHTML = emb.length ? emb.map((x) => `<span class="chip">${esc(nomP(x.producto_id))}: ${nn(x.picadas)}</span>`).join(' ') : 'Nada pendiente.';
+    } catch (e) { $('.resu', zona).textContent = errTxt(e); }
+  }
+  $('.gProd', zona).append(secos.length ? botones(secos.map((p) => ({ id: p.id, nombre: p.nombre, sub: '+1 picada' })), null, async (it) => {
+    if (!sec) return toast('Elegí primero el secadero del día', true);
+    const mu = num($('#sMu').value);
+    if (mu != null && (isNaN(mu) || mu <= 0)) return toast('El peso de la muestra no es válido', true);
+    const r = await registrar({ tipo: 'colgado', producto_id: it.id, ubicacion_id: sec, picadas: 1, muestra_kg: mu }, '+1 picada de ' + it.nombre + ' en ' + nomU(sec) + (mu ? ' · muestra ' + n1(mu) + ' kg' : '') + ' ✓');
+    if (r) { $('#sMu').value = ''; resumen(); hoy.refrescar(); }
+    zona.querySelectorAll('.gProd .sel').forEach((b) => b.classList.remove('sel'));
+  }) : h('<p class="mut">No hay productos secos cargados.</p>'));
+  resumen();
+}
+async function fSacar(zona) {
+  const st = { sec: null, prod: null, ganchos: 0 };
+  zona.replaceChildren(h(`
+    <div class="paso"><h2>1. ¿De qué secadero sacan?</h2><div class="gSec mut">Cargando…</div></div>
+    <div class="paso" id="sP2" hidden><h2>2. ¿Qué producto?</h2><div class="gProd"></div></div>
+    <div class="paso" id="sP3" hidden><h2 id="sTit3">3. Ganchos que sacaron</h2><div id="sCont"></div>
+      <div class="fila"><label>Peso del gancho de muestra al sacar (kg, opcional)<input id="sMuS" class="num" inputmode="decimal" placeholder="—"></label></div>
+      <p class="nota" id="sInfo" style="margin:0"></p>
+      <button type="button" class="guardar" id="sOk">Guardar y pasar al secadero 9</button></div>`), seccionHoy(['descolgado']));
+  const hoy = zona.lastElementChild;
+  let d;
+  try { d = await pendientes(); } catch (e) { $('.gSec', zona).textContent = errTxt(e); return; }
+  const enSec = d.stock.filter((x) => C.u[x.ubicacion_id] && C.u[x.ubicacion_id].tipo === 'secadero' && x.producto_id && +x.picadas > 0.01);
+  const secs = secaderos().map((u) => ({ id: u.id, nombre: u.nombre, sub: nn(enSec.filter((x) => x.ubicacion_id === u.id).reduce((a, x) => a + +x.picadas, 0)) + ' picadas' }));
+  $('.gSec', zona).classList.remove('mut');
+  $('.gSec', zona).replaceChildren(botones(secs, null, (u) => {
+    st.sec = u.id; st.prod = null; $('#sP2').hidden = false; $('#sP3').hidden = true;
+    const ps = enSec.filter((x) => x.ubicacion_id === u.id);
+    const otros = C.productos.filter((p) => p.circuito === 'seco' && !ps.some((x) => x.producto_id === p.id));
+    $('.gProd', zona).replaceChildren(botones([...ps.map((x) => ({ id: x.producto_id, nombre: nomP(x.producto_id), sub: nn(x.picadas) + ' picadas' })),
+      ...otros.map((p) => ({ id: p.id, nombre: p.nombre, sub: 'no figura acá' }))], null, (it) => {
+        st.prod = C.p[it.id]; $('#sP3').hidden = false;
+        const g = +st.prod.ganchos_picada;
+        if (g > 0) {
+          $('#sTit3').textContent = '3. Ganchos que sacaron (' + nn(g) + ' por picada)';
+          $('#sCont').replaceChildren(contador(0, [1, 5, 10], (v) => { st.ganchos = v; $('#sInfo').textContent = v ? '= ' + nn(v / g) + ' picadas · ~' + n1(v / g * st.prod.kg_picada * (1 - st.prod.merma_secado / 100)) + ' kg (con la merma del ' + nn(st.prod.merma_secado) + ' %; si pesan la muestra se usa la real)' : ''; }));
+        } else {
+          $('#sTit3').textContent = '3. Picadas que sacaron (falta cargar los ganchos por picada de este producto)';
+          $('#sCont').replaceChildren(contador(0, [1], (v) => { st.ganchos = v; $('#sInfo').textContent = ''; }));
+        }
+      }));
+  }));
+  $('#sOk').onclick = async () => {
+    if (!st.sec || !st.prod) return toast('Elegí secadero y producto', true);
+    if (!st.ganchos) return toast('Poné cuántos sacaron', true);
+    const mu = num($('#sMuS').value);
+    if (mu != null && (isNaN(mu) || mu <= 0)) return toast('El peso de la muestra no es válido', true);
+    const g = +st.prod.ganchos_picada > 0;
+    const r = await registrar({ tipo: 'descolgado', producto_id: st.prod.id, ubicacion_id: st.sec, ganchos: g ? st.ganchos : null, picadas: g ? null : st.ganchos, muestra_kg: mu },
+      (x) => 'Pasó al secadero 9: ' + n1(x.kg) + ' kg (merma ' + nn(x.merma) + ' %) ✓');
+    if (r) { hoy.refrescar(); fSacar(zona); }
+  };
+}
+
+// =================== COCIDOS Y HORNOS ===================
+function pCocidos() {
+  const cuerpo = $('#cuerpo'); cuerpo.replaceChildren();
+  const zona = document.createElement('div'); zona.style.cssText = 'display:flex;flex-direction:column;gap:16px';
+  cuerpo.append(modos([['tanda', 'Tanda (cámara 4)'], ['entra', 'Entra al horno'], ['sale', 'Sale del horno']],
+    (m) => (m === 'tanda' ? fTanda(zona) : m === 'entra' ? fHornoEntra(zona) : fHornoSale(zona))), zona);
+  modo = 'tanda'; cuerpo.querySelector('[data-m=tanda]').click();
+}
+const hornos = () => C.ubicaciones.filter((u) => u.tipo === 'horno');
+function fTanda(zona) {
+  const st = { prod: null, form: null };
+  const cocidos = C.productos.filter((p) => p.circuito === 'cocido');
+  const carnes = C.materias.filter((m) => m.tipo === 'carne' || m.tipo === 'grasa');
+  zona.replaceChildren(h(`
+    <div class="paso"><h2>1. ¿Qué producto?</h2><div class="gProd"></div></div>
+    <div class="paso" id="tP2" hidden><h2>2. Carne y salmueras</h2>
+      <div class="fila"><label>Kilos de carne<input class="num" id="tKg" inputmode="decimal" placeholder="0,0"></label>
+        <label>Salmueras que se armaron<input class="num" id="tSal" inputmode="decimal" placeholder="0"></label></div></div>
+    <div class="paso" id="tP3" hidden><h2>3. De dónde sale <span class="mut" style="font-weight:400">(elegí el lote de la carne)</span></h2><div id="tLin"></div>
+      <label class="mut" style="display:flex;flex-direction:column;gap:6px;font-size:15px">Comentario<input id="tCom" autocomplete="off"></label>
+      <button type="button" class="guardar" id="tOk">Guardar tanda</button></div>`), seccionHoy(['tanda']));
+  const hoy = zona.lastElementChild;
+  const fac = () => ({ kg_carne: num($('#tKg').value) || 0, salmuera: num($('#tSal').value) || 0, picada: 1 });
+  $('.gProd', zona).append(cocidos.length ? botones(cocidos.map((p) => ({ id: p.id, nombre: p.nombre, sub: p.codigo })), null, async (it) => {
+    st.prod = C.p[it.id]; $('#tP2').hidden = $('#tP3').hidden = false;
+    st.form = await lineasFormula($('#tLin'), st.prod.id, fac());
+    // Si la fórmula no dice de qué carne sale, se agrega una línea para elegir la carne y el lote de la 6/7
+    if (!st.form.lineas.some((L) => L.pide_lote)) {
+      const L = { materia_id: carnes[0] && carnes[0].id, ubicacion_id: C.uc.C7.id, base: 'kg_carne', cantidad: 1, pide_lote: true, lote_id: null, comentario: '' };
+      const row = h(`<div class="lin"><div class="n"><select class="mSel">${carnes.map((m) => `<option value="${m.id}">${esc(m.nombre)}</option>`).join('')}</select><small>${esc(nomU(L.ubicacion_id))}</small></div><div class="lt"></div><div class="k">— kg</div></div>`).firstElementChild;
+      L.row = row; $('#tLin').prepend(row);
+      const sel = document.createElement('select'), com = document.createElement('input');
+      com.className = 'com'; com.placeholder = 'No encuentro el lote: ¿qué pasó?'; com.hidden = true; $('.lt', row).append(sel, com);
+      const lotes = async () => {
+        sel.innerHTML = '<option>Cargando lotes…</option>'; L.lote_id = null; L.no = false; com.hidden = true;
+        const { data } = await sb.rpc('prod_lotes_disp', { p_materia: L.materia_id, p_ubicacion: L.ubicacion_id });
+        sel.innerHTML = '<option value="">Elegí el lote…</option>' + (data || []).map((l) => `<option value="${l.id}">${esc(l.codigo)} · ${n1(l.kg)} kg</option>`).join('') + '<option value="no">No encuentro el lote</option>';
+      };
+      $('.mSel', row).onchange = (e) => { L.materia_id = +e.target.value; lotes(); };
+      sel.onchange = () => { L.lote_id = sel.value && sel.value !== 'no' ? +sel.value : null; L.no = sel.value === 'no'; com.hidden = !L.no; };
+      com.oninput = () => (L.comentario = com.value);
+      st.form.lineas.unshift(L); lotes(); st.form.pintar(fac());
+      $('#tLin').querySelector('.aviso')?.remove();
+    }
+  }) : h('<p class="mut">No hay productos cocidos cargados.</p>'));
+  $('#tKg').oninput = $('#tSal').oninput = () => st.form && st.form.pintar(fac());
+  $('#tOk').onclick = async () => {
+    if (!st.prod) return toast('Elegí el producto', true);
+    const kg = num($('#tKg').value); if (!kg || kg <= 0) return toast('Poné los kilos de carne', true);
+    const err = validarLineas(st.form.lineas); if (err) return toast(err, true);
+    const r = await registrar({ tipo: 'tanda', producto_id: st.prod.id, kg_carne: kg, salmueras: num($('#tSal').value), lineas: lineasPayload(st.form.lineas), comentario: $('#tCom').value },
+      'Tanda de ' + st.prod.nombre + ' guardada ✓');
+    if (r) { ['#tKg', '#tSal', '#tCom'].forEach((s) => ($(s).value = '')); hoy.refrescar(); fTanda(zona); }
+  };
+}
+async function fHornoEntra(zona) {
+  const st = { prod: null, horno: null };
+  zona.replaceChildren(h(`
+    <div class="paso"><h2>1. ¿Qué entra al horno?</h2><div class="gProd mut">Cargando…</div></div>
+    <div class="paso"><h2>2. ¿En qué horno?</h2><div class="gHor"></div></div>
+    <div class="paso"><h2>3. Cuánto y a qué hora</h2>
+      <div class="fila"><label id="eLblKg">Kilos<input class="num" id="eKg" inputmode="decimal" placeholder="0,0"></label>
+        <label>Piezas (opcional)<input class="num" id="ePz" inputmode="numeric" placeholder="—"></label>
+        <label>Hora de entrada<input class="num" id="eHora" type="time"></label></div>
+      <button type="button" class="guardar" id="eOk">Guardar entrada al horno</button></div>`), seccionHoy(['horno_entrada']));
+  const hoy = zona.lastElementChild;
+  const ahora = () => new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ });
+  $('#eHora').value = ahora();
+  $('.gHor', zona).append(botones(hornos().map((u) => ({ id: u.id, nombre: u.nombre })), null, (u) => (st.horno = u.id), true));
+  let d; try { d = await pendientes(); } catch (e) { $('.gProd', zona).textContent = errTxt(e); return; }
+  const disp = (p) => d.stock.filter((x) => x.producto_id === p.id && x.ubicacion_id === (p.circuito === 'mixto' ? C.uc.EMB.id : C.uc.C4.id))[0];
+  const prods = C.productos.filter((p) => p.circuito === 'cocido' || p.circuito === 'mixto');
+  $('.gProd', zona).classList.remove('mut');
+  $('.gProd', zona).replaceChildren(prods.length ? botones(prods.map((p) => { const s = disp(p);
+    return { id: p.id, nombre: p.nombre, sub: p.circuito === 'mixto' ? (s ? nn(s.picadas) + ' picadas del cutter' : 'del cutter') : (s ? n1(s.kg) + ' kg en cámara 4' : 'cámara 4') }; }), null, (it) => {
+    st.prod = C.p[it.id];
+    const mix = st.prod.circuito === 'mixto';
+    $('#eLblKg').firstChild.textContent = mix ? 'Picadas' : 'Kilos';
+    const s = disp(st.prod);
+    $('#eKg').value = mix ? (s ? nn(s.picadas) : '1') : (s ? nn(Math.round(s.kg * 10) / 10) : '');
+  }) : h('<p class="mut">No hay productos cocidos ni mixtos cargados.</p>'));
+  $('#eOk').onclick = async () => {
+    if (!st.prod) return toast('Elegí el producto', true);
+    if (!st.horno) return toast('Elegí el horno', true);
+    const v = num($('#eKg').value); if (!v || v <= 0) return toast('Poné ' + (st.prod.circuito === 'mixto' ? 'las picadas' : 'los kilos'), true);
+    const r = await registrar({ tipo: 'horno_entrada', producto_id: st.prod.id, ubicacion_id: st.horno, kg: st.prod.circuito === 'mixto' ? null : v,
+      picadas: st.prod.circuito === 'mixto' ? v : null, piezas: num($('#ePz').value), hora: horaISO($('#eHora').value) }, st.prod.nombre + ' entró a ' + nomU(st.horno) + ' ✓');
+    if (r) { hoy.refrescar(); fHornoEntra(zona); }
+  };
+}
+// "HH:MM" de hoy en Buenos Aires → ISO
+function horaISO(hhmm) { if (!hhmm) return null; return hoyISO() + 'T' + hhmm + ':00-03:00'; }
+async function fHornoSale(zona) {
+  zona.replaceChildren(h(`<div class="paso"><h2>¿Qué horneada sale?</h2><div class="gH mut">Cargando…</div></div>
+    <div class="paso" id="hP2" hidden><h2 id="hTit"></h2>
+      <div class="fila"><label>Piezas que salieron<input class="num" id="hPz" inputmode="numeric" placeholder="0"></label>
+        <label>Kilos (si se pesó)<input class="num" id="hKg" inputmode="decimal" placeholder="—"></label>
+        <label>Temperatura al sacar (°C)<input class="num" id="hTemp" inputmode="decimal" placeholder="—"></label>
+        <label>Hora de salida<input class="num" id="hHora" type="time"></label></div>
+      <p class="nota" id="hInfo" style="margin:0"></p>
+      <button type="button" class="guardar" id="hOk">Guardar y pasar a la cámara 1</button></div>`), seccionHoy(['horno_salida']));
+  const hoy = zona.lastElementChild;
+  let d; try { d = await pendientes(); } catch (e) { $('.gH', zona).textContent = errTxt(e); return; }
+  let sel = null;
+  if (!d.hornos.length) { $('.gH', zona).textContent = 'No hay nada en los hornos.'; return; }
+  $('.gH', zona).classList.remove('mut');
+  $('.gH', zona).replaceChildren(botones(d.hornos.map((o) => {
+    const min = Math.round((Date.now() - new Date(o.momento)) / 60000);
+    return { id: o.id, nombre: nomP(o.producto_id) + ' · ' + nomU(o.ubicacion_id), sub: 'entró ' + hm(o.momento) + ' · hace ' + Math.floor(min / 60) + ' h ' + (min % 60) + ' min · ' + n1(o.kg) + ' kg' };
+  }), null, (it) => {
+    sel = d.hornos.find((o) => o.id === it.id); const p = C.p[sel.producto_id] || {};
+    $('#hP2').hidden = false; $('#hTit').textContent = nomP(sel.producto_id) + ' · ' + nomU(sel.ubicacion_id);
+    $('#hPz').value = sel.piezas ? nn(sel.piezas) : ''; $('#hKg').value = ''; $('#hTemp').value = '';
+    $('#hHora').value = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ });
+    $('#hInfo').textContent = p.kg_pieza ? 'Sin pesar, los kilos salen de las piezas × ' + nn(p.kg_pieza) + ' kg.' : 'Este producto no tiene peso por pieza cargado: si no se pesa, se toman los kilos que entraron.';
+  }));
+  $('#hOk').onclick = async () => {
+    if (!sel) return toast('Elegí la horneada', true);
+    const pz = num($('#hPz').value); if (!pz || pz <= 0) return toast('Poné las piezas que salieron', true);
+    const r = await registrar({ tipo: 'horno_salida', ref_id: sel.id, piezas: pz, kg: num($('#hKg').value), temperatura: num($('#hTemp').value), hora: horaISO($('#hHora').value) },
+      (x) => 'Pasó a la cámara 1: ' + n1(x.kg) + ' kg ✓');
+    if (r) { hoy.refrescar(); fHornoSale(zona); }
+  };
+}
+
+arrancar();
+})();
+</script>
+</body>
+</html>
