@@ -37,7 +37,9 @@ window.SOLAPAS = {
     {id: 'control',     nombre: 'Pedido vs factura',      todos: true,  desc: 'Kilos pedidos contra facturados'},
     {id: 'clientes',    nombre: 'Clientes',               todos: true,  desc: 'Clientes nuevos de todos, exportar a Finnegans y reasignar clientes'},
     {id: 'config',      nombre: 'Vendedores y pesos',     todos: true,  desc: 'Asociar vendedores, quesos y pesos por unidad'},
-    {id: 'estados',     nombre: 'Cambiar estados',        todos: true, accion: true, desc: 'Demorado, facturado, cancelar y modificar cualquier pedido sin límite horario'}
+    {id: 'estados',     nombre: 'Cambiar estados',        todos: true, accion: true, desc: 'Demorado, facturado, cancelar y modificar cualquier pedido sin límite horario'},
+    {id: 'quejas',      nombre: 'Quejas',                               desc: 'Cargar quejas de clientes y ver las propias, con la respuesta'},
+    {id: 'quejas_todas', nombre: 'Quejas (todas)',        todos: true,  desc: 'Ver todas las quejas, filtrar, responder y cambiar el estado'}
   ],
   ventas: [
     {id: 'resumen',    nombre: 'Resumen',               todos: true},
@@ -106,4 +108,4 @@ window.SOLAPAS = {
 };
 
 // Versión de los archivos: se cambia en cada actualización para que el navegador baje lo nuevo
-window.VERSION = '20261219c';
+window.VERSION = '20261222a';

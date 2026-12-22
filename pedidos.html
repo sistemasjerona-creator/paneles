@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pedidos · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=20261218a">
+<link rel="stylesheet" href="estilo.css?v=20261222a">
 <style>
 textarea{font:inherit;color:inherit;width:100%;min-height:80px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
@@ -58,6 +58,22 @@ dialog.chico{width:min(520px,96vw)}
 td input[type=checkbox],th input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
 td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
 #imp{display:none}
+.tipo2{display:flex;gap:8px}.tipo2 button{flex:1;min-height:52px;font-weight:600}.tipo2 button.on{background:var(--acc);color:#2a0d16;border-color:var(--acc)}
+.g-alta{color:var(--bad)}.g-media{color:var(--warn)}.g-baja{color:var(--mut)}
+.q-abierta{color:var(--warn)}.q-analisis{color:var(--teal)}.q-resuelta{color:var(--ok)}
+.tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:14px}
+.top{background:var(--bg3);border-radius:14px;padding:12px 14px}
+.top h3{margin:0 0 8px;font-size:15px}
+.top button{display:flex;width:100%;gap:8px;align-items:center;background:none;border:0;min-height:34px;padding:2px 0;text-align:left;font-size:14px;cursor:pointer}
+.top button:hover .n{color:var(--acc)}
+.top .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .b{height:8px;border-radius:4px;background:var(--acc);min-width:4px}
+.top .c{min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.meses{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:10px}
+.meses div{flex:1;max-width:80px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--mut)}
+.meses i{display:block;width:100%;background:var(--acc);border-radius:6px 6px 0 0;min-height:2px}
+.fotos{display:flex;gap:10px;flex-wrap:wrap}.fotos img{width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.resp{background:var(--bg3);border-left:4px solid var(--ok);border-radius:0 12px 12px 0;padding:10px 14px;white-space:pre-wrap}
 @media print{
   body{background:#fff!important;color:#000!important}
   body>*:not(#imp){display:none!important}
@@ -93,6 +109,8 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
   <button type="button" data-t="control" aria-selected="false" data-solapa="control">Pedido vs factura</button>
   <button type="button" data-t="clientes" aria-selected="false" data-solapa="clientes">Clientes</button>
   <button type="button" data-t="config" aria-selected="false" data-solapa="config">Vendedores y pesos</button>
+  <button type="button" data-t="quejas" aria-selected="false" data-solapa="quejas">Quejas</button>
+  <button type="button" data-t="quejas_todas" aria-selected="false" data-solapa="quejas_todas">Quejas (todas)</button>
 </nav>
 
 <main>
@@ -245,6 +263,62 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
       <div class="scroll"><table><thead><tr><th class="l">Rubro</th><th class="l">Producto</th><th class="l">Se pide en</th><th>Kg por unidad</th><th>Kg por gancho</th><th>Kg por tira</th></tr></thead><tbody id="wBody"></tbody></table></div>
     </div>
   </section>
+  <!-- ============ QUEJAS (propias) ============ -->
+  <section id="t-quejas" hidden>
+    <div class="card">
+      <h2 id="qmTit">Quejas de clientes</h2>
+      <p class="nota">Cargá las quejas de tus clientes: de un producto (con el lote si lo tenés) o generales, como "el pedido llega siempre tarde". Acá vas a ver la respuesta cuando la resuelvan.</p>
+      <div class="filtros">
+        <button type="button" class="pri" id="qmNueva">+ Nueva queja</button>
+        <select id="qmEstado"><option value="">Todas</option><option value="abierta">Abiertas</option><option value="analisis">En análisis</option><option value="resuelta">Resueltas</option></select>
+        <button type="button" id="qmAct">Actualizar</button>
+      </div>
+      <div class="scroll"><table class="clic"><thead><tr><th>N°</th><th>Fecha</th><th class="l">Cliente</th><th class="l">Queja</th><th class="l">Producto</th><th class="l">Gravedad</th><th class="l">Estado</th><th class="l">Respuesta</th></tr></thead><tbody id="qmBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ QUEJAS (todas) ============ -->
+  <section id="t-quejas_todas" hidden>
+    <div class="card">
+      <div class="filtros" style="margin-top:0">
+        <label class="campo">Desde<input type="date" id="qDesde"></label>
+        <label class="campo">Hasta<input type="date" id="qHasta"></label>
+        <label class="campo">Vendedor<select id="qVend"><option value="">Todos</option></select></label>
+        <label class="campo">Estado<select id="qEstado"><option value="">Todos</option><option value="pendientes">Abiertas y en análisis</option><option value="abierta">Abiertas</option><option value="analisis">En análisis</option><option value="resuelta">Resueltas</option></select></label>
+        <label class="campo">Tipo<select id="qTipo"><option value="">Todos</option><option value="producto">De producto</option><option value="general">Generales</option></select></label>
+        <label class="campo">Categoría<select id="qCat"><option value="">Todas</option></select></label>
+        <label class="campo">Gravedad<select id="qGrav"><option value="">Todas</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></label>
+        <label class="campo">Rubro<select id="qRubro"><option value="">Todos</option></select></label>
+      </div>
+      <div class="filtros">
+        <input type="search" id="qCli" placeholder="Cliente" style="flex:1;min-width:150px">
+        <input type="search" id="qProd" placeholder="Producto" style="flex:1;min-width:150px">
+        <input type="search" id="qTexto" placeholder="Buscar en la descripción, lote o respuesta" style="flex:2;min-width:200px">
+      </div>
+      <div class="filtros">
+        <button type="button" class="pri" id="qNueva">+ Nueva queja</button>
+        <span style="flex:1"></span>
+        <button type="button" id="qLimpiar">Limpiar filtros</button>
+        <button type="button" id="qAct">Actualizar</button>
+        <button type="button" id="qCopiar">Copiar para Excel</button>
+      </div>
+      <div class="kpis" style="margin-top:14px" id="qKpis"></div>
+      <div class="tops">
+        <div class="top"><h3>Productos más reclamados</h3><div id="qTopProd"></div></div>
+        <div class="top"><h3>Clientes que más reclaman</h3><div id="qTopCli"></div></div>
+        <div class="top"><h3>Categorías</h3><div id="qTopCat"></div></div>
+        <div class="top"><h3>Quejas repetidas (90 días)</h3><p class="nota" style="margin:0 0 6px;font-size:12px">Mismo cliente y misma categoría, 2 veces o más.</p><div id="qRep"></div></div>
+      </div>
+      <div class="top" style="margin-top:14px"><h3>Quejas por mes</h3><div class="meses" id="qMeses"></div></div>
+      <p class="nota" id="qRes" style="margin-top:14px"></p>
+      <div class="scroll"><table class="clic"><thead><tr><th>N°</th><th>Fecha</th><th class="l">Vendedor</th><th class="l">Cliente</th><th class="l">Queja</th><th class="l">Producto</th><th class="l">Lote</th><th class="l">Gravedad</th><th class="l">Estado</th><th>Fotos</th></tr></thead><tbody id="qBody"></tbody></table></div>
+      <details style="margin-top:18px"><summary style="cursor:pointer;font-weight:600">Categorías de quejas</summary>
+        <p class="nota">Las que estén desactivadas no aparecen para cargar, pero las quejas viejas las siguen mostrando.</p>
+        <div class="filtros"><input id="qcNombre" placeholder="Categoría nueva" style="flex:1;min-width:180px"><select id="qcTipo"><option value="producto">De producto</option><option value="general">General</option></select><button type="button" id="qcAgregar">Agregar</button></div>
+        <div class="scroll"><table><thead><tr><th class="l">Tipo</th><th class="l">Categoría</th><th>Orden</th><th class="l">Activa</th><th></th></tr></thead><tbody id="qcBody"></tbody></table></div>
+      </details>
+    </div>
+  </section>
 </main>
 
 <!-- Detalle de un pedido -->
@@ -253,13 +327,40 @@ td input:not([type=checkbox]),td select{min-height:38px;padding:4px 8px}
 <dialog id="dForm" class="chico"><form method="dialog"><div class="cab"><h2 id="fTit"></h2></div><div class="cuerpo"><p class="nota" id="fNota"></p><div id="fCampos" class="form" style="margin-top:0"></div><p class="msg" id="fMsg" style="color:var(--bad);min-height:1.2em;margin:0"></p><div class="acciones"><button type="submit" class="pri" value="ok" id="fOk">Aceptar</button><button type="submit" value="no" formnovalidate>Volver</button></div></div></form></dialog>
 
 
+<!-- Nueva queja -->
+<dialog id="dQueja"><form id="fQueja">
+  <div class="cab"><h2>Nueva queja</h2><button type="button" data-cerrar>Cerrar</button></div>
+  <div class="cuerpo">
+    <div class="tipo2" role="radiogroup" aria-label="Tipo de queja">
+      <button type="button" data-tipo="producto" class="on" aria-pressed="true">De un producto</button>
+      <button type="button" data-tipo="general" aria-pressed="false">General (entrega, atención…)</button>
+    </div>
+    <div class="form" style="margin-top:0">
+      <label class="campo" id="qfVendW">Vendedor<select id="qfVend"><option value="">—</option></select></label>
+      <label class="campo">Cliente <span id="qfCliOpc"></span><input id="qfCli" list="qfCliList" autocomplete="off" placeholder="Escribí para buscar"></label>
+      <label class="campo">Categoría *<select id="qfCat" required></select></label>
+      <label class="campo q-prod">Producto *<input id="qfProd" list="qfProdList" autocomplete="off" placeholder="Escribí para buscar"></label>
+      <label class="campo q-prod">Lote<input id="qfLote" placeholder="Del envase, si lo tiene"></label>
+      <label class="campo q-prod">Cantidad afectada<span style="display:flex;gap:6px"><input id="qfCant" inputmode="decimal" style="flex:1"><select id="qfUni" style="width:auto"><option value="unidad">unidades</option><option value="kg">kg</option><option value="gancho">ganchos</option><option value="tira">tiras</option></select></span></label>
+      <label class="campo">Gravedad<select id="qfGrav"><option value="baja">Baja</option><option value="media" selected>Media</option><option value="alta">Alta</option></select></label>
+      <label class="campo">Fecha del hecho<input type="date" id="qfFecha"></label>
+      <label class="campo">Pedido N° (opcional)<input id="qfPed" inputmode="numeric"></label>
+      <label class="campo" style="grid-column:1/-1">Qué pasó *<textarea id="qfDesc" required maxlength="2000" placeholder="Contá la queja con el mayor detalle posible"></textarea></label>
+      <label class="campo" style="grid-column:1/-1">Fotos (hasta 3)<input type="file" id="qfFotos" accept="image/*" multiple></label>
+    </div>
+    <datalist id="qfCliList"></datalist><datalist id="qfProdList"></datalist>
+    <p id="qfMsg" style="color:var(--bad);min-height:1.2em;margin:0"></p>
+    <div class="acciones"><button type="submit" class="pri" id="qfOk">Guardar queja</button><button type="button" data-cerrar>Volver</button></div>
+  </div>
+</form></dialog>
+
 <div id="toast" hidden role="status"></div>
 <div id="imp"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261218a"></script>
-<script src="comun.js?v=20261218a"></script>
-<script src="util.js?v=20261218a"></script>
+<script src="config.js?v=20261222a"></script>
+<script src="comun.js?v=20261222a"></script>
+<script src="util.js?v=20261222a"></script>
 <script>
 (async () => {
 const EMPRESA = 'Frigorífico Jerona SRL · Coronel Cárdenas 2585, CABA';
@@ -326,6 +427,7 @@ const VE_LISTA = P('pedidos') || GESTION;       // lista de todos, cambiar fecha
 $('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
 document.querySelectorAll('[data-solapa]').forEach((el) => { el.hidden = !P(el.dataset.solapa); });
 $('#pFact').hidden = !(GESTION || P('control'));
+if (P('quejas_todas')) $('[data-t=quejas]').textContent = 'Quejas que cargué';
 if (!ES_VEND) { $('[data-t=mios]').textContent = 'Pedidos que cargué'; $('[data-t=misclientes]').textContent = 'Clientes nuevos que cargué'; }
 
 let VENDS = [];            // vendedores visibles
@@ -354,7 +456,7 @@ const cargadas = {};
 function irA(t) {
   tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   document.querySelectorAll('main > section').forEach((sec) => (sec.hidden = sec.id !== 't-' + t));
-  if (!cargadas[t] || ['mios', 'pedidos'].includes(t)) { cargadas[t] = true; (CARGAR[t] || (() => {}))(); }
+  if (!cargadas[t] || ['mios', 'pedidos', 'quejas', 'quejas_todas'].includes(t)) { cargadas[t] = true; (CARGAR[t] || (() => {}))(); }
 }
 tabs.forEach((b) => (b.onclick = () => irA(b.dataset.t)));
 function destinoLista() { const v = tabs.map((b) => b.dataset.t); return (!ES_VEND && v.includes('pedidos')) ? 'pedidos' : v.includes('mios') ? 'mios' : v.includes('pedidos') ? 'pedidos' : 'nuevo'; }
@@ -1045,10 +1147,277 @@ $('#wGuardar').onclick = async () => {
 };
 
 // =====================================================================
-const CARGAR = { nuevo: prepararNuevo, mios: cargarMios, misclientes: cargarMisClientes, pedidos: cargarPedidos, control: cargarControl, clientes: cargarClientes, config: cargarConfig };
+// QUEJAS DE CLIENTES
+// =====================================================================
+const QEST = { abierta: 'Abierta', analisis: 'En análisis', resuelta: 'Resuelta' };
+const QGRAV = { alta: 'Alta', media: 'Media', baja: 'Baja' };
+const qChip = (e) => h('span', { class: 'chip q-' + e }, QEST[e] || e);
+const gChip = (g) => h('span', { class: 'g-' + g, style: 'font-weight:600' }, QGRAV[g] || g);
+let QCATS = [], QCLIS = null, QPRODS = null, QLISTA = [];
+const qCat = (id) => QCATS.find((c) => c.id === id) || {};
+async function qBase() {
+  const { data, error } = await sb.from('quejas_categorias').select('*').order('tipo').order('orden').order('nombre');
+  if (error) throw error;
+  QCATS = data || [];
+}
+const qTxtQueja = (q) => (q.tipo === 'general' ? 'General · ' : '') + (qCat(q.categoria_id).nombre || '—');
+
+// ---------- Nueva queja ----------
+let QTIPO = 'producto';
+function qTipo(t) {
+  QTIPO = t;
+  document.querySelectorAll('#dQueja [data-tipo]').forEach((b) => { b.classList.toggle('on', b.dataset.tipo === t); b.setAttribute('aria-pressed', String(b.dataset.tipo === t)); });
+  document.querySelectorAll('#dQueja .q-prod').forEach((el) => (el.hidden = t !== 'producto'));
+  $('#qfCat').replaceChildren(h('option', { value: '' }, 'Elegí la categoría'), ...QCATS.filter((c) => c.tipo === t && c.activa).map((c) => h('option', { value: c.id }, c.nombre)));
+  $('#qfCliOpc').textContent = t === 'producto' ? '*' : '(opcional)';
+}
+document.querySelectorAll('#dQueja [data-tipo]').forEach((b) => (b.onclick = () => qTipo(b.dataset.tipo)));
+async function nuevaQueja() {
+  try {
+    await qBase();
+    if (!QCLIS) QCLIS = await rpcTodo('quejas_clientes');
+    if (!QPRODS) QPRODS = await rpcTodo('quejas_productos');
+  } catch (e) { return toast(errTxt(e), true); }
+  const f = $('#fQueja'); f.reset(); $('#qfMsg').textContent = '';
+  $('#qfCliList').replaceChildren(...QCLIS.map((c) => h('option', { value: c.cliente })));
+  $('#qfProdList').replaceChildren(...QPRODS.map((p) => h('option', { value: p.producto }, p.grupo)));
+  const elige = !miVend || P('quejas_todas');
+  $('#qfVendW').hidden = !elige;
+  if (elige) $('#qfVend').replaceChildren(h('option', { value: '' }, '— Según el cliente —'), ...VENDS.filter((v) => v.activo).map((v) => h('option', { value: v.id }, v.nombre)));
+  $('#qfFecha').value = hoyISO(); $('#qfFecha').max = hoyISO();
+  qTipo('producto');
+  $('#dQueja').showModal();
+}
+// Al elegir el cliente se completa el vendedor
+$('#qfCli').addEventListener('change', () => {
+  const c = (QCLIS || []).find((x) => x.cliente === $('#qfCli').value);
+  if (c && c.vendedor_id && !$('#qfVendW').hidden) $('#qfVend').value = c.vendedor_id;
+});
+// Achica la foto antes de subirla
+async function qComprimir(file) {
+  const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = h('canvas', { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.8));
+}
+async function qSubirFotos(numero, files) {
+  let n = 0;
+  for (const [i, file] of [...files].slice(0, 3).entries()) {
+    try {
+      const blob = file.type.startsWith('image/') ? await qComprimir(file) : file;
+      const ruta = numero + '/' + Date.now() + '-' + i + '.jpg';
+      const { error } = await sb.storage.from('quejas').upload(ruta, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      await rpc('queja_foto_agregar', { p_numero: numero, p_ruta: ruta }); n++;
+    } catch (e) { toast('No se pudo subir una foto: ' + errTxt(e), true); }
+  }
+  return n;
+}
+$('#fQueja').onsubmit = async (e) => {
+  e.preventDefault();
+  const msg = $('#qfMsg'); msg.textContent = '';
+  const cli = $('#qfCli').value.trim(), prod = $('#qfProd').value.trim(), fotos = $('#qfFotos').files;
+  if (cli && QCLIS && !QCLIS.some((c) => c.cliente === cli)) return (msg.textContent = 'Elegí el cliente de la lista.');
+  if (QTIPO === 'producto' && !cli) return (msg.textContent = 'Elegí el cliente.');
+  if (QTIPO === 'producto' && !QPRODS.some((p) => p.producto === prod)) return (msg.textContent = 'Elegí el producto de la lista.');
+  if (!$('#qfCat').value) return (msg.textContent = 'Elegí la categoría.');
+  if (!$('#qfDesc').value.trim()) return (msg.textContent = 'Contá qué pasó.');
+  if (fotos.length > 3) return (msg.textContent = 'Se pueden subir hasta 3 fotos.');
+  const cant = $('#qfCant').value.trim().replace(',', '.');
+  if (cant && !(Number(cant) > 0)) return (msg.textContent = 'La cantidad tiene que ser un número.');
+  const b = $('#qfOk'); b.disabled = true; b.textContent = 'Guardando…';
+  try {
+    const num = await rpc('queja_guardar', { p: {
+      tipo: QTIPO, categoria_id: Number($('#qfCat').value), cliente: cli || null, vendedor_id: $('#qfVendW').hidden ? null : ($('#qfVend').value || null),
+      producto: QTIPO === 'producto' ? prod : null, lote: $('#qfLote').value, cantidad: cant || null, unidad: $('#qfUni').value,
+      gravedad: $('#qfGrav').value, fecha_hecho: $('#qfFecha').value, pedido_numero: $('#qfPed').value.trim() || null, descripcion: $('#qfDesc').value } });
+    const nf = fotos.length ? await qSubirFotos(num, fotos) : 0;
+    $('#dQueja').close();
+    toast('Queja N° ' + num + ' guardada' + (nf ? ' con ' + nf + (nf === 1 ? ' foto.' : ' fotos.') : '.'));
+    refrescar();
+  } catch (err) { msg.textContent = errTxt(err); }
+  finally { b.disabled = false; b.textContent = 'Guardar queja'; }
+};
+$('#qmNueva').onclick = nuevaQueja; $('#qNueva').onclick = nuevaQueja;
+
+// ---------- Mis quejas ----------
+async function cargarMisQuejas() {
+  try {
+    await qBase();
+    const est = $('#qmEstado').value;
+    const filas = await traerTodo(() => {
+      let x = sb.from('quejas').select('*,quejas_fotos(id)').order('numero', { ascending: false });
+      if (P('quejas_todas') || !miVend) x = x.eq('creado_por', s.user.id);
+      if (est) x = x.eq('estado', est);
+      return x;
+    });
+    const tb = $('#qmBody'); tb.replaceChildren();
+    if (!filas.length) tb.append(h('tr', {}, h('td', { colspan: '8', class: 'vacio' }, 'No hay quejas cargadas.')));
+    for (const q of filas) tb.append(h('tr', { onclick: () => verQueja(q.numero) },
+      h('td', {}, q.numero), h('td', {}, diaCorto(q.fecha_hecho)), h('td', { class: 'l' }, q.cliente || '—'), h('td', { class: 'l' }, qTxtQueja(q)),
+      h('td', { class: 'l' }, q.producto || '—'), h('td', { class: 'l' }, gChip(q.gravedad)), h('td', { class: 'l' }, qChip(q.estado)),
+      h('td', { class: 'l', style: 'white-space:normal;max-width:320px' }, q.accion || (q.estado === 'resuelta' ? '—' : 'Sin respuesta todavía'))));
+  } catch (e) { toast(errTxt(e), true); }
+}
+$('#qmEstado').onchange = cargarMisQuejas; $('#qmAct').onclick = cargarMisQuejas;
+
+// ---------- Todas las quejas ----------
+if (P('quejas_todas')) {
+  $('#qDesde').value = sumarDias(hoyISO(), -90); $('#qHasta').value = hoyISO();
+  $('#qVend').append(...VENDS.map((v) => h('option', { value: v.id }, v.nombre + (v.activo ? '' : ' (baja)'))));
+}
+async function cargarQuejas() {
+  try {
+    await qBase();
+    const cs = $('#qCat'), cv = cs.value;
+    cs.replaceChildren(h('option', { value: '' }, 'Todas'), ...QCATS.map((c) => h('option', { value: c.id }, (c.tipo === 'general' ? 'General · ' : '') + c.nombre)));
+    cs.value = cv;
+    QLISTA = await traerTodo(() => sb.from('quejas').select('*,quejas_fotos(id)').gte('fecha_hecho', $('#qDesde').value).lte('fecha_hecho', $('#qHasta').value).order('fecha_hecho', { ascending: false }).order('numero', { ascending: false }));
+    const rs = $('#qRubro'), rv = rs.value;
+    rs.replaceChildren(h('option', { value: '' }, 'Todos'), ...[...new Set(QLISTA.map((q) => q.rubro).filter(Boolean))].sort().map((r) => h('option', { value: r }, r)));
+    rs.value = rv;
+    pintarQuejas(); pintarCategorias();
+  } catch (e) { toast(errTxt(e), true); }
+}
+function qFiltradas() {
+  const v = $('#qVend').value, est = $('#qEstado').value, tp = $('#qTipo').value, cat = $('#qCat').value, gr = $('#qGrav').value, ru = $('#qRubro').value;
+  const cli = norm($('#qCli').value), pr = norm($('#qProd').value), tx = norm($('#qTexto').value);
+  return QLISTA.filter((q) => (!v || q.vendedor_id === +v) && (!est || (est === 'pendientes' ? q.estado !== 'resuelta' : q.estado === est))
+    && (!tp || q.tipo === tp) && (!cat || q.categoria_id === +cat) && (!gr || q.gravedad === gr) && (!ru || q.rubro === ru)
+    && (!cli || norm(q.cliente).includes(cli)) && (!pr || norm(q.producto).includes(pr))
+    && (!tx || norm([q.descripcion, q.lote, q.causa, q.accion].join(' ')).includes(tx)));
+}
+function qTop(cont, pares, alClic) {
+  const max = Math.max(1, ...pares.map((p) => p[1]));
+  cont.replaceChildren(...(pares.length ? pares.map(([n, c]) => h('button', { type: 'button', title: 'Filtrar por ' + n, onclick: () => alClic(n) },
+    h('span', { class: 'n' }, n), h('span', { class: 'b', style: 'width:' + Math.round(80 * c / max) + 'px' }), h('span', { class: 'c' }, c))) : [h('p', { class: 'mut', style: 'margin:0' }, 'Sin datos')]));
+}
+const contar = (arr, f) => { const m = new Map(); for (const x of arr) { const k = f(x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]); };
+function pintarQuejas() {
+  const filas = qFiltradas();
+  const res = filas.filter((q) => q.estado === 'resuelta' && q.resuelta_en);
+  const dias = res.length ? res.reduce((a, q) => a + (new Date(q.resuelta_en) - new Date(q.creado_en)) / 864e5, 0) / res.length : null;
+  const kpi = (t, v, sub, cls) => h('div', { class: 'kpi' }, h('div', { class: 'et' }, t), h('div', { class: 'v' + (cls ? ' ' + cls : '') }, v), h('div', { class: 's' }, sub || ''));
+  $('#qKpis').replaceChildren(
+    kpi('Quejas', filas.length, 'en el período y filtros'),
+    kpi('Abiertas', filas.filter((q) => q.estado === 'abierta').length, 'sin tratar', filas.some((q) => q.estado === 'abierta') ? 'bad' : ''),
+    kpi('En análisis', filas.filter((q) => q.estado === 'analisis').length),
+    kpi('Resueltas', res.length, dias == null ? '' : 'en ' + dias.toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' días promedio', 'ok'),
+    kpi('Gravedad alta', filas.filter((q) => q.gravedad === 'alta').length, '', filas.some((q) => q.gravedad === 'alta') ? 'bad' : ''));
+  qTop($('#qTopProd'), contar(filas, (q) => q.producto).slice(0, 6), (n) => { $('#qProd').value = n; pintarQuejas(); });
+  qTop($('#qTopCli'), contar(filas, (q) => q.cliente).slice(0, 6), (n) => { $('#qCli').value = n; pintarQuejas(); });
+  qTop($('#qTopCat'), contar(filas, (q) => qTxtQueja(q)).slice(0, 8), (n) => { const c = QCATS.find((x) => qTxtQueja({ categoria_id: x.id, tipo: x.tipo }) === n); if (c) { $('#qCat').value = c.id; pintarQuejas(); } });
+  const d90 = sumarDias(hoyISO(), -90);
+  const rep = contar(QLISTA.filter((q) => q.cliente && q.fecha_hecho >= d90), (q) => q.cliente + ' · ' + qTxtQueja(q)).filter((p) => p[1] >= 2).slice(0, 8);
+  qTop($('#qRep'), rep, (n) => { $('#qCli').value = n.split(' · ')[0]; pintarQuejas(); });
+  // Por mes
+  const meses = contar(filas, (q) => q.fecha_hecho.slice(0, 7)).sort((a, b) => a[0].localeCompare(b[0])).slice(-12);
+  const mx = Math.max(1, ...meses.map((m) => m[1]));
+  $('#qMeses').replaceChildren(...(meses.length ? meses.map(([m, c]) => h('div', { title: c + ' quejas' }, h('span', {}, c), h('i', { style: 'height:' + Math.round(90 * c / mx) + 'px' }),
+    new Date(m + '-15T12:00:00').toLocaleDateString('es-AR', { month: 'short', year: '2-digit' }))) : [h('p', { class: 'mut' }, 'Sin datos')]));
+  const tb = $('#qBody'); tb.replaceChildren();
+  if (!filas.length) tb.append(h('tr', {}, h('td', { colspan: '10', class: 'vacio' }, 'No hay quejas con estos filtros.')));
+  for (const q of filas) tb.append(h('tr', { onclick: () => verQueja(q.numero) },
+    h('td', {}, q.numero), h('td', {}, diaCorto(q.fecha_hecho)), h('td', { class: 'l' }, q.vendedor_id ? vendNom(q.vendedor_id) : '—'), h('td', { class: 'l' }, q.cliente || '—'),
+    h('td', { class: 'l' }, qTxtQueja(q)), h('td', { class: 'l' }, q.producto || '—'), h('td', { class: 'l' }, q.lote || '—'), h('td', { class: 'l' }, gChip(q.gravedad)),
+    h('td', { class: 'l' }, qChip(q.estado)), h('td', {}, q.quejas_fotos.length || '')));
+  $('#qRes').textContent = filas.length + (filas.length === 1 ? ' queja' : ' quejas') + (filas.length !== QLISTA.length ? ' (de ' + QLISTA.length + ' en el período)' : '');
+}
+['qVend', 'qEstado', 'qTipo', 'qCat', 'qGrav', 'qRubro'].forEach((id) => ($('#' + id).onchange = pintarQuejas));
+['qCli', 'qProd', 'qTexto'].forEach((id) => $('#' + id).addEventListener('input', pintarQuejas));
+['qDesde', 'qHasta'].forEach((id) => ($('#' + id).onchange = cargarQuejas));
+$('#qAct').onclick = cargarQuejas;
+$('#qLimpiar').onclick = () => { ['qVend', 'qEstado', 'qTipo', 'qCat', 'qGrav', 'qRubro', 'qCli', 'qProd', 'qTexto'].forEach((id) => ($('#' + id).value = '')); pintarQuejas(); };
+$('#qCopiar').onclick = async () => {
+  const cols = ['N°', 'Fecha', 'Vendedor', 'Cliente', 'Tipo', 'Categoría', 'Producto', 'Rubro', 'Lote', 'Cantidad', 'Unidad', 'Gravedad', 'Estado', 'Descripción', 'Causa', 'Acción', 'Resuelta por', 'Pedido'];
+  const lim = (t) => String(t ?? '').replace(/[\t\r\n]+/g, ' ');
+  const filas = qFiltradas().map((q) => [q.numero, fmt.fecha(q.fecha_hecho), q.vendedor_id ? vendNom(q.vendedor_id) : '', q.cliente, q.tipo === 'general' ? 'General' : 'Producto',
+    qCat(q.categoria_id).nombre, q.producto, q.rubro, q.lote, q.cantidad == null ? '' : String(q.cantidad).replace('.', ','), q.cantidad == null ? '' : q.unidad, QGRAV[q.gravedad], QEST[q.estado],
+    q.descripcion, q.causa, q.accion, q.resuelta_por, q.pedido_numero].map(lim).join('\t'));
+  try { await navigator.clipboard.writeText([cols.join('\t'), ...filas].join('\n')); toast(filas.length + ' quejas copiadas. Pegalas en Excel.'); }
+  catch (e) { toast('No se pudo copiar.', true); }
+};
+
+// ---------- Categorías ----------
+function pintarCategorias() {
+  const tb = $('#qcBody'); tb.replaceChildren();
+  for (const c of QCATS) {
+    const n = h('input', { value: c.nombre, style: 'min-width:180px' }), o = h('input', { value: c.orden, inputmode: 'numeric', style: 'width:70px;text-align:right' }), a = h('input', { type: 'checkbox', checked: c.activa });
+    tb.append(h('tr', {}, h('td', { class: 'l' }, c.tipo === 'general' ? 'General' : 'De producto'), h('td', { class: 'l' }, n), h('td', {}, o), h('td', { class: 'l' }, a),
+      h('td', {}, h('button', { type: 'button', onclick: async () => {
+        const { error } = await sb.from('quejas_categorias').update({ nombre: n.value.trim(), orden: Number(o.value) || 100, activa: a.checked }).eq('id', c.id);
+        if (error) return toast(errTxt(error), true); toast('Categoría guardada.'); await qBase(); pintarCategorias();
+      } }, 'Guardar'))));
+  }
+}
+$('#qcAgregar').onclick = async () => {
+  const n = $('#qcNombre').value.trim(); if (!n) return toast('Escribí el nombre de la categoría.', true);
+  const { error } = await sb.from('quejas_categorias').insert({ nombre: n, tipo: $('#qcTipo').value, orden: 50 });
+  if (error) return toast(/duplicate|unique/i.test(error.message) ? 'Esa categoría ya existe.' : errTxt(error), true);
+  $('#qcNombre').value = ''; toast('Categoría agregada.'); await qBase(); pintarCategorias();
+};
+
+// ---------- Detalle de una queja ----------
+async function verQueja(num) {
+  let q, fotos, hist;
+  try {
+    const [a, b, c] = await Promise.all([
+      sb.from('quejas').select('*').eq('numero', num).single(),
+      sb.from('quejas_fotos').select('*').eq('queja_numero', num).order('id'),
+      sb.from('quejas_historial').select('*').eq('queja_numero', num).order('id')]);
+    if (a.error) throw a.error; q = a.data; fotos = b.data || []; hist = c.data || [];
+  } catch (e) { return toast(errTxt(e), true); }
+  const gestiona = P('quejas_todas');
+  const cont = $('#dCuerpo');
+  $('#dTit').textContent = 'Queja N° ' + q.numero;
+  const fila = (t, v) => v ? h('tr', {}, h('th', { class: 'l', style: 'width:170px' }, t), h('td', { class: 'l', style: 'white-space:normal' }, v)) : null;
+  const divFotos = h('div', { class: 'fotos' }, fotos.length ? 'Cargando fotos…' : h('span', { class: 'mut' }, 'Sin fotos'));
+  const puedeFoto = fotos.length < 3 && (gestiona || q.creado_por === s.user.id || (miVend && q.vendedor_id === miVend.id));
+  const inFoto = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: async (e) => {
+    const lib = 3 - fotos.length; if (e.target.files.length > lib) return toast('Podés agregar ' + lib + (lib === 1 ? ' foto más.' : ' fotos más.'), true);
+    const n = await qSubirFotos(q.numero, e.target.files); if (n) { toast('Foto agregada.'); verQueja(q.numero); }
+  } });
+  let gest = null;
+  if (gestiona) {
+    const se = h('select', {}, ...Object.entries(QEST).map(([k, v]) => h('option', { value: k, selected: k === q.estado }, v)));
+    const sg = h('select', {}, ...Object.entries(QGRAV).map(([k, v]) => h('option', { value: k, selected: k === q.gravedad }, v)));
+    const ca = h('textarea', { placeholder: 'Por qué pasó' }, q.causa || ''), ac = h('textarea', { placeholder: 'Qué se hizo o se va a hacer. El vendedor lo ve.' }, q.accion || '');
+    gest = h('div', { class: 'card', style: 'margin:0' }, h('h3', {}, 'Respuesta'),
+      h('div', { class: 'form' }, h('label', { class: 'campo' }, 'Estado', se), h('label', { class: 'campo' }, 'Gravedad', sg),
+        h('label', { class: 'campo', style: 'grid-column:1/-1' }, 'Causa', ca), h('label', { class: 'campo', style: 'grid-column:1/-1' }, 'Acción tomada', ac)),
+      h('div', { class: 'acciones', style: 'margin-top:10px' }, h('button', { type: 'button', class: 'pri', onclick: async () => {
+        try { await rpc('queja_gestionar', { p_numero: q.numero, p_estado: se.value, p_causa: ca.value, p_accion: ac.value, p_gravedad: sg.value }); toast('Queja actualizada.'); $('#dDet').close(); refrescar(); }
+        catch (e) { toast(errTxt(e), true); }
+      } }, 'Guardar respuesta')));
+  }
+  const TIT = { alta: 'Cargada', estado: 'Cambio de estado', respuesta: 'Respuesta', foto: 'Foto', gravedad: 'Gravedad' };
+  rc(cont,
+    h('div', { class: 'acciones' }, qChip(q.estado), ' ', gChip(q.gravedad), h('span', { class: 'mut' }, ' · ' + (q.tipo === 'general' ? 'Queja general' : 'Queja de producto'))),
+    h('div', { class: 'scroll', style: 'max-height:none' }, h('table', {}, h('tbody', {},
+      fila('Fecha del hecho', diaLargo(q.fecha_hecho)), fila('Cliente', q.cliente), fila('Vendedor', q.vendedor_id ? vendNom(q.vendedor_id) : null),
+      fila('Categoría', qCat(q.categoria_id).nombre), fila('Producto', q.producto ? q.producto + (q.rubro ? ' (' + q.rubro + ')' : '') : null), fila('Lote', q.lote),
+      fila('Cantidad afectada', q.cantidad != null ? cantTxt(q.cantidad, q.unidad || 'unidad') : null), fila('Pedido', q.pedido_numero ? 'N° ' + q.pedido_numero : null),
+      fila('Qué pasó', q.descripcion), fila('Cargada por', (q.creado_por_nombre || '—') + ' · ' + fmt.fechaHora(q.creado_en))))),
+    h('div', {}, h('h3', {}, 'Fotos'), divFotos, puedeFoto ? h('div', { class: 'acciones', style: 'margin-top:8px' }, inFoto, h('button', { type: 'button', onclick: () => inFoto.click() }, '+ Agregar foto')) : null),
+    !gestiona && (q.causa || q.accion) ? h('div', {}, h('h3', {}, 'Respuesta'), h('div', { class: 'resp' },
+      [q.causa ? 'Causa: ' + q.causa : null, q.accion ? 'Acción: ' + q.accion : null, q.resuelta_por ? 'Resuelta por ' + q.resuelta_por + ' · ' + fmt.fechaHora(q.resuelta_en) : null].filter(Boolean).join('\n'))) : null,
+    gest,
+    h('div', {}, h('h3', {}, 'Historial'), h('ul', { class: 'hist' }, ...hist.map((x) => h('li', {}, h('b', {}, TIT[x.tipo] || x.tipo), ' · ', h('span', { class: 'q' }, fmt.fechaHora(x.cuando) + ' · ' + (x.usuario_nombre || '—')),
+      x.detalle ? h('div', { style: 'white-space:pre-wrap' }, x.detalle) : null)))));
+  $('#dDet').showModal();
+  if (fotos.length) {
+    const { data, error } = await sb.storage.from('quejas').createSignedUrls(fotos.map((f) => f.ruta), 3600);
+    if (error) divFotos.textContent = 'No se pudieron mostrar las fotos.';
+    else divFotos.replaceChildren(...data.filter((d) => d.signedUrl).map((d) => h('a', { href: d.signedUrl, target: '_blank', rel: 'noopener' }, h('img', { src: d.signedUrl, alt: 'Foto de la queja' }))));
+  }
+}
+
+// =====================================================================
+const CARGAR = { nuevo: prepararNuevo, mios: cargarMios, misclientes: cargarMisClientes, pedidos: cargarPedidos, control: cargarControl, clientes: cargarClientes, config: cargarConfig, quejas: cargarMisQuejas, quejas_todas: cargarQuejas };
 const visibles = tabs.map((b) => b.dataset.t);
 if (!visibles.length) { $('#sinVend').textContent = 'Tu perfil no tiene ninguna solapa de Pedidos habilitada. Pedíselo a administración.'; $('#sinVend').hidden = false; $('#tabs').hidden = true; }
-else irA(ES_VEND && visibles.includes('nuevo') ? 'nuevo' : visibles.includes('pedidos') ? 'pedidos' : visibles[0]);
+else irA(ES_VEND && visibles.includes('nuevo') ? 'nuevo' : visibles.includes('pedidos') ? 'pedidos' : visibles.includes('quejas_todas') ? 'quejas_todas' : visibles[0]);
 })();
 </script>
 </body>
