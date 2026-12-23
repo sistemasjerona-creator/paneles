@@ -20,10 +20,11 @@ window.PANELES = [
   {id: 'rrhh',          nombre: 'RRHH',          grupo: 'Personal',       icono: 'users',              desc: 'Legajos, asistencia, vacaciones, pedidos',            archivo: 'rrhh.html',          roles: ['direccion','rrhh']},
   {id: 'fichador',      nombre: 'Tablet fichador', grupo: 'Personal',     icono: 'fingerprint',        desc: 'Pantalla de la tablet: entrada y salida con PIN y foto', archivo: 'fichador.html',   roles: ['tablet','rrhh']},
   {id: 'maestros',      nombre: 'Maestros',      grupo: 'Configuración',  icono: 'database',           desc: 'Clientes, vendedores, empleados y demás listas',     archivo: 'maestros.html',      roles: ['direccion','administracion','rrhh']},
-  {id: 'usuarios',      nombre: 'Usuarios',      grupo: 'Configuración',  icono: 'user-cog',           desc: 'Usuarios, perfiles y accesos a cada módulo',          archivo: 'usuarios.html',      roles: ['direccion']}
+  {id: 'usuarios',      nombre: 'Usuarios',      grupo: 'Configuración',  icono: 'user-cog',           desc: 'Usuarios, perfiles y accesos a cada módulo',          archivo: 'usuarios.html',      roles: ['direccion']},
+  {id: 'propuestas',    nombre: 'Propuestas',    grupo: 'Configuración',  icono: 'bulb',               desc: 'Propuestas de mejora que mandan los usuarios con el botón 💡', archivo: 'propuestas.html', roles: ['direccion']}
 ];
 // Paneles ya publicados (los demás se muestran como "Próximamente")
-window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento', 'fichadas', 'fichador', 'produccion', 'planta', 'compras'];
+window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento', 'fichadas', 'fichador', 'produccion', 'planta', 'compras', 'propuestas'];
 
 // Solapas de cada módulo, para la grilla de Configuración → Usuarios → Perfiles y accesos.
 // "todos": muestra datos de todos los vendedores (al perfil Vendedor se le avisa).
@@ -108,4 +109,4 @@ window.SOLAPAS = {
 };
 
 // Versión de los archivos: se cambia en cada actualización para que el navegador baje lo nuevo
-window.VERSION = '20261222a';
+window.VERSION = '20261223p';

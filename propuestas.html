@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuestas · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=20261223p">
+<style>
+textarea{font:inherit;color:inherit;width:100%;min-height:110px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
+label.campo input,label.campo select,label.campo textarea{width:100%;color:var(--ink)}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
+.t-mejora{color:var(--teal)}.t-error{color:var(--bad)}.t-nuevo{color:var(--acc)}
+.r-implementada{color:var(--ok)}.r-a_implementar{color:var(--warn)}.r-descartada{color:var(--mut)}
+.lista{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.prop{display:flex;gap:12px;align-items:flex-start;background:var(--bg3);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.prop input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc);margin-top:3px}
+.prop .cuerpo{flex:1;min-width:0}
+.prop .meta{color:var(--mut);font-size:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.prop .texto{white-space:pre-wrap;font-size:16px;margin:6px 0}
+.prop .resp{border-left:3px solid var(--line);padding:4px 10px;margin-top:6px;white-space:pre-wrap;font-size:15px}
+.prop .acc{display:flex;gap:8px;flex-wrap:wrap}
+.prop img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+.cuenta{color:var(--mut);font-weight:400}
+dialog{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:0;width:min(560px,96vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog .cab{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+dialog .cab h2{flex:1;font-size:20px}
+dialog .cpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px}
+.err{color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;background:var(--bg3);border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 18px;border-radius:12px}
+#toast.mal{border-left-color:var(--bad)}
+</style>
+</head>
+<body>
+<header class="barra">
+  <a class="volver" href="index.html">← Inicio</a>
+  <div><h1>Propuestas</h1><p class="mut" id="sub">Cargando…</p></div>
+  <span class="esp"></span>
+  <button type="button" id="actualizar">Actualizar</button>
+  <button type="button" id="salir">Salir</button>
+</header>
+<nav class="tabs" role="tablist" id="tabs">
+  <button type="button" role="tab" data-t="nuevas" aria-selected="true">Nuevas <span id="nN" class="cuenta"></span></button>
+  <button type="button" role="tab" data-t="resueltas" aria-selected="false">Resueltas <span id="rN" class="cuenta"></span></button>
+</nav>
+<main>
+  <div class="card">
+    <div class="filtros" style="margin-top:0">
+      <label class="campo">Pantalla<select id="fPanel"></select></label>
+      <label class="campo">Tipo<select id="fTipo"><option value="">Todos</option><option value="mejora">Mejora</option><option value="error">Algo no anda</option><option value="nuevo">Algo nuevo</option></select></label>
+      <label class="campo" id="fResWrap" hidden>Resultado<select id="fRes"><option value="">Todos</option><option value="implementada">Implementada</option><option value="a_implementar">Se va a implementar</option><option value="descartada">No se implementa</option></select></label>
+      <label class="campo">Persona<select id="fPersona"></select></label>
+      <label class="campo" style="flex:1;min-width:200px">Buscar<input type="search" id="fBuscar" placeholder="Texto de la propuesta o la respuesta"></label>
+    </div>
+    <div class="filtros">
+      <button type="button" id="selTodas">Marcar todas</button>
+      <button type="button" class="pri" id="copiar">Copiar para Claude</button>
+      <span class="mut" id="selN"></span>
+    </div>
+    <p class="nota" id="nota"></p>
+    <div class="lista" id="lista"></div>
+  </div>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="fForm"><div class="cab"><h2 id="dTit">Responder</h2><button type="button" id="dCerrar" aria-label="Cerrar">✕</button></div>
+  <div class="cpo"><p class="nota" id="dNota"></p>
+    <label class="campo">Resultado<select id="dRes" required><option value="">— Elegí —</option><option value="implementada">Implementada</option><option value="a_implementar">Se va a implementar</option><option value="descartada">No se implementa</option></select></label>
+    <label class="campo">Respuesta: qué se decidió y cómo implementarlo<textarea id="dResp" maxlength="3000" required></textarea></label>
+    <p class="err" id="dErr" hidden></p>
+    <div class="acciones" style="display:flex;gap:8px"><button type="submit" class="pri" id="dOk">Pasar a resueltas</button><button type="button" id="dCanc">Cancelar</button></div>
+  </div></form></dialog>
+<div id="toast" hidden role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=20261223p"></script>
+<script src="comun.js?v=20261223p"></script>
+<script src="util.js?v=20261223p"></script>
+<script>
+(async () => {
+const $ = (s) => document.querySelector(s);
+const F = U.fmt;
+const TIPO = { mejora: 'Mejora', error: 'Algo no anda', nuevo: 'Algo nuevo' };
+const RES = { implementada: 'Implementada', a_implementar: 'Se va a implementar', descartada: 'No se implementa' };
+function h(tag, attrs, ...hijos) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'class') el.className = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of hijos.flat()) if (c !== null && c !== undefined && c !== false) el.append(c.nodeType ? c : String(c));
+  return el;
+}
+let tt;
+function toast(t, mal) { const x = $('#toast'); x.textContent = t; x.classList.toggle('mal', !!mal); x.hidden = false; clearTimeout(tt); tt = setTimeout(() => (x.hidden = true), 4000); }
+const errTxt = (e) => (e && e.message) || String(e);
+
+const s = await exigirPanel('propuestas');
+if (!s) return;
+$('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
+
+let TODAS = [], VISTA = 'nuevas', SEL = new Set(), FOTOS = {};
+async function cargar() {
+  try {
+    TODAS = await U.traerTodo(() => sb.from('propuestas').select('*').order('creado_en', { ascending: false }));
+  } catch (e) { $('#sub').textContent = 'Falta correr 22_propuestas.sql en Supabase (' + errTxt(e) + ')'; return; }
+  const rutas = TODAS.filter((p) => p.foto && !FOTOS[p.foto]).map((p) => p.foto);
+  if (rutas.length) {
+    const { data } = await sb.storage.from('propuestas').createSignedUrls(rutas, 3600);
+    (data || []).forEach((d, i) => { if (d.signedUrl) FOTOS[rutas[i]] = d.signedUrl; });
+  }
+  $('#sub').textContent = 'Última propuesta: ' + (TODAS[0] ? F.fechaHora(TODAS[0].creado_en) : 'ninguna todavía') + ' · Actualizado ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  const opc = (sel, vals, todos) => { const v = sel.value; sel.replaceChildren(h('option', { value: '' }, todos), ...vals.map((x) => h('option', { value: x, selected: x === v }, x))); };
+  opc($('#fPanel'), [...new Set(TODAS.map((p) => p.panel || '—'))].sort(), 'Todas');
+  opc($('#fPersona'), [...new Set(TODAS.map(quien))].sort(), 'Todas');
+  dibujar();
+}
+const quien = (p) => p.nombre || p.usuario_nombre || '—';
+function filtradas() {
+  const pa = $('#fPanel').value, ti = $('#fTipo').value, re = $('#fRes').value, pe = $('#fPersona').value, q = $('#fBuscar').value.trim().toLowerCase();
+  return TODAS.filter((p) => (VISTA === 'nuevas' ? p.estado === 'nueva' : p.estado === 'resuelta')
+    && (!pa || (p.panel || '—') === pa) && (!ti || p.tipo === ti) && (VISTA === 'nuevas' || !re || p.resultado === re)
+    && (!pe || quien(p) === pe) && (!q || (p.texto + ' ' + (p.respuesta || '')).toLowerCase().includes(q)));
+}
+function dibujar() {
+  $('#nN').textContent = '(' + TODAS.filter((p) => p.estado === 'nueva').length + ')';
+  $('#rN').textContent = '(' + TODAS.filter((p) => p.estado === 'resuelta').length + ')';
+  $('#fResWrap').hidden = VISTA !== 'resueltas';
+  const l = filtradas();
+  $('#nota').textContent = l.length + ' propuesta(s).' + (VISTA === 'nuevas' ? ' Al responder, pasan a Resueltas, se implementen o no.' : '');
+  $('#selN').textContent = SEL.size ? SEL.size + ' marcada(s)' : '';
+  $('#lista').replaceChildren(...(l.length ? l.map(item) : [h('p', { class: 'mut' }, VISTA === 'nuevas' ? 'No hay propuestas nuevas.' : 'No hay propuestas resueltas con estos filtros.')]));
+}
+function item(p) {
+  const chk = h('input', { type: 'checkbox', 'aria-label': 'Marcar propuesta ' + p.id, checked: SEL.has(p.id) });
+  chk.onchange = () => { chk.checked ? SEL.add(p.id) : SEL.delete(p.id); $('#selN').textContent = SEL.size ? SEL.size + ' marcada(s)' : ''; };
+  return h('div', { class: 'prop' }, chk,
+    h('div', { class: 'cuerpo' },
+      h('div', { class: 'meta' }, h('span', { class: 'chip t-' + p.tipo }, TIPO[p.tipo]), h('span', {}, '#' + p.id + ' · ' + F.fechaHora(p.creado_en) + ' ·'),
+        h('b', {}, quien(p)), p.nombre && p.usuario_nombre && p.nombre !== p.usuario_nombre ? h('span', {}, '(usuario ' + p.usuario_nombre + ')') : null,
+        h('span', {}, '· ' + (p.panel || '—') + (p.solapa ? ' → ' + p.solapa : ''))),
+      h('div', { class: 'texto' }, p.texto),
+      p.estado === 'resuelta' ? h('div', { class: 'resp' }, h('span', { class: 'chip r-' + p.resultado }, RES[p.resultado]), ' ', p.respuesta,
+        h('div', { class: 'mut', style: 'font-size:13px;margin-top:4px' }, 'Respondió ' + (p.resuelta_por || '—') + ' el ' + F.fechaHora(p.resuelta_en))) : null,
+      h('div', { class: 'acc', style: 'margin-top:8px' },
+        p.estado === 'nueva' ? h('button', { type: 'button', class: 'pri', onclick: () => responder(p) }, 'Responder') : h('button', { type: 'button', onclick: () => responder(p) }, 'Cambiar respuesta'),
+        p.estado === 'resuelta' ? h('button', { type: 'button', onclick: () => reabrir(p) }, 'Volver a nuevas') : null)),
+    p.foto && FOTOS[p.foto] ? h('a', { href: FOTOS[p.foto], target: '_blank', rel: 'noopener' }, h('img', { src: FOTOS[p.foto], alt: 'Foto de la propuesta' })) : null);
+}
+function responder(p) {
+  $('#dTit').textContent = 'Responder #' + p.id; $('#dNota').textContent = p.texto; $('#dErr').hidden = true;
+  $('#dRes').value = p.resultado || ''; $('#dResp').value = p.respuesta || '';
+  $('#fForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    try { const { error } = await sb.rpc('propuesta_resolver', { p_id: p.id, p_resultado: $('#dRes').value, p_respuesta: $('#dResp').value }); if (error) throw error;
+      $('#dlg').close(); toast('Propuesta #' + p.id + ' pasó a Resueltas.'); await cargar(); }
+    catch (e) { $('#dErr').textContent = errTxt(e); $('#dErr').hidden = false; }
+  };
+  $('#dlg').showModal(); $('#dRes').focus();
+}
+async function reabrir(p) {
+  const { error } = await sb.rpc('propuesta_reabrir', { p_id: p.id });
+  if (error) return toast(errTxt(error), true);
+  toast('Propuesta #' + p.id + ' volvió a Nuevas.'); await cargar();
+}
+$('#dCerrar').onclick = $('#dCanc').onclick = () => $('#dlg').close();
+for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => {
+  VISTA = b.dataset.t; for (const x of document.querySelectorAll('#tabs button')) x.setAttribute('aria-selected', String(x === b)); SEL.clear(); dibujar();
+};
+for (const id of ['#fPanel', '#fTipo', '#fRes', '#fPersona']) $(id).onchange = dibujar;
+$('#fBuscar').oninput = dibujar;
+$('#selTodas').onclick = () => { const l = filtradas(); const todas = l.every((p) => SEL.has(p.id)); l.forEach((p) => (todas ? SEL.delete(p.id) : SEL.add(p.id))); dibujar(); };
+// Arma un texto con las propuestas marcadas (o las que se ven) para pegar en el chat de Claude que corresponda
+$('#copiar').onclick = async () => {
+  const l = (SEL.size ? TODAS.filter((p) => SEL.has(p.id)) : filtradas());
+  if (!l.length) return toast('No hay propuestas para copiar.', true);
+  const txt = ['Propuestas de los usuarios del sistema de gestión de Frigorífico Jerona. Ayudame a ver cuáles conviene implementar y cómo:', '',
+    ...l.map((p) => '- #' + p.id + ' (' + TIPO[p.tipo] + ', ' + (p.panel || '—') + (p.solapa ? ' → ' + p.solapa : '') + ', ' + F.fecha(p.creado_en.slice(0, 10)) + ', ' + quien(p) + '): '
+      + p.texto.replace(/\s+/g, ' ') + (p.respuesta ? ' [Respuesta: ' + (RES[p.resultado] || '') + ' · ' + p.respuesta.replace(/\s+/g, ' ') + ']' : ''))].join('\n');
+  try { await navigator.clipboard.writeText(txt); toast(l.length + ' propuesta(s) copiadas. Pegalas en el chat de Claude.'); } catch (e) { toast('No se pudo copiar: ' + errTxt(e), true); }
+};
+$('#actualizar').onclick = cargar;
+await cargar();
+})();
+</script>
+</body>
+</html>

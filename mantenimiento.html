@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mantenimiento · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=20261218n">
+<link rel="stylesheet" href="estilo.css?v=20261223q">
 <style>
 textarea{font:inherit;color:inherit;width:100%;min-height:90px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
@@ -30,11 +30,13 @@ td.wrap,th.wrap{white-space:normal;min-width:240px}
 .paso{font:600 18px "Inter Tight",Inter,sans-serif;margin:22px 0 8px}
 #cQue{font-size:19px;min-height:110px}
 #cQuien{font-size:19px;min-height:56px;width:100%}
+#cEq,#cEqBuscar{font-size:18px;min-height:56px}
 .foto{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 18px;border-radius:12px;border:1px dashed var(--dusk);cursor:pointer;color:var(--ink)}
 .foto input{display:none}
 .big{min-height:68px!important;font-size:20px!important;padding:0 32px!important;width:100%}
 /* Tablero */
-.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px;align-items:start}
+.tres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start}
+.tres .card{margin:0}
 .lista{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--bg3);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px 14px}
 .item.alta,.item.urgente,.item.vencida{border-left-color:var(--bad)}.item.normal,.item.hoy,.item.por_vencer{border-left-color:var(--warn)}.item.baja{border-left-color:var(--dusk)}
@@ -106,9 +108,13 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
 
   <!-- ============ TABLERO ============ -->
   <section id="t-tablero" hidden>
-    <div class="dos">
+    <div class="tres">
       <div class="card">
-        <h2>Novedades <span class="cuenta" id="tbNovN"></span></h2>
+        <h2>Nuevas sin asignar <span class="cuenta" id="tbNueN"></span></h2>
+        <div class="lista" id="tbNue"></div>
+      </div>
+      <div class="card">
+        <h2>Asignadas <span class="cuenta" id="tbNovN"></span></h2>
         <div class="lista" id="tbNov"></div>
         <details id="tbPosp" style="margin-top:14px" hidden><summary class="mut" id="tbPospT"></summary><div class="lista" id="tbPospL"></div></details>
       </div>
@@ -131,6 +137,14 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
         <button type="button" data-v="mecanica" aria-pressed="false">Máquinas</button>
         <button type="button" data-v="frio" aria-pressed="false">Frío</button>
         <button type="button" data-v="otros" aria-pressed="false">Otros</button>
+      </div>
+
+      <div id="cEqWrap" hidden>
+        <div class="paso" id="cEqTit">¿Qué máquina?</div>
+        <div class="form" style="margin-top:0">
+          <label class="campo">Buscar<input id="cEqBuscar" type="search" placeholder="Nombre, código o sector"></label>
+          <label class="campo">Máquina o equipo<select id="cEq"></select></label>
+        </div>
       </div>
 
       <div class="paso">¿Qué pasa?</div>
@@ -158,11 +172,24 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
 
   <!-- ============ NOVEDADES ============ -->
   <section id="t-novedades" hidden>
+    <div class="tres">
+      <div class="card">
+        <h2>Nuevas sin asignar <span class="cuenta" id="nNueN"></span></h2>
+        <p class="nota">Lo que avisaron y todavía nadie tomó. Tocá <b>Asignar</b> para elegir quién y cuándo.</p>
+        <div class="lista" id="nNue"></div>
+      </div>
+      <div class="card">
+        <h2>Vistas y asignadas <span class="cuenta" id="nAsiN"></span></h2>
+        <p class="nota">Pendientes que ya tienen responsable, por persona.</p>
+        <div class="lista" id="nAsi"></div>
+      </div>
+    </div>
     <div class="card">
+      <h2>Buscar e historial</h2>
       <div class="filtros" style="margin-top:0">
         <label class="campo">Estado<select id="nEstado">
           <option value="pend">Pendientes</option><option value="pospuesta">Pospuestas</option><option value="hecha">Terminadas</option>
-          <option value="cancelada">Canceladas</option><option value="unificada">Unificadas</option><option value="">Todas</option></select></label>
+          <option value="cancelada">Canceladas</option><option value="unificada">Unificadas</option><option value="" selected>Todas</option></select></label>
         <label class="campo" id="nCatWrap">Categoría<select id="nCat"></select></label>
         <label class="campo" style="flex:1;min-width:200px">Buscar<input type="search" id="nBuscar" placeholder="Texto, quién lo pidió o equipo"></label>
       </div>
@@ -268,9 +295,9 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
 <div id="imp"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261218n"></script>
-<script src="comun.js?v=20261218n"></script>
-<script src="util.js?v=20261218n"></script>
+<script src="config.js?v=20261223q"></script>
+<script src="comun.js?v=20261223q"></script>
+<script src="util.js?v=20261223q"></script>
 <script>
 (async () => {
 const $ = (s) => document.querySelector(s);
@@ -329,7 +356,7 @@ const dondeNov = (n) => (n.equipo_id ? n.equipo_codigo + ' · ' + n.equipo_nombr
 async function cargar() {
   const ver = CATS.length > 0;
   const [e, se, pe, no, ru] = await Promise.all([
-    ver ? U.traerTodo(() => sb.from('equipos').select('*, sectores(nombre)').order('codigo')) : [],
+    ver || puede('cargar') ? U.traerTodo(() => sb.from('equipos').select('*, sectores(nombre)').order('codigo')) : [],
     ver ? U.traerTodo(() => sb.from('sectores').select('*').order('nombre')) : [],
     ver ? U.traerTodo(() => sb.from('mant_personal').select('*').order('nombre')) : [],
     ver ? U.traerTodo(() => sb.from('v_mant_novedades').select('*').order('id', { ascending: false })) : [],
@@ -366,8 +393,11 @@ function dibTablero() {
   const ab = NOV.filter((n) => ABIERTA(n) && CATS.includes(n.area));
   const ahora = ab.filter((n) => !n.fecha_ejecucion || n.fecha_ejecucion <= HOY()).sort(ordenNov);
   const posp = ab.filter((n) => n.fecha_ejecucion && n.fecha_ejecucion > HOY()).sort((a, b) => (a.fecha_ejecucion < b.fecha_ejecucion ? -1 : 1));
-  $('#tbNovN').textContent = '(' + ahora.length + ')';
-  poner($('#tbNov'), ahora.length ? ahora.map(itemNov) : h('p', { class: 'mut' }, 'No hay novedades pendientes. 👌'));
+  const nuevas = ahora.filter((n) => !n.responsable_id), asig = ahora.filter((n) => n.responsable_id);
+  $('#tbNueN').textContent = '(' + nuevas.length + ')';
+  poner($('#tbNue'), nuevas.length ? nuevas.map(itemNov) : h('p', { class: 'mut' }, 'No hay novedades nuevas.'));
+  $('#tbNovN').textContent = '(' + asig.length + ')';
+  poner($('#tbNov'), asig.length ? asig.map(itemNov) : h('p', { class: 'mut' }, 'No hay novedades asignadas pendientes. 👌'));
   $('#tbPosp').hidden = !posp.length; $('#tbPospT').textContent = 'Pospuestas para más adelante (' + posp.length + ')';
   poner($('#tbPospL'), posp.map(itemNov));
   const rl = RUT.filter((r) => ['vencida', 'hoy', 'por_vencer'].includes(r.alerta));
@@ -375,14 +405,15 @@ function dibTablero() {
   poner($('#tbRut'), rl.length ? rl.map(itemRut) : h('p', { class: 'mut' }, 'No hay tareas rutinarias vencidas ni por vencer.'));
 }
 function itemNov(n) {
-  const info = [CAT[n.area], 'Avisó ' + (n.reporta || n.cargado_nombre || '—') + ' el ' + F.fecha(n.creado_en.slice(0, 10)), dondeNov(n),
+  const info = [n.responsable_nombre ? 'Para: ' + n.responsable_nombre : null, CAT[n.area], 'Avisó ' + (n.reporta || n.cargado_nombre || '—') + ' el ' + F.fecha(n.creado_en.slice(0, 10)), dondeNov(n),
     n.fecha_ejecucion && n.fecha_ejecucion > HOY() ? 'Se retoma el ' + F.fecha(n.fecha_ejecucion) : null,
     n.reprogramaciones ? 'Pospuesta ' + n.reprogramaciones + ' vez/veces: ' + n.ultimo_motivo : null].filter(Boolean).join(' · ');
   return h('div', { class: 'item ' + n.prioridad },
     h('div', { class: 'txt', onclick: () => verNovedad(n.id) }, h('b', {}, n.titulo), h('span', {}, '#' + n.id + ' · ' + info),
       h('div', { style: 'margin-top:6px;display:flex;gap:6px;flex-wrap:wrap' }, chip('p-' + n.prioridad, 'Urgencia ' + URG[n.prioridad].toLowerCase()),
         n.presu_estado === 'pendiente' ? chip('a-hoy', 'Presupuesto sin aprobar') : null)),
-    RESUELVE ? h('div', { class: 'acc' },
+    RESUELVE || GESTIONA ? h('div', { class: 'acc' },
+      GESTIONA ? h('button', { type: 'button', onclick: () => asignar(n) }, n.responsable_id ? 'Reasignar' : 'Asignar') : null,
       h('button', { type: 'button', class: 'pri', onclick: () => resolver(n, 'terminada') }, 'Terminada'),
       h('button', { type: 'button', onclick: () => resolver(n, 'posponer') }, 'Posponer'),
       h('button', { type: 'button', onclick: () => resolver(n, 'cancelar') }, 'Cancelar')) : null);
@@ -398,13 +429,30 @@ function itemRut(r) {
 
 // ---------- avisar novedad (carga rápida) ----------
 const C = { cat: null, urg: 'normal', foto: null };
-function botones(sel, clave) {
+function botones(sel, clave, alCambiar) {
   const g = $(sel);
   const marcar = () => { for (const b of g.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === C[clave])); };
-  for (const b of g.querySelectorAll('button')) b.onclick = () => { C[clave] = b.dataset.v; marcar(); $('#cErr').hidden = true; };
+  for (const b of g.querySelectorAll('button')) b.onclick = () => { C[clave] = b.dataset.v; marcar(); $('#cErr').hidden = true; if (alCambiar) alCambiar(); };
   marcar(); return marcar;
 }
-const marcarCat = botones('#cCat', 'cat'), marcarUrg = botones('#cUrg', 'urg');
+// Máquinas y Frío: se elige el equipo, así el arreglo queda en la planilla de esa máquina
+const CON_EQUIPO = ['mecanica', 'frio'];
+function dibEquiposCarga() {
+  const con = CON_EQUIPO.includes(C.cat);
+  $('#cEqWrap').hidden = !con;
+  if (!con) return;
+  $('#cEqTit').textContent = C.cat === 'frio' ? '¿Qué equipo de frío?' : '¿Qué máquina?';
+  const q = $('#cEqBuscar').value.trim().toLowerCase(), prev = $('#cEq').value;
+  const lista = EQ.filter((e) => e.activo && e.area === C.cat && (!q || (e.codigo + ' ' + e.nombre + ' ' + (e.sector_nombre || '') + ' ' + (e.marca || '')).toLowerCase().includes(q)));
+  const grupos = new Map();
+  for (const e of lista) { const k = e.sector_nombre || 'Sin sector'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(e); }
+  poner($('#cEq'), h('option', { value: '' }, '— Elegí ' + (C.cat === 'frio' ? 'el equipo' : 'la máquina') + ' —'),
+    [...grupos].map(([k, es]) => h('optgroup', { label: k }, es.map((e) => h('option', { value: e.id, selected: String(e.id) === prev }, e.codigo + ' · ' + e.nombre)))),
+    h('option', { value: '-', selected: prev === '-' }, 'No sé cuál / no está en la lista'));
+}
+$('#cEqBuscar').oninput = dibEquiposCarga;
+$('#cEq').onchange = () => { $('#cErr').hidden = true; };
+const marcarCat = botones('#cCat', 'cat', () => { $('#cEqBuscar').value = ''; $('#cEq').value = ''; dibEquiposCarga(); }), marcarUrg = botones('#cUrg', 'urg');
 $('#cQuien').value = COMPARTIDA ? '' : MI_NOMBRE;
 $('#cFoto').onchange = () => { C.foto = $('#cFoto').files[0] || null; $('#cFotoTxt').textContent = C.foto ? 'Foto lista ✓' : 'Sacar o adjuntar foto (opcional)'; $('#cFotoQuitar').hidden = !C.foto; };
 $('#cFotoQuitar').onclick = () => { $('#cFoto').value = ''; $('#cFoto').onchange(); };
@@ -427,14 +475,17 @@ async function subir(carpeta, file, esImagen) {
 $('#cGuardar').onclick = async () => {
   const err = $('#cErr'); err.hidden = true;
   const que = $('#cQue').value.trim(), quien = $('#cQuien').value.trim();
-  const falta = !C.cat ? 'Elegí si es edilicio, máquinas, frío u otros.' : !que ? 'Escribí qué pasa.' : !quien ? 'Poné quién lo pide.' : '';
+  const eq = CON_EQUIPO.includes(C.cat) ? $('#cEq').value : '';
+  const falta = !C.cat ? 'Elegí si es edilicio, máquinas, frío u otros.'
+    : CON_EQUIPO.includes(C.cat) && !eq ? 'Elegí ' + (C.cat === 'frio' ? 'el equipo de frío' : 'la máquina') + ' (o "No sé cuál").'
+    : !que ? 'Escribí qué pasa.' : !quien ? 'Poné quién lo pide.' : '';
   if (falta) { err.textContent = falta; err.hidden = false; return; }
   const b = $('#cGuardar'); b.disabled = true; b.textContent = 'Guardando…';
   try {
     const fotos = C.foto ? [await subir('novedades', C.foto, true)] : [];
-    const id = await rpc('mt_novedad_cargar', { p: { area: C.cat, titulo: que, prioridad: C.urg, reporta: quien, fotos } });
+    const id = await rpc('mt_novedad_cargar', { p: { area: C.cat, equipo_id: eq && eq !== '-' ? eq : null, titulo: que, prioridad: C.urg, reporta: quien, fotos } });
     toast('Listo. Novedad #' + id + ' avisada a mantenimiento.');
-    $('#cQue').value = ''; C.cat = null; C.urg = 'normal'; marcarCat(); marcarUrg(); $('#cFoto').value = ''; $('#cFoto').onchange();
+    $('#cQue').value = ''; C.cat = null; C.urg = 'normal'; marcarCat(); marcarUrg(); $('#cEqBuscar').value = ''; $('#cEq').value = ''; dibEquiposCarga(); $('#cFoto').value = ''; $('#cFoto').onchange();
     if (COMPARTIDA) $('#cQuien').value = '';
     if (CATS.length) recargar();
   } catch (e) { err.textContent = errTxt(e); err.hidden = false; }
@@ -445,6 +496,12 @@ $('#cGuardar').onclick = async () => {
 for (const id of ['#nEstado', '#nCat']) $(id).onchange = () => dibNovedades();
 $('#nBuscar').oninput = () => dibNovedades();
 function dibNovedades() {
+  const abiertas = NOV.filter((n) => ABIERTA(n) && CATS.includes(n.area));
+  const nue = abiertas.filter((n) => !n.responsable_id).sort(ordenNov);
+  const asi = abiertas.filter((n) => n.responsable_id).sort((a, b) => (a.responsable_nombre || '').localeCompare(b.responsable_nombre || '') || ordenNov(a, b));
+  $('#nNueN').textContent = '(' + nue.length + ')'; $('#nAsiN').textContent = '(' + asi.length + ')';
+  poner($('#nNue'), nue.length ? nue.map(itemNov) : h('p', { class: 'mut' }, 'No hay novedades sin asignar. 👌'));
+  poner($('#nAsi'), asi.length ? asi.map(itemNov) : h('p', { class: 'mut' }, 'No hay novedades asignadas pendientes.'));
   const est = $('#nEstado').value, cat = $('#nCat').value, q = $('#nBuscar').value.trim().toLowerCase();
   const lista = NOV.filter((n) => CATS.includes(n.area)).filter((n) =>
     (!est || (est === 'pend' ? ABIERTA(n) : est === 'pospuesta' ? ABIERTA(n) && n.fecha_ejecucion > HOY() : n.estado === est))
