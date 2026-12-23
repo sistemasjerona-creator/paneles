@@ -141,6 +141,11 @@
   </section>
 
   <section id="t-cargar" hidden>
+    <div class="card"><h2>Actualizar desde Finnegans</h2>
+      <p class="nota">La <b>composición de saldos</b> se trae sola de Finnegans por API todos los días a las <b>15:00</b>. Con este botón la traés en el momento, por ejemplo después de cargar cobranzas. Reemplaza la composición de hoy; los días anteriores no se tocan. La cuenta corriente y los mayores siguen entrando por Excel, acá abajo.</p>
+      <div class="filtros"><button type="button" class="pri" id="btnApi">Actualizar desde Finnegans</button><span class="mut" id="estadoApi"></span></div>
+      <div class="log" id="logApi"></div>
+    </div>
     <div class="card"><h2>Cargar Excel de Finnegans</h2>
       <p class="nota">Arrastrá acá los archivos tal cual salen de Finnegans. Se reconocen solos: <b>Cuenta corriente de clientes</b>, <b>Composición de saldos</b> y los <b>Mayores</b> de cada caja y banco. Conviene cargar todos los mayores juntos. Cada carga reemplaza los datos del mismo período, así que podés volver a cargar sin que se dupliquen.</p>
       <label class="drop" id="drop" style="display:block;margin-top:14px">
@@ -575,12 +580,39 @@ $('#btnImportar').onclick = async () => {
   btn.disabled = !lote.some((a) => a.tipo);
 };
 
+// Composición de saldos desde la API de Finnegans (Edge Function finnegans-sync)
+async function ultimaApi() {
+  const { data } = await sb.from('cargas').select('cargado,archivo,filas').eq('tabla', 'composicion_saldos').like('archivo', 'API Finnegans%').gt('filas', 0).order('cargado', { ascending: false }).limit(1);
+  const u = data && data[0];
+  $('#estadoApi').textContent = u ? 'Última actualización por API: ' + fmt.fechaHora(u.cargado) + ' · ' + Number(u.filas).toLocaleString('es-AR') + ' comprobantes' : 'Todavía no hubo ninguna actualización por API';
+}
+$('#btnApi').onclick = async () => {
+  const btn = $('#btnApi'); btn.disabled = true; $('#logApi').textContent = '';
+  $('#estadoApi').textContent = 'Pidiendo la composición a Finnegans… (tarda unos segundos)';
+  try {
+    const { data, error } = await sb.functions.invoke('finnegans-sync', { body: { origen: 'boton' } });
+    let r = data;
+    if (error) { try { r = await error.context.json(); } catch (_) { r = null; } if (!r) throw error; }
+    if (!r || !r.ok) throw new Error((r && r.error) || 'Error desconocido');
+    const lineas = ['✓ ' + Number(r.renglones).toLocaleString('es-AR') + ' comprobantes al ' + fmt.fecha(r.fecha_corte) + ':'];
+    for (const [cuenta, t] of Object.entries(r.por_cuenta || {})) lineas.push('  ' + cuenta + ': ' + fmt.pesos(t.total) + ' (' + t.renglones.toLocaleString('es-AR') + ')');
+    if (r.sin_lado) lineas.push('⚠ ' + r.sin_lado + ' comprobantes con una cuenta que no es de clientes ni de proveedores');
+    $('#logApi').textContent = lineas.join('\n');
+    await cargarDatos(); await ultimaApi();
+  } catch (e) {
+    $('#estadoApi').textContent = 'No se pudo actualizar';
+    $('#logApi').textContent = '✗ ' + (e.message || e);
+  }
+  btn.disabled = false;
+};
+
 (async () => {
   const s = await exigirPanel('finanzas'); if (!s) return;
   perfilActual = s.perfil;
   $('#tabCargar').hidden = !puedeSolapa(s.perfil, 'finanzas', 'cargar');
   aplicarSolapas(s.perfil, 'finanzas');
   try { await cargarDatos(); } catch (e) { $('#sub').textContent = 'No se pudieron leer los datos: ' + (e.message || e); }
+  ultimaApi().catch(() => {});
 })();
 }
 </script>
