@@ -172,7 +172,9 @@ window.exigirPanel = async function (panelId) {
   function iniciar() {
     if (!window.sb) return;
     sb.auth.getSession().then(({ data }) => actualizar(data && data.session));
-    if (sb.auth.onAuthStateChange) sb.auth.onAuthStateChange((_ev, session) => actualizar(session));
+    // Ojo: dentro de onAuthStateChange no se puede esperar otra consulta a Supabase (se traba la sesión
+    // y la portada queda en blanco). Por eso la actualización se hace un instante después.
+    if (sb.auth.onAuthStateChange) sb.auth.onAuthStateChange((_ev, session) => { setTimeout(() => actualizar(session), 0); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
