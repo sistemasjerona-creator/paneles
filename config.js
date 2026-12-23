@@ -15,7 +15,7 @@ window.PANELES = [
   {id: 'produccion',    nombre: 'Producción',    grupo: 'Planta',         icono: 'building-factory-2', desc: 'Lotes, cámaras, secaderos, rendimientos',            archivo: 'produccion.html',    roles: ['direccion','produccion','calidad']},
   {id: 'planta',        nombre: 'Tablets de planta', grupo: 'Planta',     icono: 'device-tablet',      desc: 'Recepción, congelado, cutter, secadero, cocidos y hornos (el operario usa su PIN)', archivo: 'planta.html', roles: ['tablet_planta','direccion','produccion']},
   {id: 'mantenimiento', nombre: 'Mantenimiento', grupo: 'Planta',         icono: 'tool',               desc: 'Equipos, preventivo, órdenes de trabajo',             archivo: 'mantenimiento.html', roles: ['direccion','produccion','mantenimiento','frio','encargado_mant']},
-  {id: 'calidad',       nombre: 'Calidad',       grupo: 'Planta',         icono: 'shield-check',       desc: 'Controles, lotes retenidos, trazabilidad',            archivo: 'calidad.html',       roles: ['direccion','calidad','produccion']},
+  {id: 'calidad',       nombre: 'Calidad',       grupo: 'Planta',         icono: 'shield-check',       desc: 'Fórmulas y costos, nitrito y nitrato, termómetros',            archivo: 'calidad.html',       roles: ['direccion','calidad','produccion']},
   {id: 'fichadas',      nombre: 'Fichador',      grupo: 'Personal',       icono: 'clock-check',        desc: 'Quién vino, a qué hora llegó y se fue, correcciones, empleados y turnos', archivo: 'fichadas.html', roles: ['direccion','rrhh','produccion']},
   {id: 'rrhh',          nombre: 'RRHH',          grupo: 'Personal',       icono: 'users',              desc: 'Legajos, asistencia, vacaciones, pedidos',            archivo: 'rrhh.html',          roles: ['direccion','rrhh']},
   {id: 'fichador',      nombre: 'Tablet fichador', grupo: 'Personal',     icono: 'fingerprint',        desc: 'Pantalla de la tablet: entrada y salida con PIN y foto', archivo: 'fichador.html',   roles: ['tablet','rrhh']},
@@ -24,7 +24,7 @@ window.PANELES = [
   {id: 'propuestas',    nombre: 'Propuestas',    grupo: 'Configuración',  icono: 'bulb',               desc: 'Propuestas de mejora que mandan los usuarios con el botón 💡', archivo: 'propuestas.html', roles: ['direccion']}
 ];
 // Paneles ya publicados (los demás se muestran como "Próximamente")
-window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento', 'fichadas', 'fichador', 'produccion', 'planta', 'compras', 'propuestas'];
+window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento', 'fichadas', 'fichador', 'produccion', 'planta', 'compras', 'propuestas', 'calidad'];
 
 // Solapas de cada módulo, para la grilla de Configuración → Usuarios → Perfiles y accesos.
 // "todos": muestra datos de todos los vendedores (al perfil Vendedor se le avisa).
@@ -92,6 +92,16 @@ window.SOLAPAS = {
     {id: 'secadero',  nombre: 'Secadero',              desc: 'Colgar picadas y sacar ganchos al secadero 9'},
     {id: 'cocidos',   nombre: 'Cocidos y hornos',      desc: 'Tandas de la cámara 4, entrada y salida de los hornos'}
   ],
+  calidad: [
+    {id: 'hoy',         nombre: 'Para hoy',                desc: 'Todo lo que falta cargar o está fuera de límite'},
+    {id: 'formulas',    nombre: 'Fórmulas y costos',       desc: 'Fórmula vigente de cada producto, versiones y revisión mensual (los costos van aparte)'},
+    {id: 'nitrito',     nombre: 'Nitrito y nitrato',       desc: 'Libro de papel contra lo que se debería haber gastado, día por día'},
+    {id: 'termometros', nombre: 'Termómetros',             desc: 'Control diario contra el patrón, fichas y certificados'},
+    {id: 'config',      nombre: 'Límites y correcciones',  desc: 'Límites de los avisos e historial de correcciones'},
+    {id: 'cargar',      nombre: 'Cargar y corregir', accion: true, desc: 'Sin este permiso, solo puede mirar'},
+    {id: 'aprobar',     nombre: 'Aprobar fórmulas',  accion: true, desc: 'Dejar vigente una versión y confirmar la revisión del mes'},
+    {id: 'costos',      nombre: 'Ver costos y precios', accion: true, desc: 'Precios de los ingredientes y costo por kilo'}
+  ],
   compras: [
     {id: 'necesidad', nombre: 'Necesidad de la semana', desc: 'Cargar la producción de la semana y ver el total de materia prima por fórmula'},
     {id: 'insumos',   nombre: 'Stock de insumos',       desc: 'Stock, consumo y mínimo de los insumos que no salen de la producción; cargar ingresos'},
@@ -109,4 +119,4 @@ window.SOLAPAS = {
 };
 
 // Versión de los archivos: se cambia en cada actualización para que el navegador baje lo nuevo
-window.VERSION = '20261223p';
+window.VERSION = '20261223q';

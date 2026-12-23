@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calidad · Frigorífico Jerona</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=20261223q">
+<style>
+.wrap{white-space:normal}
+.chip{display:inline-block;background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;white-space:nowrap}
+.chip.bad{border-color:var(--bad);color:var(--bad)}.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.warn{border-color:var(--warn);color:var(--warn)}
+td input,td select{min-height:40px;padding:4px 8px;font-size:15px;width:100%;min-width:80px}
+td input[type=checkbox]{min-width:0;width:22px;min-height:22px}
+td input.n{max-width:130px;text-align:right}
+td select{min-width:120px}
+.form{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);flex:1 1 170px}
+.form label.ancho{flex-basis:100%}
+.form label.chk{flex-direction:row;align-items:center;gap:8px;flex:0 0 auto;color:var(--ink)}
+.form label.chk input{min-height:22px;width:22px}
+.form input,.form select{width:100%;font-size:18px;color:var(--ink)}
+.sub-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.sub-tabs button[aria-selected=true]{background:var(--bg3);border-color:var(--acc);color:var(--acc)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.alerta{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.alerta:last-child{border-bottom:0}
+.alerta .tx{flex:1}
+.dato{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.dato b{font-variant-numeric:tabular-nums}
+.luz{border-left:6px solid var(--line)}.luz.ok{border-left-color:var(--ok)}.luz.warn{border-left-color:var(--warn)}.luz.bad{border-left-color:var(--bad)}
+.cab{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.cab h2{flex:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:var(--bg3);border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 18px;border-radius:12px;max-width:min(560px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.mal{border-left-color:var(--bad)}
+main{margin-bottom:90px}
+</style>
+</head>
+<body>
+<header class="barra">
+  <a class="volver" href="index.html">← Inicio</a>
+  <div><h1>Calidad</h1><p class="mut" id="sub">Cargando…</p></div>
+  <span class="esp"></span>
+  <button type="button" id="actualizar">Actualizar</button>
+  <button type="button" id="salir">Salir</button>
+</header>
+<nav class="tabs" role="tablist" id="tabs">
+  <button type="button" role="tab" data-t="hoy" aria-selected="false">Para hoy</button>
+  <button type="button" role="tab" data-t="formulas" aria-selected="false">Fórmulas y costos</button>
+  <button type="button" role="tab" data-t="nitrito" aria-selected="false">Nitrito y nitrato</button>
+  <button type="button" role="tab" data-t="termometros" aria-selected="false">Termómetros</button>
+  <button type="button" role="tab" data-t="config" aria-selected="false">Límites y correcciones</button>
+</nav>
+<main id="main"></main>
+<div id="toast" hidden role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="config.js?v=20261223q"></script>
+<script src="comun.js?v=20261223q"></script>
+<script>
+(async () => {
+// =================== utilidades ===================
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const TZ = 'America/Argentina/Buenos_Aires';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const nf = (x, d) => (x == null || !isFinite(x) ? '—' : (Object.is(+(+x).toFixed(d), -0) ? 0 : +x).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const n1 = (x) => nf(x, 1), n2 = (x) => nf(x, 2);
+const nn = (x) => (x == null || !isFinite(x) ? '—' : (+x).toLocaleString('es-AR', { maximumFractionDigits: 4 }));
+const pesos = (x) => (x == null || !isFinite(x) ? '—' : '$ ' + nf(x, 0));
+const sg = (x, f) => (x == null || !isFinite(x) ? '—' : (x > 0 ? '+' : '') + f(x));
+const inp = (x) => (x == null ? '' : String(x).replace('.', ','));
+// "10,5" y "10.5" son diez y medio; "1.500" es mil quinientos; "0.150" es cero coma quince
+function num(v) {
+  let s = String(v ?? '').trim().replace(/\s/g, ''); if (s === '') return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  return /^-?\d*\.?\d+$|^-?\d+\.$/.test(s) ? +s : NaN;
+}
+const hoyISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+const masDias = (iso, n) => { const d = new Date(iso + 'T12:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const diasEntre = (a, b) => Math.round((new Date(b + 'T12:00Z') - new Date(a + 'T12:00Z')) / 864e5);
+const ff = (d) => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(2, 4) : '—');
+const fh = (t) => (t ? new Date(t).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ }) : '—');
+const diaDe = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(t));
+const errTxt = (e) => (e && (e.message || e.error_description || e.error)) || String(e);
+function toast(t, mal) { const el = $('#toast'); el.textContent = t; el.classList.toggle('mal', !!mal); el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => (el.hidden = true), mal ? 8000 : 3500); }
+const ok = ({ data, error }) => { if (error) throw error; return data; };
+const rpc = async (f, a) => ok(await sb.rpc(f, a || {}));
+// Supabase devuelve de a 1.000 renglones: se piden todas las páginas
+async function todas(tabla, orden, filtro) {
+  const r = [];
+  for (let i = 0; ; i += 1000) {
+    let q = sb.from(tabla).select('*'); if (filtro) q = filtro(q);
+    for (const o of orden) q = q.order(o);
+    const d = ok(await q.range(i, i + 999)); r.push(...d); if (d.length < 1000) return r;
+  }
+}
+const accion = (fn) => async (e) => { const b = e && e.currentTarget; if (b && b.tagName === 'BUTTON') b.disabled = true; try { await fn(e); } catch (x) { toast(errTxt(x), true); } finally { if (b && b.isConnected && b.tagName === 'BUTTON') b.disabled = false; } };
+function excel(nombre, filas) { const h = XLSX.utils.aoa_to_sheet(filas); h['!cols'] = filas[0].map((x) => ({ wch: Math.max(12, String(x).length + 2) })); const w = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(w, h, 'Datos'); XLSX.writeFile(w, nombre + '.xlsx'); }
+const opts = (l, v, vacio) => (vacio != null ? `<option value="">${esc(vacio)}</option>` : '') + l.map(([k, t]) => `<option value="${esc(k)}"${String(k) === String(v ?? '') ? ' selected' : ''}>${esc(t)}</option>`).join('');
+
+const s = await exigirPanel('calidad');
+if (!s) return;
+$('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
+const P = s.perfil, puede = (x) => puedeSolapa(P, 'calidad', x);
+const COSTOS = puede('costos'), CARGA = puede('cargar'), APRUEBA = puede('aprobar');
+const YO = P.nombre || '';
+const main = $('#main');
+
+// =================== datos ===================
+let C, D;
+async function leer() {
+  C = await rpc('cal_catalogo');
+  C.p = Object.fromEntries(C.productos.map((x) => [x.id, x])); C.m = Object.fromEntries(C.materias.map((x) => [x.id, x]));
+  const [par, f, it, rev, pre, cura, term] = await Promise.all([
+    todas('cal_parametros', ['orden', 'clave']), todas('cal_formulas', ['id']), todas('cal_formulas_items', ['id']), todas('cal_formulas_revisiones', ['formula_id', 'mes']),
+    COSTOS ? todas('cal_precios', ['fecha', 'id']) : [], todas('cal_cura_fichas', ['materia_id']), todas('cal_termometros', ['codigo'])]);
+  D = { par: Object.fromEntries(par.map((x) => [x.clave, x])), parL: par.filter((x) => x.orden < 999), f, rev, cura, term, pre: {} };
+  for (const x of f) x.items = [];
+  const fi = Object.fromEntries(f.map((x) => [x.id, x]));
+  for (const i of it) if (fi[i.formula_id]) fi[i.formula_id].items.push(i);
+  for (const x of f) x.items.sort((a, b) => a.orden - b.orden || a.id - b.id);
+  for (const x of pre) (D.pre[x.materia_id] ||= []).push(x);
+  D.cu = Object.fromEntries(cura.map((x) => [x.materia_id, x]));
+}
+const lim = (k) => { const x = D.par[k]; return x && x.valor != null ? +x.valor : null; };
+const nomP = (id) => (C.p[id] || {}).nombre || '#' + id, nomM = (id) => (C.m[id] || {}).nombre || '#' + id;
+const versiones = (prod) => D.f.filter((x) => x.producto_id === prod).sort((a, b) => b.version - a.version);
+const vigente = (prod) => D.f.find((x) => x.producto_id === prod && x.estado === 'vigente');
+const borrador = (prod) => D.f.find((x) => x.producto_id === prod && x.estado === 'borrador');
+const versionEn = (prod, d) => versiones(prod).find((x) => x.estado !== 'borrador' && x.vigente_desde <= d && (!x.vigente_hasta || d < x.vigente_hasta));
+
+// =================== cuentas ===================
+const aKg = (c, u) => (u === 'kg' || u === 'l' ? +c : u === 'g' ? c / 1000 : null);
+// factor para llevar cada ingrediente a la misma base (una picada, o un kilo de carne en cocidos)
+const factor = (f, i) => (i.base === 'salmuera' ? (f.kg_carne_por_salmuera ? 1 / f.kg_carne_por_salmuera : NaN) : 1);
+const kgPasta = (f) => f.items.reduce((a, i) => { const k = aKg(i.cantidad, i.unidad); return a + (i.en_pasta && k != null ? k * factor(f, i) : 0); }, 0);
+const mgkg = (f, campo) => f.items.reduce((a, i) => { const c = D.cu[i.materia_id], k = aKg(i.cantidad, i.unidad); return a + (c && k != null ? k * factor(f, i) * c[campo] / 100 : 0); }, 0) / kgPasta(f) * 1e6;
+function precioEn(m, d) {
+  const x = (D.pre[m] || []).filter((p) => p.fecha <= d).pop(); if (!x) return null;
+  return { v: x.incluye_iva ? x.precio / (1 + x.iva / 100) : +x.precio, u: x.unidad, fecha: x.fecha };
+}
+// precio cargado o, para papilla y cuero, el costo de su propia fórmula
+function costoUnidad(m, d, prof = 0) {
+  const p = precioEn(m, d); if (p) return p;
+  const semi = C.productos.find((x) => x.circuito === 'semi' && x.materia_id === m), f = semi && versionEn(semi.id, d);
+  if (!f || prof > 4) return null;
+  const c = costo(f, d, prof + 1); return c.falta.length ? null : { v: c.terminado, u: 'kg', calculado: true };
+}
+function costo(f, d, prof = 0) {
+  const T = kgPasta(f), falta = [], porMat = {}; let sum = 0;
+  const lineas = f.items.map((i) => {
+    const p = costoUnidad(i.materia_id, d, prof); let v = null;
+    if (p) { const u = i.unidad === 'g' ? 'kg' : i.unidad; if (u === p.u) v = (i.unidad === 'g' ? i.cantidad / 1000 : +i.cantidad) * factor(f, i) * p.v / T; }
+    if (v == null) falta.push(nomM(i.materia_id) + (p ? ' (el precio está en otra unidad)' : '')); else { sum += v; porMat[i.materia_id] = (porMat[i.materia_id] || 0) + v; }
+    return { i, p, v };
+  });
+  return { pasta: sum, terminado: sum / (1 - f.merma / 100), falta: [...new Set(falta)], lineas, porMat };
+}
+function variacion(prod) {
+  const h = hoyISO(), a = masDias(h.slice(0, 8) + '01', -1), f1 = vigente(prod), f0 = versionEn(prod, a);
+  if (!f1 || !f0) return null;
+  const c1 = costo(f1, h), c0 = costo(f0, a); if (c1.falta.length || c0.falta.length || !c0.terminado) return null;
+  const dif = [...new Set([...Object.keys(c1.porMat), ...Object.keys(c0.porMat)])].map((m) => [+m, (c1.porMat[m] || 0) - (c0.porMat[m] || 0)]).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
+  return { pct: (c1.terminado / c0.terminado - 1) * 100, quien: dif[0] && Math.abs(dif[0][1]) > 0.005 ? dif[0] : null };
+}
+const mesHoy = () => hoyISO().slice(0, 8) + '01';
+function revision(f) {
+  const r = D.rev.find((x) => x.formula_id === f.id && x.mes === mesHoy());
+  if (r) return { ok: true, t: 'Revisada ' + ff(diaDe(r.revisada_en)) + ' · ' + r.revisada_por };
+  if (f.aprobada_en && diaDe(f.aprobada_en) >= mesHoy()) return { ok: true, t: 'Aprobada ' + ff(diaDe(f.aprobada_en)) + ' · ' + (f.aprobada_por || '') };
+  return { ok: false, t: 'Pendiente de revisar' };
+}
+
+// ---- producción del día y uso teórico ----
+let AVISO_PROD = '';
+async function produccion(desde, hasta) {
+  const ops = []; AVISO_PROD = '';
+  try { for (let a = desde; a <= hasta; a = masDias(a, 7)) { const b = masDias(a, 6); const d = await rpc('prod_dia', { p_desde: a, p_hasta: b < hasta ? b : hasta, p_tipos: ['picada', 'semielaborado', 'tanda'] }); ops.push(...(d || [])); } }
+  catch (e) { AVISO_PROD = 'No se pudo leer lo cargado en las tablets (' + errTxt(e) + '). Se usa solo lo cargado a mano.'; }
+  const man = await todas('cal_produccion_manual', ['fecha', 'producto_id'], (q) => q.gte('fecha', desde).lte('fecha', hasta));
+  return { ops: ops.filter((o) => !o.anulada && o.producto_id), man };
+}
+const diaOp = (o) => o.fecha || diaDe(o.momento);
+// Por producto: kg de pasta, gramos de cada insumo de cura, y si falta la fórmula
+function dia(PR, d) {
+  const r = {}, de = (id) => (r[id] ||= { id, tablet: 0, manual: null, kg: 0, g: {}, sinFormula: false });
+  for (const o of PR.ops) if (diaOp(o) === d) {
+    const x = de(o.producto_id), f = versionEn(o.producto_id, d);
+    if (!f) { x.sinFormula = true; x.tablet += +o.kg || 0; continue; }
+    const T = kgPasta(f), carne = +((o.datos || {}).kg_carne ?? o.kg) || 0, sal = o.cantidad == null ? null : +o.cantidad;
+    for (const i of f.items) {
+      const k = aKg(i.cantidad, i.unidad); if (k == null) continue;
+      const kg = o.tipo === 'picada' ? k * (+o.cantidad || 0) : o.tipo === 'semielaborado' ? k * (+o.kg || 0) / T
+        : i.base === 'salmuera' ? (sal != null ? k * sal : k * factor(f, i) * carne) : k * carne;
+      if (i.en_pasta) x.tablet += kg;
+      if (D.cu[i.materia_id]) x.g[i.materia_id] = (x.g[i.materia_id] || 0) + kg * 1000;
+    }
+  }
+  for (const m of PR.man) if (m.fecha === d) {
+    const x = de(m.producto_id), f = versionEn(m.producto_id, d); x.manual = +m.kg; x.g = {}; x.sinFormula = !f && m.kg > 0;
+    if (f) for (const i of f.items) { const k = aKg(i.cantidad, i.unidad); if (D.cu[i.materia_id] && k != null) x.g[i.materia_id] = (x.g[i.materia_id] || 0) + k * factor(f, i) / kgPasta(f) * m.kg * 1000; }
+  }
+  for (const x of Object.values(r)) x.kg = x.manual ?? x.tablet;
+  return Object.values(r).filter((x) => x.kg > 0 || x.manual != null);
+}
+const teorico = (dd, m) => dd.reduce((a, x) => a + (x.g[m] || 0), 0);
+function luz(teo, papel) {
+  const hay = teo > 0.005;
+  if (papel == null) return hay ? { c: 'bad', t: 'Hubo producción y el libro está vacío', falta: true } : { c: '', t: 'Sin uso' };
+  if (!hay) return papel > 0 ? { c: 'bad', t: 'El papel tiene uso y no hay producción cargada', dif: papel } : { c: '', t: 'Sin uso', dif: 0 };
+  const dif = papel - teo, pct = dif / teo * 100, a = Math.round(Math.abs(pct) * 1000) / 1000;
+  return a <= (lim('cura_verde') ?? 5) ? { c: 'ok', t: 'Verde', dif, pct } : a <= (lim('cura_amarillo') ?? 10) ? { c: 'warn', t: 'Amarillo', dif, pct } : { c: 'bad', t: 'Rojo', dif, pct };
+}
+
+// =================== solapas ===================
+const VER = { hoy: vHoy, formulas: vFormulas, nitrito: vNitrito, termometros: vTermometros, config: vConfig };
+const tabs = $$('#tabs button').filter((b) => { b.hidden = !puede(b.dataset.t); return !b.hidden; });
+let TAB, turno = 0, SUCIO = false;
+window.addEventListener('beforeunload', (e) => { if (SUCIO) e.preventDefault(); });
+const seguir = () => !SUCIO || confirm('Hay cambios sin guardar. ¿Salir igual?');
+async function abrir(t) {
+  if (!seguir()) return; SUCIO = false;
+  if (t !== TAB || t === 'formulas') F = { sub: 'lista' };
+  TAB = t; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  try { sessionStorage.setItem('cal_tab', t); } catch (e) {}
+  await pintar();
+}
+async function pintar() {
+  const yo = ++turno, caja = document.createElement('div'); caja.style.cssText = 'display:flex;flex-direction:column;gap:16px';
+  try { await VER[TAB](caja); } catch (e) { caja.innerHTML = `<div class="card">No se pudo mostrar: ${esc(errTxt(e))}</div>`; }
+  if (yo === turno) main.replaceChildren(caja);
+}
+tabs.forEach((b) => (b.onclick = () => abrir(b.dataset.t)));
+async function subtitulo() {
+  const [a, b] = await Promise.all([sb.from('cal_cura_dia').select('cargado_en').order('cargado_en', { ascending: false }).limit(1), sb.from('cal_termometros_controles').select('momento').order('momento', { ascending: false }).limit(1)]);
+  const t = [a.data && a.data[0] && a.data[0].cargado_en, b.data && b.data[0] && b.data[0].momento].filter(Boolean).sort((x, y) => new Date(x) - new Date(y)).pop();
+  $('#sub').textContent = 'Última carga: ' + (t ? fh(t) : 'ninguna todavía');
+}
+const recargar = async () => { SUCIO = false; await leer(); await pintar(); subtitulo(); };
+$('#actualizar').onclick = accion(async () => { if (seguir()) await recargar(); });
+
+// =================== PARA HOY ===================
+async function vHoy(el) {
+  const h = hoyISO(), A = [], add = (c, t, tab, det) => A.push({ c, t, tab, det });
+  const vig = D.f.filter((x) => x.estado === 'vigente');
+  const pend = vig.filter((f) => !revision(f).ok);
+  if (!vig.length) add('warn', 'Todavía no hay fórmulas aprobadas', 'formulas', 'Sin fórmulas, la app no puede calcular el nitrito ni el costo.');
+  if (pend.length) add(+h.slice(8) > (lim('dia_revision') ?? 5) ? 'bad' : 'warn', pend.length + ' fórmula(s) sin revisar este mes', 'formulas', pend.slice(0, 6).map((f) => nomP(f.producto_id)).join(', ') + (pend.length > 6 ? '…' : ''));
+  const bor = D.f.filter((x) => x.estado === 'borrador').length; if (bor) add('warn', bor + ' borrador(es) de fórmula esperando aprobación', 'formulas');
+  if (COSTOS && vig.length) {
+    const mats = [...new Set(vig.flatMap((f) => f.items.map((i) => i.materia_id)))];
+    const sin = mats.filter((m) => !costoUnidad(m, h)), viejo = mats.filter((m) => { const p = precioEn(m, h); return p && diasEntre(p.fecha, h) > (lim('dias_precio') ?? 60); });
+    if (sin.length) add('warn', sin.length + ' ingrediente(s) sin precio', 'formulas', sin.slice(0, 6).map(nomM).join(', '));
+    if (viejo.length) add('warn', viejo.length + ' precio(s) con más de ' + (lim('dias_precio') ?? 60) + ' días', 'formulas', viejo.slice(0, 6).map(nomM).join(', '));
+    for (const f of vig) { const v = variacion(f.producto_id); if (v && v.pct > (lim('alza_costo') ?? 10)) add('bad', nomP(f.producto_id) + ': el costo subió ' + n1(v.pct) + ' % contra el mes anterior', 'formulas', v.quien ? 'Lo que más pesa: ' + nomM(v.quien[0]) : ''); }
+  }
+  if (lim('max_nitrito') == null || lim('max_nitrato') == null) add('warn', 'Falta cargar el máximo de nitrito y nitrato agregados', 'config', 'Mientras esté vacío, la app no frena una fórmula que se pase.');
+  if (puede('nitrito')) {
+    if (!D.cura.length) add('warn', 'Falta decir qué ingredientes llevan nitrito o nitrato', 'nitrito');
+    else {
+      const d0 = masDias(h, -6), [PR, reg, sal] = await Promise.all([produccion(d0, h), todas('cal_cura_dia', ['fecha', 'materia_id'], (q) => q.gte('fecha', d0).lte('fecha', h)), rpc('cal_cura_saldo', { p_fecha: masDias(h, 1) })]);
+      if (AVISO_PROD) add('warn', AVISO_PROD, 'nitrito');
+      for (let i = 0; i < 7; i++) {
+        const d = masDias(h, -i), dd = dia(PR, d);
+        for (const c of D.cura) { if (d < c.saldo_desde) continue; const r = reg.find((x) => x.fecha === d && x.materia_id === c.materia_id), l = luz(teorico(dd, c.materia_id), r && r.papel_g != null ? +r.papel_g : null);
+          if (l.c === 'bad' || (l.c === 'warn' && !i)) add(l.c === 'bad' && r && r.causa && r.accion ? 'warn' : l.c, ff(d) + ' · ' + nomM(c.materia_id) + ': ' + l.t + (l.pct != null ? ' (' + sg(l.pct, n1) + ' %)' : ''), 'nitrito', r && r.causa ? 'Causa: ' + r.causa : ''); }
+        const sf = dd.filter((x) => x.sinFormula); if (sf.length) add('warn', ff(d) + ' · Se produjo sin fórmula aprobada: ' + sf.map((x) => nomP(x.id)).join(', '), 'formulas');
+      }
+      for (const x of sal) if (x.saldo < 0 && (D.cu[x.materia_id] || {}).activo) add('bad', nomM(x.materia_id) + ': el saldo del libro da negativo (' + n1(x.saldo) + ' g)', 'nitrito');
+    }
+  }
+  if (puede('termometros')) {
+    const ctl = await controles(h), uso = D.term.filter((t) => t.tipo !== 'patron' && t.estado === 'en_uso'), f = uso.filter((t) => !ctl.some((c) => c.termometro_id === t.id));
+    if (!D.term.some((t) => t.tipo === 'patron' && t.estado === 'en_uso')) add('warn', 'Falta cargar el termómetro patrón', 'termometros');
+    if (f.length) add('warn', f.length + ' termómetro(s) sin el control de hoy', 'termometros', f.slice(0, 8).map((t) => t.codigo).join(', '));
+    for (const t of D.term.filter((x) => x.estado === 'fuera_de_uso')) add('bad', t.codigo + ' está fuera de uso', 'termometros', t.estado_motivo);
+    for (const t of D.term.filter((x) => x.estado === 'en_uso' && x.cert_vence)) { const n = diasEntre(h, t.cert_vence); if (n <= (lim('cert_dias') ?? 30)) add(n < 0 ? 'bad' : 'warn', 'Certificado de ' + t.codigo + (t.tipo === 'patron' ? ' (patrón)' : '') + (n < 0 ? ' vencido el ' : ' vence el ') + ff(t.cert_vence), 'termometros'); }
+  }
+  A.sort((a, b) => (a.c === 'bad' ? 0 : 1) - (b.c === 'bad' ? 0 : 1));
+  el.innerHTML = `<div class="card"><h2>${A.length ? A.length + ' cosa(s) para mirar' : 'Todo al día ✓'}</h2>${A.map((a) => `<div class="alerta"><span class="chip ${a.c}">${a.c === 'bad' ? 'Urgente' : 'Atención'}</span><div class="tx">${esc(a.t)}${a.det ? `<div class="mut" style="font-size:14px">${esc(a.det)}</div>` : ''}</div>${puede(a.tab) ? `<button type="button" data-ir="${a.tab}">Ver</button>` : ''}</div>`).join('')}</div>`;
+  $$('[data-ir]', el).forEach((b) => (b.onclick = () => abrir(b.dataset.ir)));
+}
+
+// =================== FÓRMULAS ===================
+let F = { sub: 'lista', prod: null, ver: null, kg: null, edit: null };
+const BASES = { picada: 'por picada', kg_carne: 'por kg de carne', salmuera: 'por salmuera' };
+const UNI = [['kg', 'kg'], ['g', 'g'], ['l', 'litros'], ['un', 'unidades'], ['m', 'metros']];
+async function vFormulas(el) {
+  const cab = document.createElement('div'); cab.className = 'sub-tabs';
+  cab.innerHTML = [['lista', 'Fórmulas'], ...(COSTOS ? [['precios', 'Precios']] : [])].map(([k, t]) => `<button type="button" data-k="${k}" aria-selected="${F.sub === k && !F.prod}">${t}</button>`).join('');
+  $$('button', cab).forEach((b) => (b.onclick = () => { if (!seguir()) return; SUCIO = false; F = { sub: b.dataset.k }; pintar(); }));
+  el.append(cab);
+  const c = document.createElement('div'); c.style.cssText = 'display:flex;flex-direction:column;gap:16px'; el.append(c);
+  if (F.edit) return fEditar(c);
+  if (F.prod) return fDetalle(c);
+  return F.sub === 'precios' ? fPrecios(c) : fLista(c);
+}
+function fLista(c) {
+  const h = hoyISO(), ps = C.productos.filter((p) => p.activo !== false || vigente(p.id)), sinPrecio = [];
+  const filas = ps.map((p) => {
+    const f = vigente(p.id), b = borrador(p.id), r = f && revision(f), k = f && COSTOS ? costo(f, h) : null, v = f && COSTOS ? variacion(p.id) : null;
+    if (k && k.falta.length) sinPrecio.push(p.nombre);
+    return `<tr><td class="l">${esc(p.codigo || '')}</td><td class="l">${esc(p.nombre)}</td><td class="l">${f ? 'v' + f.version + ' · desde ' + ff(f.vigente_desde) : '<span class="chip warn">Sin fórmula vigente</span>'}${b ? ' <span class="chip warn">borrador v' + b.version + '</span>' : ''}</td>
+      <td class="l">${r ? `<span class="chip ${r.ok ? 'ok' : 'warn'}">${esc(r.t)}</span>` : ''}</td>
+      ${COSTOS ? `<td>${k ? (k.falta.length ? '<span class="chip warn">faltan precios</span>' : pesos(k.pasta)) : ''}</td><td>${k && !k.falta.length ? pesos(k.terminado) : ''}</td><td class="${v && v.pct > (lim('alza_costo') ?? 10) ? 'bad' : ''}">${v ? sg(v.pct, n1) + ' %' : ''}</td><td class="l">${v && v.quien ? esc(nomM(v.quien[0])) : ''}</td>` : ''}
+      <td>${f ? n1(mgkg(f, 'pct_nitrito')) : ''}</td><td>${f ? n1(mgkg(f, 'pct_nitrato')) : ''}</td><td><button type="button" data-p="${p.id}">${f || b ? 'Abrir' : 'Cargar'}</button></td></tr>`;
+  }).join('');
+  c.innerHTML = `${C.sin_pasar && CARGA ? `<div class="card"><div class="cab"><div style="flex:1">Hay <b>${C.sin_pasar}</b> fórmula(s) cargadas en Producción que todavía no están en Calidad. Se traen como borrador, para revisarlas y aprobarlas una por una.</div><button type="button" class="pri" id="fTraer">Traer de Producción</button></div></div>` : ''}
+    <div class="card"><h2>Fórmula vigente de cada producto</h2><div class="scroll"><table><thead><tr><th class="l">Iniciales</th><th class="l">Producto</th><th class="l">Versión</th><th class="l">Revisión del mes</th>${COSTOS ? '<th>Costo/kg pasta</th><th>Costo/kg terminado</th><th>Contra mes anterior</th><th class="l">Lo explica</th>' : ''}<th>Nitrito mg/kg</th><th>Nitrato mg/kg</th><th></th></tr></thead><tbody>${filas || '<tr><td class="vacio" colspan="11">No hay productos. Se cargan en Producción → Configurar → Productos.</td></tr>'}</tbody></table></div>
+    ${COSTOS ? '<p class="nota">Costos en pesos sin IVA, solo materia prima e insumos. Nitrito y nitrato: lo que agrega la fórmula, como producto puro.</p>' : ''}<p class="nota">Los productos nuevos se dan de alta en Producción → Configurar → Productos.</p></div>`;
+  if ($('#fTraer', c)) $('#fTraer', c).onclick = accion(async () => { const n = await rpc('cal_formulas_importar'); toast(n + ' fórmula(s) traídas como borrador ✓'); await recargar(); });
+  $$('[data-p]', c).forEach((b) => (b.onclick = () => { F = { sub: 'lista', prod: +b.dataset.p }; pintar(); }));
+}
+function fDetalle(c) {
+  const p = C.p[F.prod], vs = versiones(p.id), f = vs.find((x) => x.id === F.ver) || vigente(p.id) || vs[0];
+  const volver = '<button type="button" id="fVolver">← Todas las fórmulas</button>';
+  const b = borrador(p.id);
+  if (!f) { nuevaEdicion(p.id, null); return CARGA ? fEditar(c) : (F.edit = null, c.innerHTML = `<div class="card">${volver}<p>Este producto todavía no tiene fórmula.</p></div>`, $('#fVolver', c).onclick = () => { F = { sub: 'lista' }; pintar(); }); }
+  const h = f.estado === 'archivada' ? masDias(f.vigente_hasta, -1) : hoyISO(), T = kgPasta(f), coc = p.circuito === 'cocido', tam = F.kg || (coc ? 100 : +p.kg_picada || 70), k = COSTOS ? costo(f, h) : null, r = f.estado === 'vigente' ? revision(f) : null;
+  c.innerHTML = `<div>${volver}</div><div class="card"><div class="cab"><h2>${esc(p.nombre)} ${p.codigo ? '(' + esc(p.codigo) + ')' : ''} · versión ${f.version}</h2><span class="chip ${f.estado === 'vigente' ? 'ok' : 'warn'}">${f.estado === 'archivada' ? 'archivada: solo consulta' : f.estado}</span>${r ? `<span class="chip ${r.ok ? 'ok' : 'warn'}">${esc(r.t)}</span>` : ''}</div>
+    <p class="nota">${f.estado !== 'borrador' ? 'Vigente desde ' + ff(f.vigente_desde) + (f.vigente_hasta ? ' hasta ' + ff(f.vigente_hasta) : '') + ' · Aprobó ' + esc(f.aprobada_por || '—') : 'Todavía no se usa: falta aprobarla'}${f.motivo ? ' · Motivo: ' + esc(f.motivo) : ''}</p>
+    <div class="form"><label>Calcular para (kg de pasta)<input id="fKg" inputmode="decimal" value="${inp(tam)}"></label><label>Versión<select id="fVer">${opts(vs.map((x) => [x.id, 'v' + x.version + ' · ' + x.estado + (x.vigente_desde ? ' · ' + ff(x.vigente_desde) : '')]), f.id)}</select></label></div>
+    <div class="scroll"><table><thead><tr><th class="l">Ingrediente</th><th class="l">Tipo</th><th>%</th><th>Cantidad</th>${COSTOS ? '<th>Precio sin IVA</th><th>$ por kg de pasta</th>' : ''}</tr></thead><tbody id="fIt"></tbody></table></div>
+    <div class="grid3" style="margin-top:14px"><div><div class="dato"><span>Merma esperada</span><b>${n1(f.merma)} %</b></div>${f.kg_carne_por_salmuera ? `<div class="dato"><span>Una salmuera rinde para</span><b>${n1(f.kg_carne_por_salmuera)} kg de carne</b></div>` : ''}<div class="dato"><span>Nitrito agregado</span><b>${n1(mgkg(f, 'pct_nitrito'))} mg/kg</b></div><div class="dato"><span>Nitrato agregado</span><b>${n1(mgkg(f, 'pct_nitrato'))} mg/kg</b></div></div>
+    ${k ? `<div><div class="dato"><span>Costo por kg de pasta</span><b>${k.falta.length ? '—' : pesos(k.pasta)}</b></div><div class="dato"><span>Costo por kg terminado</span><b>${k.falta.length ? '—' : pesos(k.terminado)}</b></div>${k.falta.length ? `<div class="aviso">Falta el precio de: ${esc(k.falta.join(', '))}</div>` : ''}</div>` : ''}</div>
+    <div class="filtros">${f.estado === 'vigente' && r && !r.ok && APRUEBA ? '<button type="button" class="pri" id="fOk">Correcta, sin cambios</button>' : ''}${CARGA ? `<button type="button" id="fMod">${b ? 'Seguir con el borrador v' + b.version : 'Modificar'}</button>` : ''}</div></div>`;
+  const TM = { carne: 'Carne', grasa: 'Tocino', semielaborado: 'Semielaborado', especia: 'Especia', insumo: 'Aditivo / insumo' };
+  const filas = () => { const q = num($('#fKg', c).value); $('#fIt', c).innerHTML = f.items.map((i, n) => { const kg = aKg(i.cantidad, i.unidad), por = +i.cantidad * factor(f, i) / T, l = k && k.lineas[n], cant = por * q;
+    return `<tr><td class="l">${esc(nomM(i.materia_id))}</td><td class="l">${TM[(C.m[i.materia_id] || {}).tipo] || ''}</td><td>${i.en_pasta && kg != null ? n2(kg * factor(f, i) / T * 100) : '—'}</td><td>${q > 0 ? nf(cant, i.unidad === 'g' || Math.abs(cant) < 1 ? 3 : 2) : '—'} ${i.unidad}</td>${COSTOS ? `<td>${l.p ? '$ ' + n2(l.p.v) + ' / ' + l.p.u + (l.p.calculado ? ' (de su fórmula)' : '') : '—'}</td><td>${l.v != null ? '$ ' + n2(l.v) : '—'}</td>` : ''}</tr>`; }).join(''); };
+  filas(); $('#fKg', c).oninput = () => { F.kg = num($('#fKg', c).value) || null; filas(); };
+  $('#fVer', c).onchange = (e) => { F.ver = +e.target.value; pintar(); };
+  $('#fVolver', c).onclick = () => { F = { sub: 'lista' }; pintar(); };
+  if ($('#fOk', c)) $('#fOk', c).onclick = accion(async () => { await rpc('cal_formula_confirmar', { p_id: f.id }); toast('Confirmada para este mes ✓'); await recargar(); });
+  if ($('#fMod', c)) $('#fMod', c).onclick = () => { nuevaEdicion(p.id, b || vigente(p.id) || f, !b); pintar(); };
+}
+function nuevaEdicion(prod, f, copia) {
+  const coc = C.p[prod].circuito === 'cocido';
+  F.edit = { prod, id: f && !copia ? f.id : null, merma: inp(f ? +f.merma : C.p[prod].merma_secado ?? 0), kps: inp(f && f.kg_carne_por_salmuera != null ? +f.kg_carne_por_salmuera : null), motivo: f && !copia ? f.motivo || '' : '', desde: hoyISO(),
+    items: f ? f.items.map((i) => ({ ...i, cantidad: inp(+i.cantidad) })) : [{ materia_id: '', cantidad: '', unidad: 'kg', base: coc ? 'kg_carne' : 'picada', en_pasta: true, pide_lote: false }] };
+}
+function fEditar(c) {
+  const E = F.edit, p = C.p[E.prod], coc = p.circuito === 'cocido', primera = !versiones(p.id).some((x) => x.estado !== 'borrador');
+  const mats = C.materias.filter((m) => m.activo !== false).map((m) => [m.id, m.nombre]), bases = Object.entries(BASES).filter(([k]) => (k === 'picada') !== coc);
+  c.innerHTML = `<div class="card"><h2>${esc(p.nombre)}: ${primera ? 'primera versión' : 'versión nueva'}</h2><p class="nota">${coc ? 'Cocidos: la carne va por cada kilo de carne; los ingredientes de la salmuera, por cada salmuera.' : 'Cantidades para una picada de ' + n1(p.kg_picada) + ' kg.'} Los gramos se pueden cargar en g. Destildá "En la pasta" para tripas y envases.</p>
+    <div class="form"><label>Merma esperada %<input id="eMe" inputmode="decimal" value="${esc(E.merma)}"></label>${coc ? `<label>Una salmuera rinde para (kg de carne)<input id="eKs" inputmode="decimal" value="${esc(E.kps)}"></label>` : ''}${primera ? `<label>Se usa desde<input type="date" id="eDe" max="${hoyISO()}" value="${E.desde}"></label>` : ''}<label class="ancho">Motivo del cambio${primera ? ' (opcional)' : ''}<input id="eMo" maxlength="300" value="${esc(E.motivo)}"></label></div>
+    <div class="scroll"><table><thead><tr><th class="l">Ingrediente</th><th>Cantidad</th><th class="l">Unidad</th>${coc ? '<th class="l">Base</th>' : ''}<th class="l">Se descuenta de</th><th class="l">En la pasta</th><th class="l">Pide lote</th><th></th></tr></thead><tbody id="eB"></tbody></table></div>
+    <div class="filtros"><button type="button" id="eMas">+ Ingrediente</button><button type="button" id="eNu">Crear un ingrediente que no está</button></div>
+    <div class="aviso" id="eTot"></div>
+    <div class="filtros"><button type="button" id="eGu">Guardar borrador</button>${APRUEBA ? '<button type="button" class="pri" id="eAp">Aprobar y dejar vigente</button>' : ''}<button type="button" id="eVo">Volver</button>${borrador(p.id) ? '<button type="button" id="eDe2">Descartar borrador</button>' : ''}</div></div>`;
+  const B = $('#eB', c);
+  const filas = () => { B.innerHTML = E.items.map((i, n) => `<tr data-n="${n}"><td class="l"><select data-k="materia_id" aria-label="Ingrediente">${opts(mats, i.materia_id, 'Elegí…')}</select></td><td><input class="n" data-k="cantidad" inputmode="decimal" aria-label="Cantidad" value="${esc(i.cantidad)}"></td><td class="l"><select data-k="unidad" aria-label="Unidad">${opts(UNI, i.unidad)}</select></td>${coc ? `<td class="l"><select data-k="base" aria-label="Base">${opts(bases, i.base)}</select></td>` : ''}
+      <td class="l"><select data-k="ubicacion_id" aria-label="Se descuenta de">${opts(C.ubicaciones.map((u) => [u.id, u.nombre]), i.ubicacion_id, 'Lo habitual')}</select></td><td class="l"><input type="checkbox" data-k="en_pasta" aria-label="En la pasta"${i.en_pasta ? ' checked' : ''}></td><td class="l"><input type="checkbox" data-k="pide_lote" aria-label="Pide lote"${i.pide_lote ? ' checked' : ''}></td><td><button type="button" data-q="${n}" aria-label="Quitar">✕</button></td></tr>`).join(''); tot(); };
+  const armar = () => ({ merma: num(E.merma) ?? 0, kg_carne_por_salmuera: num(E.kps), items: E.items.filter((i) => i.materia_id && i.cantidad !== '').map((i) => ({ ...i, materia_id: +i.materia_id, ubicacion_id: i.ubicacion_id ? +i.ubicacion_id : null, en_pasta: i.en_pasta && !['un', 'm'].includes(i.unidad), cantidad: num(i.cantidad) })) });
+  const tot = () => {
+    const f = armar(), T = kgPasta(f), ni = mgkg(f, 'pct_nitrito'), na = mgkg(f, 'pct_nitrato'), k = COSTOS && T > 0 ? costo(f, hoyISO()) : null, av = [];
+    if (!coc && p.kg_picada && Math.abs(T - p.kg_picada) > 0.5) av.push('la suma no da los ' + n1(p.kg_picada) + ' kg de la picada');
+    if (ni > lim('max_nitrito') && lim('max_nitrito') != null) av.push('el nitrito supera el máximo de ' + nn(lim('max_nitrito')) + ' mg/kg');
+    if (na > lim('max_nitrato') && lim('max_nitrato') != null) av.push('el nitrato supera el máximo de ' + nn(lim('max_nitrato')) + ' mg/kg');
+    $('#eTot', c).innerHTML = `${coc ? 'Por kg de carne' : 'Total de la pasta'}: <b>${nn(+T.toFixed(3))} kg</b> · Nitrito <b>${n1(ni)}</b> mg/kg · Nitrato <b>${n1(na)}</b> mg/kg${k && !k.falta.length ? ' · Costo terminado <b>' + pesos(k.terminado) + '</b>/kg' : ''}${av.length ? '<br><span style="color:var(--bad)">Ojo: ' + esc(av.join('; ')) + '.</span>' : ''}`;
+  };
+  filas();
+  B.oninput = B.onchange = (e) => { const k = e.target.dataset.k, tr = e.target.closest('tr'); if (!k) return; const i = E.items[+tr.dataset.n]; SUCIO = true; i[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    if (e.type === 'change' && k === 'materia_id') { const m = C.m[i.materia_id]; if (m) { i.pide_lote = !!m.usa_lote; i.ubicacion_id = m.ubicacion_id || ''; if (m.tipo === 'especia') i.unidad = i.cantidad === '' ? 'g' : i.unidad; filas(); return; } } tot(); };
+  B.onclick = (e) => { const q = e.target.dataset.q; if (q != null) { E.items.splice(+q, 1); SUCIO = true; filas(); } };
+  const lig = (id, k) => { const x = $(id, c); if (x) x.oninput = () => { E[k] = x.value; SUCIO = true; tot(); }; }; lig('#eMe', 'merma'); lig('#eKs', 'kps'); lig('#eMo', 'motivo'); lig('#eDe', 'desde');
+  $('#eMas', c).onclick = () => { E.items.push({ materia_id: '', cantidad: '', unidad: 'kg', base: bases[coc ? 1 : 0][0], en_pasta: true, pide_lote: false }); filas(); };
+  $('#eNu', c).onclick = accion(async () => {
+    const nom = prompt('Nombre del ingrediente (por ejemplo, Nitrito de sodio)'); if (!nom || !nom.trim()) return;
+    const sig = prompt('Sigla corta (por ejemplo, NIT)'); if (!sig || !sig.trim()) return;
+    const t = prompt('Tipo: escribí carne, tocino, especia o aditivo (tripas y envases: aditivo)', 'aditivo'); if (!t) return;
+    const tipo = { carne: 'carne', tocino: 'grasa', especia: 'especia', aditivo: 'insumo' }[t.trim().toLowerCase()]; if (!tipo) throw new Error('El tipo tiene que ser carne, tocino, especia o aditivo');
+    const id = await rpc('cal_ingrediente_nuevo', { p_codigo: sig, p_nombre: nom, p_tipo: tipo }); await leer();
+    E.items.push({ materia_id: id, cantidad: '', unidad: tipo === 'carne' || tipo === 'grasa' ? 'kg' : 'g', base: bases[coc && tipo !== 'carne' ? 1 : 0][0], en_pasta: true, pide_lote: tipo === 'carne' }); toast('Ingrediente creado ✓'); SUCIO = true; pintar();
+  });
+  const guardar = async () => {
+    const f = armar(); if (E.items.some((i) => !i.materia_id !== (String(i.cantidad).trim() === ''))) throw new Error('Hay un renglón sin ingrediente o sin cantidad');
+    if (!f.items.length) throw new Error('Cargá al menos un ingrediente');
+    if (f.items.some((i) => !(i.cantidad > 0)) || Number.isNaN(f.merma) || Number.isNaN(f.kg_carne_por_salmuera)) throw new Error('Hay un número mal escrito o en cero');
+    const id = await rpc('cal_formula_guardar', { p: { producto_id: E.prod, motivo: E.motivo, ...f, items: f.items.map(({ materia_id, cantidad, unidad, base, en_pasta, ubicacion_id, pide_lote }) => ({ materia_id, cantidad, unidad, base, en_pasta, ubicacion_id, pide_lote })) } });
+    SUCIO = false; E.id = id; return id;
+  };
+  $('#eGu', c).onclick = accion(async () => { const id = await guardar(); F = { sub: 'lista', prod: E.prod, ver: id }; toast('Borrador guardado. Las tablets siguen con la fórmula anterior.'); await recargar(); });
+  if ($('#eAp', c)) $('#eAp', c).onclick = accion(async () => { if (!confirm('Esta versión pasa a ser la vigente y es la que van a usar las tablets y Compras. ¿Aprobar?')) return; const id = await guardar(); await leer(); await rpc('cal_formula_aprobar', { p_id: id, p_desde: E.desde || null }); F = { sub: 'lista', prod: E.prod }; toast('Aprobada: ya es la vigente ✓'); await recargar(); });
+  $('#eVo', c).onclick = () => { if (!seguir()) return; SUCIO = false; F = { sub: 'lista' }; pintar(); };
+  if ($('#eDe2', c)) $('#eDe2', c).onclick = accion(async () => { if (!confirm('¿Descartar el borrador? La versión vigente no cambia.')) return; await rpc('cal_formula_descartar', { p_id: borrador(p.id).id }); F = { sub: 'lista' }; await recargar(); });
+}
+function fPrecios(c) {
+  const h = hoyISO(), usados = new Set(D.f.filter((x) => x.estado !== 'archivada').flatMap((f) => f.items.map((i) => i.materia_id)));
+  const l = C.materias.filter((m) => usados.has(m.id) || D.pre[m.id]);
+  c.innerHTML = `<div class="card"><h2>Precio de cada ingrediente</h2><p class="nota">Cargá el precio nuevo y tocá Guardar. Los anteriores quedan, para comparar el costo mes a mes. Papilla y cuero no necesitan precio: se calculan con su propia fórmula.</p><div class="scroll"><table><thead><tr><th class="l">Ingrediente</th><th>Último, sin IVA</th><th class="l">Fecha</th><th>Precio nuevo</th><th class="l">Por</th><th class="l">Desde</th><th class="l">Incluye IVA</th><th class="l">IVA %</th><th></th></tr></thead><tbody>${l.map((m) => { const u = (D.pre[m.id] || []).slice(-1)[0], p = costoUnidad(m.id, h), v = p && p.fecha && diasEntre(p.fecha, h) > (lim('dias_precio') ?? 60);
+    return `<tr data-m="${m.id}"><td class="l">${esc(m.nombre)}</td><td>${p ? '$ ' + n2(p.v) + ' / ' + p.u : '<span class="chip warn">sin precio</span>'}</td><td class="l">${p && p.calculado ? 'de su fórmula' : p ? `<span class="${v ? 'chip warn' : ''}">${ff(p.fecha)}</span>` : ''}</td><td><input class="n" data-k="precio" inputmode="decimal" aria-label="Precio nuevo"></td><td class="l"><select data-k="unidad" aria-label="Unidad">${opts([['kg', 'kg'], ['l', 'litro'], ['un', 'unidad'], ['m', 'metro']], u ? u.unidad : 'kg')}</select></td><td class="l"><input type="date" data-k="fecha" aria-label="Fecha" value="${h}"></td><td class="l"><input type="checkbox" data-k="iva_inc" aria-label="Incluye IVA"${u && u.incluye_iva ? ' checked' : ''}></td><td class="l"><input class="n" data-k="iva" inputmode="decimal" aria-label="IVA" value="${inp(u ? +u.iva : m.tipo === 'carne' || m.tipo === 'grasa' ? 10.5 : 21)}"></td><td><button type="button" data-g${CARGA ? '' : ' disabled'}>Guardar</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="vacio">Primero cargá las fórmulas.</td></tr>'}</tbody></table></div></div>`;
+  $$('[data-g]', c).forEach((b) => (b.onclick = accion(async () => { const tr = b.closest('tr'), g = (k) => $(`[data-k=${k}]`, tr), pr = num(g('precio').value), iv = num(g('iva').value);
+    if (!(pr > 0)) throw new Error('Escribí el precio'); if (!(iv >= 0)) throw new Error('Revisá el IVA'); if (!g('fecha').value) throw new Error('Falta la fecha');
+    ok(await sb.from('cal_precios').upsert({ materia_id: +tr.dataset.m, fecha: g('fecha').value, precio: pr, unidad: g('unidad').value, incluye_iva: g('iva_inc').checked, iva: iv, cargado_por: YO }, { onConflict: 'materia_id,fecha' }));
+    const otros = $$('[data-k=precio]', c).filter((x) => x.value && x !== g('precio')).length; toast('Precio guardado ✓'); await leer();
+    if (otros) { const p = precioEn(+tr.dataset.m, h); if (p) { tr.children[1].textContent = '$ ' + n2(p.v) + ' / ' + p.u; tr.children[2].textContent = ff(p.fecha); } g('precio').value = ''; } else pintar(); })));
+}
+
+// =================== NITRITO Y NITRATO ===================
+let N = { sub: 'dia', fecha: hoyISO(), mes: hoyISO().slice(0, 7), mat: null };
+async function vNitrito(el) {
+  if (!D.cura.length) N.sub = 'fichas';
+  el.innerHTML = `<div class="sub-tabs">${[['dia', 'Carga del día'], ['mes', 'Mes'], ['fichas', 'Insumos de cura']].map(([k, t]) => `<button type="button" data-k="${k}" aria-selected="${N.sub === k}">${t}</button>`).join('')}</div>`;
+  $$('.sub-tabs button', el).forEach((b) => (b.onclick = () => { if (!seguir()) return; SUCIO = false; N.sub = b.dataset.k; pintar(); }));
+  const c = document.createElement('div'); c.style.cssText = 'display:flex;flex-direction:column;gap:16px'; el.append(c);
+  await { dia: nDia, mes: nMes, fichas: nFichas }[N.sub](c);
+}
+async function nDia(c) {
+  const d = N.fecha, [PR, reg, ing, sal] = await Promise.all([produccion(d, d), todas('cal_cura_dia', ['materia_id'], (q) => q.eq('fecha', d)), todas('cal_cura_ingresos', ['id'], (q) => q.eq('fecha', d)), rpc('cal_cura_saldo', { p_fecha: d })]);
+  const dd = dia(PR, d), S = Object.fromEntries(sal.map((x) => [x.materia_id, +x.saldo])), act = D.cura.filter((x) => x.activo || reg.some((r) => r.materia_id === x.materia_id));
+  const llevan = C.productos.filter((p) => { const f = versionEn(p.id, d); return f && f.items.some((i) => D.cu[i.materia_id]); }), lista = [...llevan, ...dd.filter((x) => !llevan.some((p) => p.id === x.id)).map((x) => C.p[x.id]).filter(Boolean)];
+  const kgCura = dd.filter((x) => Object.values(x.g).some((g) => g > 0)).reduce((a, x) => a + x.kg, 0), puro = (k) => reg.reduce((a, r) => a + (+r.papel_g || 0) * D.cu[r.materia_id][k] / 100, 0);
+  c.innerHTML = `<div class="card"><div class="form"><label style="flex:0 1 220px">Día<input type="date" id="nF" value="${d}" max="${hoyISO()}"></label><label style="flex:0 1 260px">Responsable<input id="nR" value="${esc((reg[0] || {}).responsable || YO)}"></label></div></div>
+    <div class="card"><h2>1. Kilos de pasta producidos</h2>${AVISO_PROD ? `<div class="aviso">${esc(AVISO_PROD)}</div>` : ''}<p class="nota">Salen solos de las tablets. Si ese producto no se cargó o está mal, escribí los kilos a mano: lo escrito a mano reemplaza a la tablet.</p>
+      <div class="scroll"><table><thead><tr><th class="l">Producto</th><th>Tablets (kg)</th><th>A mano (kg)</th>${act.map((x) => `<th>${esc(nomM(x.materia_id))} (g)</th>`).join('')}</tr></thead><tbody>${lista.map((p) => { const x = dd.find((y) => y.id === p.id); return `<tr><td class="l">${esc(p.nombre)}${x && x.sinFormula ? ' <span class="chip warn">sin fórmula ese día</span>' : ''}</td><td>${x && x.tablet ? n1(x.tablet) : '—'}</td><td><input class="n" data-man="${p.id}" inputmode="decimal" aria-label="Kilos a mano de ${esc(p.nombre)}" value="${x && x.manual != null ? inp(x.manual) : ''}"${CARGA ? '' : ' disabled'}></td>${act.map((m) => `<td>${x && x.g[m.materia_id] ? n1(x.g[m.materia_id]) : '—'}</td>`).join('')}</tr>`; }).join('') || `<tr><td class="vacio" colspan="${3 + act.length}">Ninguna fórmula vigente ese día lleva nitrito o nitrato.</td></tr>`}</tbody></table></div>
+      ${CARGA && lista.length ? '<div class="filtros"><button type="button" id="nMan">Guardar kilos y recalcular</button></div>' : ''}</div>
+    <h2>2. Libro de papel</h2><div class="grid3" id="nC"></div>
+    <div class="card"><div class="dato"><span>Kilos de pasta con cura</span><b>${n1(kgCura)} kg</b></div><div class="dato"><span>Nitrito agregado según el papel</span><b>${kgCura ? n1(puro('pct_nitrito') * 1000 / kgCura) : '—'} mg/kg</b></div><div class="dato"><span>Nitrato agregado según el papel</span><b>${kgCura ? n1(puro('pct_nitrato') * 1000 / kgCura) : '—'} mg/kg</b></div><p class="nota">Calculado sobre el producto puro y solo sobre los kilos que llevan cura.</p></div>`;
+  $('#nF', c).onchange = (e) => { if (!e.target.value) return; if (!seguir()) { e.target.value = d; return; } SUCIO = false; N.fecha = e.target.value; pintar(); };
+  c.addEventListener('input', () => (SUCIO = true));
+  if ($('#nMan', c)) $('#nMan', c).onclick = accion(async () => {
+    const up = [], del = [];
+    for (const i of $$('[data-man]', c)) { const v = num(i.value), id = +i.dataset.man; if (Number.isNaN(v) || v < 0) throw new Error('Revisá los kilos de ' + nomP(id)); const antes = PR.man.find((m) => m.producto_id === id); if (v == null) { if (antes) del.push(id); } else if (!antes || +antes.kg !== v) up.push({ fecha: d, producto_id: id, kg: v, cargado_por: YO }); }
+    if (up.length) ok(await sb.from('cal_produccion_manual').upsert(up)); if (del.length) ok(await sb.from('cal_produccion_manual').delete().eq('fecha', d).in('producto_id', del));
+    toast('Kilos guardados ✓'); SUCIO = false; pintar();
+  });
+  for (const x of act) {
+    const m = x.materia_id, r = reg.find((y) => y.materia_id === m) || {}, teo = teorico(dd, m), gi = ing.filter((i) => i.materia_id === m), k = document.createElement('div');
+    k.innerHTML = `<h2>${esc(nomM(m))}</h2><div class="nR"></div><div class="form"><label>Usado según el papel (g)<input data-k="papel_g" inputmode="decimal" value="${inp(r.papel_g)}"></label><label>Stock pesado (g), si se controló<input data-k="stock_fisico_g" inputmode="decimal" value="${inp(r.stock_fisico_g)}"></label>
+      <label class="ancho" data-si="obs">Observación<input data-k="observacion" value="${esc(r.observacion || '')}"></label><label class="ancho" data-si="rojo">Causa de la diferencia<input data-k="causa" value="${esc(r.causa || '')}"></label><label class="ancho" data-si="rojo">Qué se hizo<input data-k="accion" value="${esc(r.accion || '')}"></label><label class="ancho">Foto del libro (opcional)<input type="file" accept="image/*" data-k="foto"></label></div>
+      <div class="filtros"><button type="button" class="pri" data-g>Guardar</button>${r.foto ? '<button type="button" data-foto>Ver foto</button>' : ''}<button type="button" data-ing>+ Ingreso</button></div>
+      ${gi.map((i) => `<div class="dato"><span>Ingreso ${esc([i.proveedor, i.lote && 'lote ' + i.lote, i.vencimiento && 'vence ' + ff(i.vencimiento)].filter(Boolean).join(' · '))}</span><b>${n1(i.gramos)} g ${CARGA ? `<button type="button" data-bi="${i.id}" aria-label="Borrar ingreso" style="min-height:32px;padding:0 10px">✕</button>` : ''}</b></div>`).join('')}
+      <div class="form" data-fi hidden><label>Gramos<input data-i="gramos" inputmode="decimal"></label><label>Proveedor<input data-i="proveedor"></label><label>Lote<input data-i="lote"></label><label>Vencimiento<input type="date" data-i="vencimiento"></label><button type="button" data-gi>Guardar ingreso</button></div>`;
+    const v = (n) => $(`[data-k=${n}]`, k), ant = S[m] ?? 0, ent = gi.reduce((a, i) => a + +i.gramos, 0), previo = d < x.saldo_desde;
+    const calc = () => { const pa = num(v('papel_g').value), st = num(v('stock_fisico_g').value), l = luz(teo, pa), sf = ant + ent - (pa || 0); k.className = 'card luz ' + l.c;
+      $('.nR', k).innerHTML = `<div style="margin:6px 0"><span class="chip ${l.c}">${l.t}</span></div><div class="dato"><span>Uso teórico</span><b>${n1(teo)} g</b></div><div class="dato"><span>Diferencia (papel − teórico)</span><b>${l.dif == null ? '—' : sg(l.dif, n1) + ' g'}${l.pct != null ? ' · ' + sg(l.pct, n1) + ' %' : ''}</b></div>${previo ? `<p class="nota">El saldo se lleva desde el ${ff(x.saldo_desde)}.</p>` : `<div class="dato"><span>Saldo del libro (${n1(ant)} + ${n1(ent)} − ${n1(pa || 0)})</span><b style="${sf < 0 ? 'color:var(--bad)' : ''}">${n1(sf)} g</b></div>${st != null ? `<div class="dato"><span>Stock pesado − saldo</span><b>${sg(st - sf, n1)} g</b></div>` : ''}`}`;
+      $$('[data-si=rojo]', k).forEach((q) => (q.hidden = l.c !== 'bad' || l.falta)); return l; };
+    calc(); k.oninput = calc;
+    $('[data-g]', k).onclick = accion(async () => {
+      const pa = num(v('papel_g').value), st = num(v('stock_fisico_g').value), l = calc(), resp = $('#nR', c).value.trim(), t = (n) => v(n).value.trim() || null;
+      if ($$('[data-man]', c).some((i) => { const a = PR.man.find((q) => q.producto_id === +i.dataset.man); return (num(i.value) ?? null) !== (a ? +a.kg : null); })) throw new Error('Cambiaste los kilos: primero tocá "Guardar kilos y recalcular"');
+      if (Number.isNaN(pa) || Number.isNaN(st) || pa < 0 || st < 0) throw new Error('Hay un número mal escrito'); if (pa == null && st == null) throw new Error('Escribí los gramos del papel. Si no se usó, poné 0'); if (!resp) throw new Error('Falta el responsable');
+      if (l.c === 'warn' && !t('observacion')) throw new Error('Está en amarillo: escribí una observación'); if (l.c === 'bad' && !l.falta && (!t('causa') || !t('accion'))) throw new Error('Está en rojo: anotá la causa y qué se hizo');
+      let foto = r.foto || null; const a = v('foto').files[0];
+      if (a) { foto = 'libro/' + d + '/' + m + '-' + Date.now() + '.' + (a.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, ''); ok(await sb.storage.from('calidad').upload(foto, a, { contentType: a.type })); }
+      ok(await sb.from('cal_cura_dia').upsert({ fecha: d, materia_id: m, papel_g: pa, stock_fisico_g: st, teorico_g: +teo.toFixed(3), responsable: resp, observacion: t('observacion'), causa: l.c === 'bad' ? t('causa') : null, accion: l.c === 'bad' ? t('accion') : null, foto, cargado_por: YO, cargado_en: new Date().toISOString() }));
+      toast(nomM(m) + ' guardado ✓'); if ($$('[data-g]', c).length < 2 || !otroSucio(k)) { SUCIO = false; pintar(); } else k._ok = true; subtitulo();
+    });
+    k.addEventListener('input', () => { k._ok = false; k._s = true; });
+    if ($('[data-foto]', k)) $('[data-foto]', k).onclick = accion(async () => { const w = window.open('', '_blank'); const { data, error } = await sb.storage.from('calidad').createSignedUrl(r.foto, 300); if (error) { if (w) w.close(); throw error; } if (w) w.location = data.signedUrl; });
+    $('[data-ing]', k).onclick = () => { const q = $('[data-fi]', k); q.hidden = !q.hidden; };
+    $('[data-gi]', k).onclick = accion(async () => { const q = (n) => $(`[data-i=${n}]`, k).value.trim() || null, g = num(q('gramos')); if (!(g > 0)) throw new Error('Escribí los gramos que entraron'); if (previo) throw new Error('El saldo de este insumo arranca el ' + ff(x.saldo_desde)); ok(await sb.from('cal_cura_ingresos').insert({ fecha: d, materia_id: m, gramos: g, proveedor: q('proveedor'), lote: q('lote'), vencimiento: q('vencimiento'), cargado_por: YO })); toast('Ingreso guardado ✓'); SUCIO = false; pintar(); });
+    $$('[data-bi]', k).forEach((b) => (b.onclick = accion(async () => { if (!confirm('¿Borrar este ingreso? Queda en el historial.')) return; ok(await sb.from('cal_cura_ingresos').delete().eq('id', +b.dataset.bi)); SUCIO = false; pintar(); })));
+    if (!CARGA) $$('input,button:not([data-foto])', k).forEach((q) => (q.disabled = true));
+    $('#nC', c).append(k);
+  }
+  const otroSucio = (k) => [...$('#nC', c).children].some((o) => o !== k && o._s && !o._ok);
+}
+async function nMes(c) {
+  const act = D.cura, m = N.mat || act[0].materia_id, d0 = N.mes + '-01', fin0 = masDias(masDias(d0, 31).slice(0, 8) + '01', -1), d1 = fin0 < hoyISO() ? fin0 : hoyISO();
+  const [PR, reg, ing, sal] = d0 > d1 ? [{ ops: [], man: [] }, [], [], []] : await Promise.all([produccion(d0, d1), todas('cal_cura_dia', ['fecha'], (q) => q.eq('materia_id', m).gte('fecha', d0).lte('fecha', d1)), todas('cal_cura_ingresos', ['fecha', 'id'], (q) => q.eq('materia_id', m).gte('fecha', d0).lte('fecha', d1)), rpc('cal_cura_saldo', { p_fecha: d0 })]);
+  let s0 = +((sal.find((x) => x.materia_id === m) || {}).saldo ?? 0), T = [0, 0, 0, 0]; const filas = [];
+  for (let d = d0; d <= d1; d = masDias(d, 1)) { const dd = dia(PR, d), teo = teorico(dd, m), r = reg.find((x) => x.fecha === d) || {}, pa = r.papel_g != null ? +r.papel_g : null, e = ing.filter((x) => x.fecha === d).reduce((a, x) => a + +x.gramos, 0), l = luz(teo, pa), lleva = d >= D.cu[m].saldo_desde;
+    if (lleva) s0 += e - (pa || 0); const kg = dd.reduce((a, x) => a + (x.g[m] ? x.kg : 0), 0); T[0] += kg; T[1] += teo; T[2] += pa || 0; T[3] += e; filas.push({ d, kg, teo, pa, e, l, s: lleva ? s0 : null, st: r.stock_fisico_g, obs: [r.observacion, r.causa && 'Causa: ' + r.causa, r.accion && 'Se hizo: ' + r.accion].filter(Boolean).join(' · ') }); }
+  c.innerHTML = `<div class="card"><div class="form"><label>Mes<input type="month" id="mM" value="${N.mes}" max="${hoyISO().slice(0, 7)}"></label><label>Insumo<select id="mI">${opts(act.map((x) => [x.materia_id, nomM(x.materia_id)]), m)}</select></label><button type="button" id="mX">Bajar en Excel</button></div>${AVISO_PROD ? `<div class="aviso">${esc(AVISO_PROD)}</div>` : ''}
+    <div class="scroll"><table><thead><tr><th class="l">Día</th><th>Kg con cura</th><th>Teórico (g)</th><th>Papel (g)</th><th>Diferencia (g)</th><th>%</th><th class="l">Estado</th><th>Ingresos (g)</th><th>Saldo (g)</th><th>Stock pesado (g)</th><th class="l">Observaciones</th></tr></thead><tbody>${filas.map((x) => `<tr><td class="l">${ff(x.d)}</td><td>${x.kg ? n1(x.kg) : ''}</td><td>${x.teo ? n1(x.teo) : ''}</td><td>${x.pa != null ? n1(x.pa) : ''}</td><td>${x.l.dif ? sg(x.l.dif, n1) : ''}</td><td>${x.l.pct != null ? sg(x.l.pct, n1) : ''}</td><td class="l">${x.l.c ? `<span class="chip ${x.l.c}">${x.l.t}</span>` : ''}</td><td>${x.e ? n1(x.e) : ''}</td><td class="${x.s < 0 ? 'bad' : ''}">${x.s != null ? n1(x.s) : ''}</td><td>${x.st != null ? n1(x.st) : ''}</td><td class="l wrap">${esc(x.obs)}</td></tr>`).join('')}
+    <tr><td class="l"><b>Total</b></td><td><b>${n1(T[0])}</b></td><td><b>${n1(T[1])}</b></td><td><b>${n1(T[2])}</b></td><td><b>${sg(T[2] - T[1], n1)}</b></td><td><b>${T[1] ? sg((T[2] / T[1] - 1) * 100, n1) : ''}</b></td><td></td><td><b>${n1(T[3])}</b></td><td colspan="3"></td></tr></tbody></table></div></div>`;
+  $('#mM', c).onchange = (e) => { if (e.target.value) { N.mes = e.target.value; pintar(); } }; $('#mI', c).onchange = (e) => { N.mat = +e.target.value; pintar(); };
+  const rd = (x) => (x == null ? '' : +(+x).toFixed(2));
+  $('#mX', c).onclick = () => excel('cura-' + N.mes + '-' + nomM(m).normalize('NFD').replace(/[^\w]+/g, '-'), [['Día', 'Kg con cura', 'Teórico (g)', 'Papel (g)', 'Diferencia (g)', '%', 'Estado', 'Ingresos (g)', 'Saldo (g)', 'Stock pesado (g)', 'Observaciones'], ...filas.map((x) => [ff(x.d), rd(x.kg), rd(x.teo), rd(x.pa), rd(x.l.dif), rd(x.l.pct), x.l.t, rd(x.e), rd(x.s), rd(x.st), x.obs]), ['Total', rd(T[0]), rd(T[1]), rd(T[2]), rd(T[2] - T[1]), T[1] ? rd((T[2] / T[1] - 1) * 100) : '', '', rd(T[3]), '', '', '']]);
+}
+function nFichas(c) {
+  const libres = C.materias.filter((m) => !D.cu[m.id] && !['carne', 'grasa', 'semielaborado'].includes(m.tipo)).map((m) => [m.id, m.nombre]);
+  const fila = (x) => `<tr data-m="${x ? x.materia_id : ''}"><td class="l">${x ? esc(nomM(x.materia_id)) : `<select data-k="materia_id" aria-label="Insumo">${opts(libres, '', 'Elegí…')}</select>`}</td>${['pct_nitrito', 'pct_nitrato', 'saldo_inicial_g'].map((k) => `<td><input class="n" data-k="${k}" aria-label="${k}" inputmode="decimal" value="${x ? inp(+x[k]) : '0'}"></td>`).join('')}<td class="l"><input type="date" data-k="saldo_desde" aria-label="Desde" value="${x ? x.saldo_desde : hoyISO()}"></td><td class="l"><input type="checkbox" data-k="activo" aria-label="En uso"${!x || x.activo ? ' checked' : ''}></td><td><button type="button" data-g>${x ? 'Guardar' : '+ Agregar'}</button></td></tr>`;
+  c.innerHTML = `<div class="card"><h2>Qué insumos llevan nitrito o nitrato</h2><p class="nota">Producto puro: 100 %. Si es una sal de cura o una mezcla, poné el porcentaje que dice la ficha técnica del proveedor. El stock inicial es lo que pesaste al empezar ese día, antes de usar.</p><div class="scroll"><table><thead><tr><th class="l">Insumo</th><th>% nitrito</th><th>% nitrato</th><th>Stock inicial (g)</th><th class="l">Desde el día</th><th class="l">En uso</th><th></th></tr></thead><tbody>${D.cura.map(fila).join('')}${CARGA ? fila(null) : ''}</tbody></table></div><p class="nota">¿No está en la lista? Crealo en Fórmulas y costos → abrir un producto → Modificar → "Crear un ingrediente que no está".</p></div>`;
+  $$('[data-g]', c).forEach((b) => (b.onclick = accion(async () => { const tr = b.closest('tr'), g = (k) => $(`[data-k=${k}]`, tr), id = +tr.dataset.m || +g('materia_id').value; if (!id) throw new Error('Elegí el insumo');
+    const o = { materia_id: id, activo: g('activo').checked, saldo_desde: g('saldo_desde').value }; for (const k of ['pct_nitrito', 'pct_nitrato', 'saldo_inicial_g']) { o[k] = num(g(k).value) ?? 0; if (Number.isNaN(o[k])) throw new Error('Hay un número mal escrito'); }
+    if (o.pct_nitrito < 0 || o.pct_nitrato < 0 || !(o.pct_nitrito + o.pct_nitrato > 0) || o.pct_nitrito + o.pct_nitrato > 100) throw new Error('Los porcentajes tienen que sumar entre 0 y 100'); if (!o.saldo_desde) throw new Error('Falta la fecha del stock inicial');
+    ok(await sb.from('cal_cura_fichas').upsert(o)); toast('Guardado ✓'); await recargar(); })));
+  if (!CARGA) $$('input,button', c).forEach((x) => (x.disabled = true));
+}
+
+// =================== TERMÓMETROS ===================
+let T = { ver: null, ficha: null };
+const PUNTO = { hielo: 'Agua con hielo (0 °C)', caliente: 'Agua a 82 °C' }, TIPO = { pinche: 'Pinche', camara: 'De cámara', registrador: 'Registrador Elitech', patron: 'Patrón' };
+const controles = async (d) => (await todas('cal_termometros_controles', ['momento', 'id'], (q) => q.gte('momento', d + 'T00:00:00-03:00').lt('momento', masDias(d, 1) + 'T00:00:00-03:00')));
+let GRAF;
+async function vTermometros(el) {
+  const h = hoyISO(), ctl = await controles(h), pat = D.term.filter((t) => t.tipo === 'patron' && t.estado === 'en_uso'), com = D.term.filter((t) => t.tipo !== 'patron' && t.estado !== 'baja'), falta = com.filter((t) => t.estado === 'en_uso' && !ctl.some((x) => x.termometro_id === t.id));
+  el.innerHTML = `${CARGA ? `<div class="card"><h2>Cargar un control</h2>${!pat.length || !com.length ? '<div class="aviso">Primero cargá abajo la ficha del termómetro patrón y la de los que se controlan.</div>' : `<div class="form"><label>Termómetro<select id="tT">${opts(com.map((t) => [t.id, t.codigo + (t.sector ? ' · ' + t.sector : '') + (t.estado === 'fuera_de_uso' ? ' (fuera de uso)' : ctl.some((x) => x.termometro_id === t.id) ? ' ✓' : '')]), (falta[0] || com[0]).id)}</select></label><label>Hora<input type="time" id="tH" value="${new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ })}"></label><label>Punto de control<select id="tP">${opts(Object.entries(PUNTO))}</select></label><label>Patrón<select id="tA">${opts(pat.map((t) => [t.id, t.codigo]))}</select></label><label>Marca el patrón (°C)<input id="tV" inputmode="text"></label><label>Marca el termómetro (°C)<input id="tL" inputmode="text"></label><label>Responsable<input id="tR" value="${esc(YO)}"></label><label>Observación<input id="tO"></label><button type="button" class="pri" id="tG">Guardar control</button></div><div class="aviso" id="tD" hidden></div>`}</div>` : ''}
+    <div class="card"><div class="cab"><h2>Estado de hoy</h2><span class="chip ${falta.length ? 'warn' : 'ok'}">${falta.length ? 'Faltan ' + falta.length + ' controles' : 'Controles al día'}</span></div><div class="scroll"><table><thead><tr><th class="l">Código</th><th class="l">Sector</th><th class="l">Tipo</th><th class="l">Estado</th><th>Control de hoy</th><th>Corrección a aplicar</th><th class="l">Certificado vence</th><th></th></tr></thead><tbody>${D.term.filter((t) => t.estado !== 'baja' || T.bajas).map((t) => { const u = ctl.filter((x) => x.termometro_id === t.id).pop(), n = t.cert_vence ? diasEntre(h, t.cert_vence) : null; return `<tr><td class="l">${esc(t.codigo)}</td><td class="l">${esc(t.sector || '')}</td><td class="l">${TIPO[t.tipo]}</td><td class="l"><span class="chip ${t.estado === 'en_uso' ? 'ok' : 'bad'}">${{ en_uso: 'En uso', fuera_de_uso: 'Fuera de uso', baja: 'De baja' }[t.estado]}</span></td><td class="${u && !u.correcto ? 'bad' : ''}">${t.tipo === 'patron' ? '—' : u ? sg(+u.diferencia, n1) + ' °C' : 'falta'}</td><td>${u ? sg(-u.diferencia, n1) + ' °C' : ''}</td><td class="l">${t.cert_vence ? `<span class="${n <= (lim('cert_dias') ?? 30) ? 'chip ' + (n < 0 ? 'bad' : 'warn') : ''}">${ff(t.cert_vence)}</span>` : '—'}</td><td><button type="button" data-v="${t.id}">Abrir</button></td></tr>`; }).join('') || '<tr><td class="vacio" colspan="8">Todavía no hay termómetros cargados.</td></tr>'}</tbody></table></div><div class="filtros">${CARGA ? '<button type="button" id="tN">+ Termómetro</button>' : ''}<label class="mut"><input type="checkbox" id="tB" style="min-height:0"${T.bajas ? ' checked' : ''}> Ver los dados de baja</label></div></div><div id="tX"></div>`;
+  $('#tB', el).onchange = (e) => { T.bajas = e.target.checked; pintar(); };
+  $$('[data-v]', el).forEach((b) => (b.onclick = () => { T.ver = +b.dataset.v; pintar().then(() => { const x = $('#tX'); if (x) x.scrollIntoView({ behavior: 'smooth' }); }); }));
+  if ($('#tN', el)) $('#tN', el).onclick = () => { T.ver = 'nuevo'; pintar().then(() => $('#tX').scrollIntoView({ behavior: 'smooth' })); };
+  if ($('#tG', el)) {
+    const pp = () => { const t = D.term.find((x) => x.id === +$('#tT', el).value); $('#tP', el).value = t.punto; }; pp(); $('#tT', el).onchange = pp;
+    const dif = () => { const a = num($('#tV', el).value), b = num($('#tL', el).value), q = $('#tD', el); q.hidden = a == null || b == null || isNaN(a) || isNaN(b); if (!q.hidden) { const x = b - a, m = Math.abs(x) > (lim('term_tolerancia') ?? 1) + 1e-9; q.innerHTML = `Diferencia <b>${sg(x, n1)} °C</b> · Corrección a aplicar <b>${sg(-x, n1)} °C</b>${m ? ' · <b style="color:var(--bad)">Pasa a fuera de uso</b>' : ''}`; } }; $('#tV', el).oninput = $('#tL', el).oninput = dif;
+    $('#tG', el).onclick = accion(async () => { const a = num($('#tV', el).value), b = num($('#tL', el).value), id = +$('#tT', el).value; if (a == null || b == null || isNaN(a) || isNaN(b)) throw new Error('Escribí los dos valores'); if (!$('#tH', el).value) throw new Error('Falta la hora');
+      const r = await rpc('cal_termometro_control', { p: { termometro_id: id, patron_id: +$('#tA', el).value, punto: $('#tP', el).value, valor_patron: a, valor_leido: b, responsable: $('#tR', el).value, observacion: $('#tO', el).value, momento: hoyISO() + 'T' + $('#tH', el).value + ':00-03:00' } });
+      if (r.correcto) toast('Control guardado ✓'); else { T.ver = id; toast('Está desviado: no lo uses. Abajo tenés desde cuándo revisar las mediciones.', true); } await recargar(); });
+  }
+  if (T.ver) await tFicha($('#tX', el));
+}
+async function tFicha(c) {
+  const nuevo = T.ver === 'nuevo', t = nuevo ? { tipo: 'pinche', punto: 'hielo' } : D.term.find((x) => x.id === T.ver); if (!t) return;
+  const l = nuevo ? [] : (await todas('cal_termometros_controles', ['momento', 'id'], (q) => q.eq('termometro_id', t.id).gte('momento', masDias(hoyISO(), -365) + 'T00:00:00-03:00')));
+  const prev = l.filter((x) => t.estado_desde && new Date(x.momento) <= new Date(t.estado_desde)), malo = prev.filter((x) => !x.correcto).pop(), bueno = l.slice(0, malo ? l.indexOf(malo) : l.length).filter((x) => x.correcto).pop();
+  c.innerHTML = `<div class="card"><div class="cab"><h2>${nuevo ? 'Termómetro nuevo' : esc(t.codigo)}</h2><button type="button" id="xC">Cerrar</button></div>
+    ${t.estado === 'fuera_de_uso' ? `<div class="aviso"><b>Fuera de uso desde ${fh(t.estado_desde)}.</b> ${esc(t.estado_motivo || '')}${malo ? `<br>Revisá todo lo que se midió con este termómetro entre ${bueno ? 'el ' + fh(bueno.momento) + ' (último control bueno)' : 'que se empezó a usar (no hay ningún control bueno)'} y el ${fh(malo.momento)}.` : ''}</div>` : ''}
+    <div class="form"><label>Código<input data-k="codigo" value="${esc(t.codigo || '')}"></label><label>Sector<input data-k="sector" value="${esc(t.sector || '')}"></label><label>Tipo<select data-k="tipo">${opts(Object.entries(TIPO), t.tipo)}</select></label><label>Se controla en<select data-k="punto">${opts(Object.entries(PUNTO), t.punto)}</select></label><label>Rango desde (°C)<input data-k="rango_min" value="${inp(t.rango_min)}"></label><label>Rango hasta (°C)<input data-k="rango_max" value="${inp(t.rango_max)}"></label><label>Último certificado<input type="date" data-k="cert_fecha" value="${t.cert_fecha || ''}"></label><label>Vence<input type="date" data-k="cert_vence" value="${t.cert_vence || ''}"></label></div>
+    <div class="filtros">${CARGA ? '<button type="button" class="pri" id="xG">Guardar ficha</button>' : ''}${CARGA && !nuevo ? (t.estado === 'en_uso' ? '<button type="button" data-e="fuera_de_uso">Sacar de uso</button>' : '<button type="button" data-e="en_uso">Volver a usar</button>') + (t.estado !== 'baja' ? '<button type="button" data-e="baja">Dar de baja</button>' : '') : ''}</div>
+    ${l.length ? `<h3 style="margin-top:18px">Diferencia contra el patrón</h3><div class="graf"><canvas id="xCh" role="img" aria-label="Diferencia del termómetro en cada control"></canvas></div><div class="scroll" style="max-height:340px"><table><thead><tr><th class="l">Fecha</th><th class="l">Punto</th><th>Patrón</th><th>Leído</th><th>Diferencia</th><th class="l">Responsable</th><th class="l">Observación</th></tr></thead><tbody>${[...l].reverse().map((x) => `<tr><td class="l">${fh(x.momento)}</td><td class="l">${PUNTO[x.punto]}</td><td>${n1(x.valor_patron)}</td><td>${n1(x.valor_leido)}</td><td class="${x.correcto ? '' : 'bad'}">${sg(+x.diferencia, n1)} °C</td><td class="l">${esc(x.responsable)}</td><td class="l wrap">${esc(x.observacion || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
+  $('#xC', c).onclick = () => { T.ver = null; pintar(); };
+  if ($('#xG', c)) $('#xG', c).onclick = accion(async () => { const o = {}; $$('[data-k]', c).forEach((x) => (o[x.dataset.k] = x.value.trim() || null)); for (const k of ['rango_min', 'rango_max']) { o[k] = num(o[k]); if (Number.isNaN(o[k])) throw new Error('El rango está mal escrito'); } if (!o.codigo) throw new Error('Falta el código');
+    const r = await (nuevo ? sb.from('cal_termometros').insert(o) : sb.from('cal_termometros').update(o).eq('id', t.id)); if (r.error) throw r.error.code === '23505' ? new Error('Ya hay un termómetro con ese código') : r.error; if (nuevo) T.ver = null; toast('Ficha guardada ✓'); await recargar(); });
+  $$('[data-e]', c).forEach((b) => (b.onclick = accion(async () => { const m = prompt({ en_uso: '¿Qué se hizo para volver a usarlo?', fuera_de_uso: '¿Por qué se saca de uso?', baja: '¿Por qué se da de baja?' }[b.dataset.e]); if (!m || !m.trim()) return; await rpc('cal_termometro_estado', { p_id: t.id, p_estado: b.dataset.e, p_motivo: m }); toast('Guardado ✓'); await recargar(); })));
+  if (l.length) { const css = getComputedStyle(document.documentElement), v = (x) => css.getPropertyValue(x).trim(), tol = lim('term_tolerancia') ?? 1, u = l.slice(-60), lin = (y, lab) => ({ label: lab, data: u.map(() => y), borderColor: v('--bad'), borderDash: [5, 5], borderWidth: 1, pointRadius: 0 }); if (GRAF) GRAF.destroy();
+    GRAF = new Chart($('#xCh', c), { type: 'line', data: { labels: u.map((x) => fh(x.momento)), datasets: [{ label: 'Diferencia', data: u.map((x) => +x.diferencia), borderColor: v('--teal'), backgroundColor: v('--teal'), borderWidth: 2, pointRadius: 4 }, lin(tol, 'Máximo'), lin(-tol, 'Mínimo')] }, options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { labels: { color: v('--mut') } } }, scales: { x: { ticks: { color: v('--mut'), maxTicksLimit: 8 }, grid: { display: false } }, y: { title: { display: true, text: '°C', color: v('--mut') }, ticks: { color: v('--mut') }, grid: { color: v('--line') } } } } }); }
+}
+
+// =================== LÍMITES Y CORRECCIONES ===================
+const NT = { cal_parametros: 'Límite', cal_precios: 'Precio', cal_cura_fichas: 'Insumo de cura', cal_cura_dia: 'Libro de nitrito y nitrato', cal_cura_ingresos: 'Ingreso de cura', cal_produccion_manual: 'Kilos a mano', cal_termometros: 'Termómetro' };
+async function vConfig(el) {
+  const h = ok(await sb.from('cal_historial').select('*').order('momento', { ascending: false }).limit(200));
+  el.innerHTML = `<div class="card"><h2>Límites</h2><p class="nota">Son una propuesta hasta que Calidad los confirme. Los máximos de nitrito y nitrato los tiene que cargar Calidad según la norma que corresponda.</p><div class="scroll"><table><thead><tr><th class="l">Límite</th><th>Valor</th><th class="l">Unidad</th><th class="l">Confirmado</th><th></th></tr></thead><tbody>${D.parL.map((x) => `<tr data-c="${x.clave}"><td class="l wrap">${esc(x.nombre)}</td><td><input class="n" data-k="valor" aria-label="${esc(x.nombre)}" inputmode="decimal" value="${inp(x.valor)}"></td><td class="l">${esc(x.unidad)}</td><td class="l"><input type="checkbox" data-k="confirmado" aria-label="Confirmado"${x.confirmado ? ' checked' : ''}></td><td><button type="button" data-g>Guardar</button></td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><h2>Correcciones</h2><p class="nota">Últimas 200: qué decía antes, quién lo cambió y cuándo.</p><div class="scroll"><table><thead><tr><th class="l">Cuándo</th><th class="l">Quién</th><th class="l">Qué</th><th class="l">Detalle</th></tr></thead><tbody>${h.map((x) => { const a = x.antes || {}, b = x.despues, nom = a.nombre || a.codigo || (a.materia_id ? nomM(a.materia_id) : a.producto_id ? nomP(a.producto_id) : ''); const cam = b ? Object.keys(b).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]) && !['cargado_en', 'cargado_por', 'estado_desde', 'foto'].includes(k)).map((k) => k.replace(/_/g, ' ') + ': ' + (a[k] ?? 'vacío') + ' → ' + (b[k] ?? 'vacío')) : ['Borrado: ' + (a.gramos ? a.gramos + ' g' : a.kg != null ? a.kg + ' kg' : '')]; return `<tr><td class="l">${fh(x.momento)}</td><td class="l">${esc(x.quien)}</td><td class="l">${NT[x.tabla] || x.tabla}</td><td class="l wrap">${esc([nom, a.fecha && ff(a.fecha)].filter(Boolean).join(' · '))}<br><span class="mut">${esc(cam.join(' · '))}</span></td></tr>`; }).join('') || '<tr><td class="vacio" colspan="4">Todavía no hubo correcciones.</td></tr>'}</tbody></table></div></div>`;
+  $$('[data-g]', el).forEach((b) => (b.onclick = accion(async () => { const tr = b.closest('tr'), v = num($('[data-k=valor]', tr).value), k = tr.dataset.c; if (Number.isNaN(v) || v < 0) throw new Error('El valor está mal escrito'); if (v == null && !k.startsWith('max_')) throw new Error('Ese límite no puede quedar vacío');
+    const ot = (z) => (k === z ? v : lim(z)); if (ot('cura_verde') > ot('cura_amarillo')) throw new Error('El verde no puede ser mayor que el amarillo');
+    const d = ok(await sb.from('cal_parametros').update({ valor: v, confirmado: $('[data-k=confirmado]', tr).checked }).eq('clave', k).select()); if (!d.length) throw new Error('No tenés permiso para cambiar límites'); toast('Guardado ✓'); await recargar(); })));
+  if (!CARGA) $$('input,button', el).forEach((x) => (x.disabled = true));
+}
+
+// =================== arranque ===================
+try { await leer(); } catch (e) { $('#tabs').hidden = true; $('#sub').textContent = ''; main.innerHTML = `<div class="card vacio-grande">Todavía falta correr <b>20_calidad.sql</b> en Supabase, o no se pudo leer.<br><span class="mut">${esc(errTxt(e))}</span></div>`; return; }
+if (!tabs.length) { main.innerHTML = '<div class="card vacio-grande">Tu perfil no tiene ninguna solapa de Calidad habilitada.<br>Pedíselo a Nicolás (Configuración → Usuarios → Accesos).</div>'; return; }
+subtitulo();
+let ini = 'hoy'; try { ini = sessionStorage.getItem('cal_tab') || ini; } catch (e) {}
+abrir(tabs.some((b) => b.dataset.t === ini) ? ini : tabs[0].dataset.t);
+})();
+</script>
+</body>
+</html>
