@@ -6,7 +6,7 @@
 <title>Producción · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
-<link rel="stylesheet" href="estilo.css?v=20261218h">
+<link rel="stylesheet" href="estilo.css?v=20261224c">
 <style>
 .wrap{white-space:normal}
 .chip{display:inline-block;background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
@@ -38,6 +38,7 @@ td input.n{max-width:110px;text-align:right}
   <button type="button" id="salir">Salir</button>
 </header>
 <nav class="tabs" role="tablist" id="tabs">
+  <button type="button" role="tab" data-t="plan" aria-selected="false">Programa del cutter</button>
   <button type="button" role="tab" data-t="stock" aria-selected="false">Stock</button>
   <button type="button" role="tab" data-t="movimientos" aria-selected="false">Movimientos</button>
   <button type="button" role="tab" data-t="secaderos" aria-selected="false">Secaderos</button>
@@ -48,6 +49,22 @@ td input.n{max-width:110px;text-align:right}
 
 <main>
   <div id="sinAcceso" class="card vacio-grande" hidden>Tu perfil no tiene acceso a Producción.<br>Pedíselo a Nicolás (Configuración → Usuarios → Accesos).</div>
+
+  <section id="t-plan" hidden>
+    <div class="card">
+      <h2>Programa del cutter</h2>
+      <p class="nota">Cargá cuántas picadas de cada producto se hacen en el día. En la tablet del cutter aparecen y van restando a medida que se hacen. Si no se programa nada, cada picada resta igual desde cero y queda en negativo.</p>
+      <div class="filtros"><label class="mut">Día <input type="date" id="plFecha"></label>
+        <button type="button" id="plHoy">Hoy</button><button type="button" id="plMan">Mañana</button>
+        <label class="mut">Copiar del <input type="date" id="plCopiaDe"></label><button type="button" id="plCopiar">Copiar</button></div>
+      <div class="kpis" id="plKpis"></div>
+      <div class="scroll"><table><thead><tr><th class="l">Producto</th><th class="l">Circuito</th><th>Programadas</th><th>Hechas</th><th>Faltan</th><th>Kg programados</th><th class="l">Comentario</th></tr></thead><tbody id="plBody"></tbody></table></div>
+      <div class="filtros"><span class="esp" style="flex:1"></span><button type="button" class="pri" id="plGuardar">Guardar programa</button></div>
+      <p class="nota" id="plQuien"></p>
+    </div>
+    <div class="card"><h2>Programado contra hecho · últimos 14 días</h2>
+      <div class="scroll"><table><thead><tr><th class="l">Día</th><th>Programadas</th><th>Hechas</th><th>Cumplido</th><th>De más / fuera de programa</th></tr></thead><tbody id="plResu"></tbody></table></div></div>
+  </section>
 
   <section id="t-stock" hidden>
     <p class="lead">Stock <b>calculado</b> por lugar de la fábrica: lo que entró menos lo que se usó. En el secadero 9 y la cámara 1 se resta lo facturado.</p>
@@ -109,8 +126,8 @@ td input.n{max-width:110px;text-align:right}
 <div id="toast" hidden role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261218h"></script>
-<script src="comun.js?v=20261218h"></script>
+<script src="config.js?v=20261224c"></script>
+<script src="comun.js?v=20261224c"></script>
 <script>
 (async () => {
 const $ = (s, r = document) => r.querySelector(s);
@@ -168,7 +185,7 @@ async function subtitulo() {
 }
 
 // ---------- solapas ----------
-const TABS = ['stock', 'movimientos', 'secaderos', 'hornos', 'recuento', 'config'];
+const TABS = ['plan', 'stock', 'movimientos', 'secaderos', 'hornos', 'recuento', 'config'];
 const visibles = TABS.filter(puede);
 if (!visibles.length) { $('#sinAcceso').hidden = false; $('#tabs').hidden = true; return; }
 for (const b of document.querySelectorAll('#tabs button')) { b.hidden = !visibles.includes(b.dataset.t); b.onclick = () => abrir(b.dataset.t); }
@@ -182,6 +199,7 @@ function abrir(t) {
 }
 async function dibujar() {
   subtitulo();
+  if (TAB === 'plan') return dPlan();
   if (TAB === 'stock') return dStock();
   if (TAB === 'movimientos') return dMov();
   if (TAB === 'secaderos') return dSecaderos();
@@ -190,6 +208,80 @@ async function dibujar() {
   if (TAB === 'config') return dConfig();
 }
 $('#actualizar').onclick = async () => { try { await catalogo(); await nombres(); } catch (e) {} dibujar(); };
+
+// =================== PROGRAMA DEL CUTTER ===================
+const ddMas = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return hoyISO(d); };
+$('#plFecha').value = hoyISO(); $('#plCopiaDe').value = ddMas(hoyISO(), -1);
+$('#plFecha').onchange = () => dPlan();
+$('#plHoy').onclick = () => { $('#plFecha').value = hoyISO(); dPlan(); };
+$('#plMan').onclick = () => { $('#plFecha').value = ddMas(hoyISO(), 1); dPlan(); };
+let PLAN = {};
+const picables = () => TODO.P.filter((p) => p.activo && (p.circuito === 'seco' || p.circuito === 'mixto'));
+async function dPlan() {
+  const f = $('#plFecha').value;
+  const [{ data, error }, { data: reg }] = await Promise.all([sb.rpc('prod_plan_dia', { p_fecha: f }),
+    sb.from('prod_plan_cutter').select('cargado_en').eq('fecha', f).order('cargado_en', { ascending: false }).limit(1)]);
+  if (error) { $('#plBody').innerHTML = `<tr><td colspan="7" class="vacio">Falta correr 26_plan_cutter.sql (${esc(errTxt(error))})</td></tr>`; return; }
+  PLAN = Object.fromEntries((data || []).map((x) => [x.producto_id, x]));
+  $('#plQuien').textContent = reg && reg[0] ? 'Último cambio del programa: ' + fh(reg[0].cargado_en) : 'Este día no tiene programa cargado.';
+  pintarPlan(); dPlanResumen();
+}
+function pintarPlan() {
+  const ed = puede('plan');
+  const ps = [...picables()];
+  for (const id of Object.keys(PLAN)) if (!ps.some((p) => p.id === +id) && TODO.p[id]) ps.push(TODO.p[id]);
+  ps.sort((a, b) => (+((PLAN[b.id] || {}).programadas || 0) > 0) - (+((PLAN[a.id] || {}).programadas || 0) > 0) || (a.orden - b.orden) || a.nombre.localeCompare(b.nombre));
+  $('#plBody').innerHTML = ps.length ? ps.map((p) => { const x = PLAN[p.id] || { programadas: 0, hechas: 0, faltan: 0 };
+    return `<tr data-id="${p.id}"><td class="l">${esc(p.nombre)}</td><td class="l">${p.circuito === 'mixto' ? 'Mixto' : p.circuito === 'seco' ? 'Seco' : 'Otro'}</td>
+      <td><input class="n" data-c="pic" inputmode="decimal" value="${+x.programadas ? nn(x.programadas) : ''}" placeholder="0"${ed ? '' : ' disabled'}></td>
+      <td>${nn(x.hechas)}</td><td class="fal ${+x.faltan < 0 ? 'bad' : ''}">${nn(x.faltan)}</td>
+      <td class="kg">${+x.programadas ? n1(x.programadas * p.kg_picada) : ''}</td>
+      <td class="l"><input data-c="com" value="${esc(x.comentario || '')}"${ed ? '' : ' disabled'}></td></tr>`; }).join('')
+    : '<tr><td colspan="7" class="vacio">No hay productos secos ni mixtos cargados (Configurar → Productos).</td></tr>';
+  $('#plGuardar').hidden = !ed; $('#plCopiar').disabled = !ed;
+  totPlan();
+}
+function totPlan() {
+  let p = 0, kg = 0, he = 0;
+  for (const tr of $('#plBody').querySelectorAll('tr[data-id]')) {
+    const v = num(tr.querySelector('[data-c=pic]').value) || 0, pr = TODO.p[tr.dataset.id], x = PLAN[tr.dataset.id] || { hechas: 0 };
+    p += v; kg += v * (pr ? +pr.kg_picada : 70); he += +x.hechas;
+    tr.querySelector('.kg').textContent = v ? n1(v * (pr ? +pr.kg_picada : 70)) : '';
+    const f = v - x.hechas; const c = tr.querySelector('.fal'); c.textContent = nn(f); c.classList.toggle('bad', f < 0);
+  }
+  $('#plKpis').innerHTML = [['Picadas programadas', nn(p)], ['Kilos programados', n1(kg) + ' kg'], ['Hechas', nn(he)], ['Faltan', nn(p - he)]]
+    .map(([e, v]) => `<div class="kpi"><div class="et">${e}</div><div class="v">${v}</div></div>`).join('');
+}
+$('#plBody').oninput = totPlan;
+$('#plGuardar').onclick = async () => {
+  const items = [];
+  for (const tr of $('#plBody').querySelectorAll('tr[data-id]')) {
+    const v = num(tr.querySelector('[data-c=pic]').value);
+    if (v != null && (isNaN(v) || v < 0)) return toast('Número mal escrito en ' + nomP(+tr.dataset.id), true);
+    if (v) items.push({ producto_id: +tr.dataset.id, picadas: v, comentario: tr.querySelector('[data-c=com]').value });
+  }
+  const { data, error } = await sb.rpc('prod_plan_guardar', { p_fecha: $('#plFecha').value, p_items: items });
+  if (error || !data.ok) return toast('No se pudo guardar: ' + (error ? errTxt(error) : data.error), true);
+  toast('Programa guardado: ' + data.productos + ' producto(s) ✓'); dPlan();
+};
+$('#plCopiar').onclick = async () => {
+  const { data, error } = await sb.rpc('prod_plan_dia', { p_fecha: $('#plCopiaDe').value });
+  if (error) return toast(errTxt(error), true);
+  const src = (data || []).filter((x) => +x.programadas > 0);
+  if (!src.length) return toast('Ese día no tiene programa', true);
+  for (const x of src) { if (!PLAN[x.producto_id]) PLAN[x.producto_id] = { producto_id: x.producto_id, programadas: 0, hechas: 0, faltan: 0 }; }
+  pintarPlan();
+  for (const tr of $('#plBody').querySelectorAll('tr[data-id]')) { const x = src.find((y) => y.producto_id === +tr.dataset.id);
+    tr.querySelector('[data-c=pic]').value = x ? nn(x.programadas) : ''; tr.querySelector('[data-c=com]').value = x && x.comentario ? x.comentario : ''; }
+  totPlan(); toast('Copiado. Revisalo y tocá "Guardar programa".');
+};
+async function dPlanResumen() {
+  const { data, error } = await sb.rpc('prod_plan_resumen', { p_desde: ddMas(hoyISO(), -13), p_hasta: hoyISO() });
+  if (error) return;
+  const dias = (data || []).filter((d) => +d.programadas || +d.hechas);
+  $('#plResu').innerHTML = !dias.length ? '<tr><td colspan="5" class="vacio">Todavía no hay programas ni picadas en estos 14 días.</td></tr>' : dias.map((d) => `<tr><td class="l">${ff(d.fecha)}</td><td>${nn(d.programadas)}</td><td>${nn(d.hechas)}</td>
+    <td>${+d.programadas ? Math.round(d.hechas_programadas / d.programadas * 100) + ' %' : '—'}</td><td>${nn(d.hechas - d.hechas_programadas)}</td></tr>`).join('');
+}
 
 // =================== STOCK ===================
 let STOCK = [];
@@ -459,7 +551,7 @@ async function dConfig() {
   if (!puedeEd) cu.querySelectorAll('input,select,button[data-g],#pOk').forEach((x) => (x.disabled = true));
 }
 
-let ini = 'stock'; try { ini = sessionStorage.getItem('prod_tab') || ini; } catch (e) {}
+let ini = 'plan'; try { ini = sessionStorage.getItem('prod_tab') || ini; } catch (e) {}
 abrir(visibles.includes(ini) ? ini : visibles[0]);
 })();
 </script>

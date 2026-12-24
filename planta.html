@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Planta · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=20261218h">
+<link rel="stylesheet" href="estilo.css?v=20261224c">
 <style>
 body{touch-action:manipulation;font-size:18px}
 button{min-height:56px;font-size:18px;border-radius:14px}
@@ -30,6 +30,13 @@ header button{min-height:46px;font-size:16px}
 .grilla button small{display:block;color:var(--mut);font-size:14px;margin-top:3px}
 .grilla button.sel{background:var(--acc);border-color:var(--acc);color:#1a0f1f}
 .grilla button.sel small{color:#1a0f1f}
+.grilla button.plan{min-height:108px}
+.grilla button .falta{display:block;font:300 40px/1.1 "Inter Tight";margin:4px 0 0}
+.grilla button.pend .falta{color:var(--acc)}
+.grilla button.listo .falta{color:var(--ok)}
+.grilla button.neg .falta{color:var(--bad)}
+.grilla button.neg{border-color:var(--bad)}
+.grilla button.sel .falta{color:#1a0f1f}
 .grilla.chica{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 .grilla.chica button{min-height:64px}
 .paso{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -106,8 +113,8 @@ header button{min-height:46px;font-size:16px}
 <div id="toast" hidden role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261218h"></script>
-<script src="comun.js?v=20261218h"></script>
+<script src="config.js?v=20261224c"></script>
+<script src="comun.js?v=20261224c"></script>
 <script>
 (async () => {
 const $ = (s, r = document) => r.querySelector(s);
@@ -446,7 +453,7 @@ function pCutter() {
   const picables = C.productos.filter((p) => p.circuito === 'seco' || p.circuito === 'mixto');
   const semis = C.productos.filter((p) => p.circuito === 'semi');
   cuerpo.append(h(`
-    <div class="paso"><h2>1. ¿Qué picada hacés?</h2><div class="gProd"></div>
+    <div class="paso"><h2>1. ¿Qué picada hacés? <span class="mut" style="font-weight:400" id="cPlanTit">· programa de hoy</span></h2><div class="gProd"><p class="mut">Cargando el programa…</p></div>
       ${semis.length ? '<h2 style="margin-top:6px">Papilla y cuero (para stock)</h2><div class="gSemi"></div>' : ''}</div>
     <div class="paso" id="cPaso2" hidden><h2 id="cTit2">2. Cantidad</h2><div id="cCant"></div></div>
     <div class="paso" id="cPaso3" hidden><h2>3. Qué se usa <span class="mut" style="font-weight:400">(según la fórmula)</span></h2><div id="cLin"></div>
@@ -469,8 +476,33 @@ function pCutter() {
       st.form = await lineasFormula($('#cLin'), p.id, fac(1)); st.cant = 1; c.poner(1);
     }
   };
-  $('.gProd', cuerpo).append(picables.length ? botones(picables.map((p) => ({ id: p.id, nombre: p.nombre, sub: p.circuito === 'mixto' ? 'va al horno' : p.codigo })), null, (it) => elegir(C.p[it.id]))
-    : h('<p class="mut">No hay productos cargados. Se cargan en Producción → Configurar.</p>'));
+  // Programa del día: cada producto muestra cuántas picadas faltan. Cada picada guardada resta una;
+  // sin programa arranca en 0 y queda en negativo. Lo programado va primero.
+  async function pintarPlan() {
+    let plan = [];
+    try { const { data, error } = await sb.rpc('prod_plan_dia', { p_fecha: hoyISO() }); if (error) throw error; plan = data || []; }
+    catch (e) { $('#cPlanTit').textContent = '· no se pudo leer el programa (' + errTxt(e) + ')'; }
+    const pp = Object.fromEntries(plan.map((x) => [x.producto_id, x]));
+    const tot = plan.reduce((a, x) => ({ p: a.p + +x.programadas, h: a.h + +x.hechas }), { p: 0, h: 0 });
+    if (plan.length || tot.p) $('#cPlanTit').textContent = '· programa de hoy: ' + nn(tot.h) + ' hechas de ' + nn(tot.p) + ' · faltan ' + nn(tot.p - tot.h);
+    else $('#cPlanTit').textContent = '· hoy no hay programa cargado';
+    const orden = [...picables].sort((a, b) => ((+(pp[b.id] || {}).programadas > 0) - (+(pp[a.id] || {}).programadas > 0)));
+    const g = document.createElement('div'); g.className = 'grilla';
+    for (const p of orden) {
+      const x = pp[p.id] || { programadas: 0, hechas: 0, faltan: 0 };
+      const f = +x.faltan, prog = +x.programadas;
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.id = p.id;
+      b.className = 'plan' + (f < 0 ? ' neg' : prog > 0 && f === 0 ? ' listo' : prog > 0 ? ' pend' : '');
+      b.innerHTML = esc(p.nombre) + `<span class="falta">${f < 0 ? nn(f) : nn(f)}</span><small>${prog > 0 ? 'faltan · hechas ' + nn(x.hechas) + ' de ' + nn(prog) : (+x.hechas ? 'fuera de programa · hechas ' + nn(x.hechas) : 'sin programa')}${p.circuito === 'mixto' ? ' · va al horno' : ''}</small>`;
+      if (st.prod && st.prod.id === p.id) b.classList.add('sel');
+      b.onclick = () => { g.querySelectorAll('button').forEach((y) => y.classList.remove('sel')); b.classList.add('sel'); elegir(p); };
+      g.append(b);
+    }
+    $('.gProd', cuerpo).replaceChildren(picables.length ? g : h('<p class="mut">No hay productos cargados. Se cargan en Producción → Configurar.</p>'));
+  }
+  pintarPlan();
+  const marca = cuerpo.firstElementChild;
+  const tPlan = setInterval(() => { if (!document.body.contains(marca)) return clearInterval(tPlan); if (!guardando) pintarPlan(); }, 60000);
   if (semis.length) $('.gSemi', cuerpo).append(botones(semis.map((p) => ({ id: p.id, nombre: p.nombre, sub: 'a la ' + nomU((C.m[p.materia_id] || {}).ubicacion_id) })), null, (it) => elegir(C.p[it.id]), true));
   $('#cOk').onclick = async () => {
     const p = st.prod; if (!p) return toast('Elegí el producto', true);
@@ -484,7 +516,7 @@ function pCutter() {
       r = await registrar({ tipo: 'picada', producto_id: p.id, picadas: st.cant, lineas: lineasPayload(st.form.lineas), comentario: $('#cCom').value },
         p.nombre + ': ' + nn(st.cant) + ' picada' + (st.cant == 1 ? '' : 's') + ' guardada' + (st.cant == 1 ? '' : 's') + ' ✓');
     }
-    if (r) { $('#cCom').value = ''; hoy.refrescar(); elegir(p); }
+    if (r) { $('#cCom').value = ''; hoy.refrescar(); elegir(p); if (p.circuito !== 'semi') pintarPlan(); }
   };
 }
 

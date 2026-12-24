@@ -78,6 +78,7 @@ window.SOLAPAS = {
     {id: 'cargar',      nombre: 'Cargar datos',   todos: true}
   ],
   produccion: [
+    {id: 'plan',        nombre: 'Programa del cutter', desc: 'Cargar las picadas del día que la tablet del cutter va descontando'},
     {id: 'stock',       nombre: 'Stock',               desc: 'Stock calculado por cámara, secadero y lote'},
     {id: 'movimientos', nombre: 'Movimientos',         desc: 'Todo lo cargado en las tablets, con filtro por fecha'},
     {id: 'secaderos',   nombre: 'Secaderos',           desc: 'Qué hay en cada secadero y mermas de las muestras'},
@@ -104,10 +105,10 @@ window.SOLAPAS = {
   ],
   compras: [
     {id: 'necesidad', nombre: 'Necesidad de la semana', desc: 'Cargar la producción de la semana y ver el total de materia prima por fórmula'},
-    {id: 'real',      nombre: 'Plan vs real',           desc: 'Comparar la producción planificada de cada semana con lo cargado en las tablets de planta'},
     {id: 'insumos',   nombre: 'Stock de insumos',       desc: 'Stock, consumo y mínimo de los insumos que no salen de la producción; cargar ingresos'},
     {id: 'recuento',  nombre: 'Cargar recuento',        desc: 'Pasar al sistema la planilla de recuento de cada depósito'},
     {id: 'planillas', nombre: 'Planillas de recuento',  desc: 'Imprimir una hoja por depósito para el recuento semanal'},
+    {id: 'real',      nombre: 'Plan vs real',           desc: 'Comparar la producción planificada de cada semana con lo producido en Producción'},
     {id: 'config',    nombre: 'Configurar',             desc: 'Depósitos, insumos, mínimos y cómo se carga cada producto'}
   ],
   rrhh: [
@@ -134,4 +135,4 @@ window.SOLAPAS = {
 };
 
 // Versión de los archivos: se cambia en cada actualización para que el navegador baje lo nuevo
-window.VERSION = '20261224b';
+window.VERSION = '20261224c';
