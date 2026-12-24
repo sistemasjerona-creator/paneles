@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compras · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=20261219a">
+<link rel="stylesheet" href="estilo.css?v=20261224b">
 <style>
 label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
 label.campo input,label.campo select{width:100%;color:var(--ink)}
@@ -13,7 +13,15 @@ label.chk{display:inline-flex;gap:10px;align-items:center;min-height:44px;color:
 label.chk input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
 .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
-.s-bajo{color:var(--bad)}.s-justo{color:var(--warn)}.s-ok{color:var(--ok)}.s-nada{color:var(--mut)}
+.s-bajo{color:var(--bad)}
+.hist{display:flex;flex-direction:column;gap:10px}
+.hist .sem{display:grid;grid-template-columns:92px 1fr 64px;gap:10px;align-items:center;cursor:pointer;border-radius:10px;padding:4px 6px}
+.hist .sem:hover,.hist .sem.act{background:var(--bg3)}
+.hist .barras{display:flex;flex-direction:column;gap:3px}
+.hist .b{height:12px;border-radius:0 6px 6px 0;min-width:2px}
+.hist .b.p{background:var(--dusk)}.hist .b.r{background:var(--acc)}
+.hist .pc{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.ley{display:flex;gap:16px;font-size:13px;color:var(--mut);margin-bottom:6px}.ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.s-justo{color:var(--warn)}.s-ok{color:var(--ok)}.s-nada{color:var(--mut)}
 .cabcard{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .cabcard h2{flex:1 1 auto}
 .semana{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -78,6 +86,7 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
 </header>
 <nav class="tabs" role="tablist" id="tabs">
   <button type="button" role="tab" data-t="necesidad" aria-selected="false">Necesidad de la semana</button>
+  <button type="button" role="tab" data-t="real" aria-selected="false">Plan vs real</button>
   <button type="button" role="tab" data-t="insumos" aria-selected="false">Stock de insumos</button>
   <button type="button" role="tab" data-t="recuento" aria-selected="false">Cargar recuento</button>
   <button type="button" role="tab" data-t="planillas" aria-selected="false">Planillas de recuento</button>
@@ -120,12 +129,46 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
           <button type="button" id="necCopiar">Copiar para Excel</button>
           <button type="button" id="necImprimir">Imprimir</button>
         </div>
+        <p class="aviso" id="necAviso" hidden></p>
         <p class="nota">Total bruto por fórmula, sin restar el stock. El stock y el mínimo están solo de referencia. Tocá un renglón para ver de qué productos sale.</p>
         <div class="scroll libre"><table class="clic"><thead><tr><th class="l">Materia prima</th><th>Necesidad</th><th>Stock hoy</th><th>Mínimo</th><th class="l">Estado</th></tr></thead><tbody id="necBody"></tbody></table></div>
         <div id="semiWrap" hidden>
           <p class="nota" style="margin-top:16px">Semielaborados que se arman en planta. Ya están abiertos en sus materias primas en la tabla de arriba:</p>
           <div class="scroll"><table><thead><tr><th class="l">Semielaborado</th><th>Kilos a armar</th></tr></thead><tbody id="semiBody"></tbody></table></div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAN VS REAL ============ -->
+  <section data-s="real" hidden>
+    <div class="card">
+      <div class="cabcard">
+        <div class="semana">
+          <button type="button" id="rsAnt" aria-label="Semana anterior">◀</button>
+          <b id="rsTxt"></b>
+          <button type="button" id="rsSig" aria-label="Semana siguiente">▶</button>
+        </div>
+        <span style="flex:1"></span>
+        <span class="mut" id="rsInfo"></span>
+      </div>
+      <div class="kpis" id="rsKpis" style="margin-top:14px"></div>
+      <p class="nota">Lo real sale de las tablets de planta: las picadas del cutter (secos y mortadela) y las tandas de cocidos, con los kilos de carne. Las cargas anuladas no cuentan.</p>
+    </div>
+    <div class="card">
+      <div class="cabcard"><h2>Por producto</h2><button type="button" id="rsCopiar">Copiar para Excel</button></div>
+      <div class="scroll libre"><table><thead><tr><th class="l">Producto</th><th>Planificado</th><th>Kg plan</th><th>Producido</th><th>Kg real</th><th>Diferencia kg</th><th>Cumplimiento</th><th class="l">Estado</th></tr></thead><tbody id="rsBody"></tbody></table></div>
+    </div>
+    <div class="necgrid">
+      <div class="card">
+        <h2>Materia prima: plan contra lo producido</h2>
+        <p class="nota">Las dos columnas salen de las fórmulas: lo que pedía el plan y lo que se tendría que haber usado con lo que se produjo de verdad. Sirve para ver cuánto sobró o faltó de lo que se compró para esa semana.</p>
+        <div class="scroll libre"><table><thead><tr><th class="l">Materia prima</th><th>Según el plan</th><th>Según lo producido</th><th>Diferencia</th></tr></thead><tbody id="rsMpBody"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>Últimas 8 semanas</h2>
+        <p class="nota">Kilos planificados contra kilos producidos, semana por semana. Tocá una semana para verla.</p>
+        <div id="rsHist" style="margin-top:12px"></div>
       </div>
     </div>
   </section>
@@ -215,9 +258,9 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
 <div id="imp"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261219a"></script>
-<script src="comun.js?v=20261219a"></script>
-<script src="util.js?v=20261219a"></script>
+<script src="config.js?v=20261224b"></script>
+<script src="comun.js?v=20261224b"></script>
+<script src="util.js?v=20261224b"></script>
 <script>
 (async () => {
 const DEMO = !!window.DEMO;
@@ -227,7 +270,7 @@ const MODO = { picadas: 'Picadas', tandas: 'Tandas', kg: 'Kilos' };
 const GRUPO = { picadas: 'Secos y embutidos · picadas', tandas: 'Jamonería · tandas o kilos', kg: 'Lomos y pancetas · kilos' };
 const EST = { bajo: ['Bajo el mínimo', 's-bajo'], justo: ['Justo', 's-justo'], ok: ['Holgado', 's-ok'], sinmin: ['Sin mínimo', 's-nada'], sindato: ['Sin dato', 's-nada'] };
 const n1 = (v) => (v === null || v === undefined || !isFinite(v) ? '—' : Number(v).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
-const nU = (v, u) => (v === null || v === undefined || !isFinite(v) ? '—' : /^kg|kilo/i.test(u || 'kg') ? n1(v) : Number(v).toLocaleString('es-AR', { maximumFractionDigits: 2 }));
+const nU = (v, u) => (v === null || v === undefined || !isFinite(v) ? '—' : Math.abs(v) < 0.05 ? (/^kg|kilo/i.test(u || 'kg') ? '0,0' : '0') : /^kg|kilo/i.test(u || 'kg') ? n1(v) : Number(v).toLocaleString('es-AR', { maximumFractionDigits: 2 }));
 const parseNum = (s) => { const t = String(s ?? '').trim().replace(/\./g, '').replace(',', '.'); if (t === '') return null; const x = Number(t); return isFinite(x) && x >= 0 ? x : NaN; };
 const fmtIn = (v) => (v === null || v === undefined ? '' : String(v).replace('.', ','));
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -299,7 +342,10 @@ const API = DEMO ? apiDemo() : {
   guardarInsumo: (o) => (o.id ? q(sb.from('compras_insumos').update(sinId(o)).eq('id', o.id)) : q(sb.from('compras_insumos').insert(sinId(o)))),
   guardarCfg: (rows) => q(sb.from('compras_prod_config').upsert(rows)),
   guardarMin: (rows) => q(sb.from('compras_mp_minimos').upsert(rows)),
+  planes: (desde, hasta) => U.traerTodo(() => sb.from('compras_plan').select('*').gte('semana', desde).lte('semana', hasta)),
+  real: async (desde, hasta) => { try { return await rpc('compras_real', { p_desde: desde, p_hasta: hasta }); } catch (e) { if (/compras_real|schema cache|does not exist/i.test(errTxt(e))) { REAL_FALTA = true; return []; } throw e; } },
 };
+let REAL_FALTA = false;
 function sinId(o) { const c = { ...o }; delete c.id; return c; }
 
 // =====================================================================
@@ -316,6 +362,7 @@ function leerProduccion(raw) {
     _raw: p, id: String(pick(p, ['id', 'codigo', 'sigla', 'producto'])),
     nombre: String(pick(p, ['nombre', 'descripcion', 'producto', 'codigo']) || ''),
     familia: String(pick(p, ['familia', 'linea', 'tipo', 'circuito', 'rubro', 'categoria']) || ''),
+    circuito: String(pick(p, ['circuito']) || ''),
     kg_base: Number(pick(p, ['kg_base', 'kg_picada', 'base_kg', 'kg_formula', 'kg_receta'])) || null }));
   const materias = (raw.prod_materias || []).filter((m) => m.activo !== false).map((m) => ({
     _raw: m, id: String(pick(m, ['id', 'codigo', 'sigla', 'materia'])),
@@ -333,7 +380,7 @@ function leerProduccion(raw) {
     if (!pr || !isFinite(cant)) continue;
     if (!ma) { if (mRef === undefined) { sinMat++; continue; } ma = { id: 'x:' + mRef, nombre: String(mRef), unidad: 'kg', categoria: 'Materias primas', _raw: {} }; materias.push(ma); mIdx.set(norm(mRef), ma); }
     if (!formulas.has(pr.id)) formulas.set(pr.id, []);
-    formulas.get(pr.id).push({ materia: ma.id, cant });
+    formulas.get(pr.id).push({ materia: ma.id, cant, base: String(pick(f, ['base']) || 'picada') });
   }
   if (sinMat) avisos.push(sinMat + ' renglones de fórmula sin materia prima reconocible.');
   // Stock por materia (si Producción lo deja leer)
@@ -351,7 +398,11 @@ function leerProduccion(raw) {
   // Semielaborados: una materia que también es un producto con fórmula (papilla, emulsión de cuero)
   const semi = new Map();
   for (const m of materias) { const p = productos.find((x) => norm(x.nombre) === norm(m.nombre) && formulas.has(x.id)); if (p) semi.set(m.id, p.id); }
-  return { productos, materias, formulas, stock, semi, avisos, matDe: (id) => materias.find((m) => m.id === id) };
+  // Cocidos: cuántos kg de carne rinde una salmuera, según la fórmula aprobada en Calidad
+  const salmuera = new Map();
+  const cs = [...(raw.cal_salmuera || [])].sort((a, b) => (/aprob|vigen/i.test(a.estado || '') ? 1 : 0) - (/aprob|vigen/i.test(b.estado || '') ? 1 : 0) || (+a.id || 0) - (+b.id || 0));
+  for (const x of cs) { const pr = pIdx.get(norm(x.producto_id)); const v = Number(x.kg_carne_por_salmuera); if (pr && v > 0) salmuera.set(pr.id, v); }
+  return { productos, materias, formulas, stock, semi, salmuera, avisos, matDe: (id) => materias.find((m) => m.id === id), prodDe: (id) => productos.find((x) => x.id === id) };
 }
 
 // =====================================================================
@@ -363,6 +414,8 @@ const depDe = (id) => DEP.find((d) => d.id === id);
 
 function modoSugerido(p) {
   const t = norm(p.familia + ' ' + p.nombre);
+  if (p.circuito === 'cocido') return /lomo|panceta|bondiola/.test(t) ? 'kg' : 'tandas';
+  if (p.circuito === 'seco' || p.circuito === 'mixto') return 'picadas';
   if (/lomo|panceta/.test(t)) return 'kg';
   if (/(jamon|inyec|cocid|paleta)/.test(t) && !/(salam|crudo|seco)/.test(t)) return 'tandas';
   return 'picadas';
@@ -373,7 +426,7 @@ function cfg(pid) {
   return {
     modo, kg_unidad: r ? Number(r.kg_unidad) : (modo === 'tandas' ? 500 : 70),
     kg_base: r ? Number(r.kg_base) : (p.kg_base || (modo === 'tandas' ? 500 : modo === 'kg' ? 100 : 70)),
-    en_plan: r ? r.en_plan : !/papilla|cuero|emulsi|salmuera/.test(norm(p.nombre)), guardado: !!r };
+    en_plan: r ? r.en_plan : p.circuito !== 'semi' && !/papilla|cuero|emulsi|salmuera/.test(norm(p.nombre)), guardado: !!r };
 }
 const kgDe = (pid, modo, cant) => (modo === 'kg' ? cant : cant * cfg(pid).kg_unidad);
 
@@ -385,6 +438,8 @@ async function cargar() {
     CFGROWS = new Map(b.cfg.map((r) => [r.producto, r]));
     MIN = new Map(b.min.map((r) => [r.materia, Number(r.minimo)]));
     PROD = leerProduccion(b.prod);
+    try { REAL_HIST = await API.real(sumarDias(lunesDe(HOY()), -63), sumarDias(lunesDe(HOY()), 6)); } catch (e) { REAL_HIST = []; }
+    SALM_HIST = salmueraHistorica(REAL_HIST);
     const av = $('#avisoProd'); av.hidden = !PROD.avisos.length; av.textContent = PROD.avisos.join(' ');
     await cargarPlan();
     const ultRec = REC[0] && REC[0].fecha;
@@ -417,6 +472,7 @@ function dibujar() {
   else if (TAB === 'recuento') dibRecuento();
   else if (TAB === 'planillas') dibPlanillas();
   else if (TAB === 'config') dibConfig();
+  else if (TAB === 'real') dibReal();
 }
 
 // =====================================================================
@@ -426,27 +482,47 @@ function productosPlan() {
   return PROD.productos.filter((p) => cfg(p.id).en_plan || PLAN.has(p.id))
     .sort((a, b) => ['picadas', 'tandas', 'kg'].indexOf(cfg(a.id).modo) - ['picadas', 'tandas', 'kg'].indexOf(cfg(b.id).modo) || a.nombre.localeCompare(b.nombre, 'es'));
 }
-function calcular() {
-  const nec = new Map(), semiKg = new Map();
+// Kilos de carne que rinde una salmuera: Calidad, o si no, el promedio de las tandas cargadas
+let REAL_HIST = [], SALM_HIST = new Map();
+function salmueraHistorica(ops) {
+  const a = new Map();
+  for (const o of ops) if (o.tipo === 'tanda' && +o.cantidad > 0) { const pid = String(o.producto_id), x = a.get(pid) || { kg: 0, s: 0 }; x.kg += kgOp(o); x.s += +o.cantidad; a.set(pid, x); }
+  return new Map([...a].filter(([, x]) => x.kg > 0).map(([k, x]) => [k, x.kg / x.s]));
+}
+const kgSalmuera = (pid) => PROD.salmuera.get(pid) || SALM_HIST.get(pid) || null;
+// Kilos de una carga de planta: tanda = kg de carne; picada = kg cargados o picadas × kg por picada
+function kgOp(o) {
+  if (o.tipo === 'tanda') return +(o.kg_carne ?? o.kg) || 0;
+  if (o.kg != null && +o.kg > 0) return +o.kg;
+  const p = PROD.prodDe(String(o.producto_id)); return (+o.cantidad || 0) * ((p && p.kg_base) || 70);
+}
+// items: [[producto, {modo, cantidad}]] → materia prima por fórmula
+function calcular(items) {
+  items = items || [...PLAN];
+  const nec = new Map(), semiKg = new Map(), sinSalmuera = new Set();
   const add = (mid, v, pid) => { if (!nec.has(mid)) nec.set(mid, { total: 0, por: new Map() }); const x = nec.get(mid); x.total += v; x.por.set(pid, (x.por.get(pid) || 0) + v); };
   function abrir(pid, kgP, origen, prof) {
     const base = cfg(pid).kg_base;
     for (const r of PROD.formulas.get(pid) || []) {
-      const v = r.cant * kgP / base;
+      let v;
+      if (r.base === 'kg_carne') v = r.cant * kgP;
+      else if (r.base === 'salmuera') { const ks = kgSalmuera(pid); if (!ks) { sinSalmuera.add(pid); continue; } v = r.cant * kgP / ks; }
+      else v = r.cant * kgP / base;
       const sp = prof < 3 && PROD.semi.get(r.materia);
       if (sp && sp !== pid) { semiKg.set(r.materia, (semiKg.get(r.materia) || 0) + v); abrir(sp, v, origen, prof + 1); }
       else add(r.materia, v, origen);
     }
   }
   let kgTot = 0, picadas = 0, sinFormula = [];
-  for (const [pid, it] of PLAN) {
-    if (!(it.cantidad > 0)) continue;
-    const k = kgDe(pid, it.modo, it.cantidad); kgTot += k;
+  for (const [pid, it] of items) {
+    if (!(it.cantidad > 0) && !(it.kg > 0)) continue;
+    const k = it.kg > 0 ? it.kg : kgDe(pid, it.modo, it.cantidad); kgTot += k;
     if (it.modo === 'picadas') picadas += it.cantidad;
     if (!PROD.formulas.has(pid)) { const p = PROD.productos.find((x) => x.id === pid); sinFormula.push(p ? p.nombre : pid); continue; }
     abrir(pid, k, pid, 0);
   }
-  return { nec, semiKg, kgTot, picadas, sinFormula };
+  const nomP = (pid) => { const p = PROD.prodDe(pid); return p ? p.nombre : pid; };
+  return { nec, semiKg, kgTot, picadas, sinFormula, sinSalmuera: [...sinSalmuera].map(nomP) };
 }
 // Orden de las categorías: carnes, especias y aditivos, tripas y envoltorios, el resto
 function ordenCat(c) { const t = norm(c); return /carne|cerdo|vacun|grasa|tocino/.test(t) ? 0 : /especia|aditiv|condiment|premezcla/.test(t) ? 1 : /tripa|envolt|bolsa|film/.test(t) ? 2 : 3; }
@@ -520,6 +596,8 @@ function dibResultado() {
     return { mid, m, total: x.total, por: x.por, st, min, est: estadoStock(st, min) };
   }).sort((a, b) => ordenCat(a.m.categoria) - ordenCat(b.m.categoria) || a.m.categoria.localeCompare(b.m.categoria, 'es') || b.total - a.total);
   const bajo = filas.filter((f) => f.est === 'bajo').length;
+  const na = $('#necAviso'); na.hidden = !r.sinSalmuera.length;
+  na.textContent = r.sinSalmuera.length ? 'Falta saber cuántos kg de carne rinde una salmuera en ' + r.sinSalmuera.join(', ') + ': los ingredientes de la salmuera de esos productos no se suman. Se carga en Calidad → Fórmulas, o sale solo cuando haya tandas cargadas en la tablet.' : '';
   poner($('#necKpis'),
     kpi('Kilos a producir', n1(r.kgTot), r.picadas ? r.picadas.toLocaleString('es-AR') + ' picadas de secos' : 'Sin producción cargada'),
     kpi('Materias primas', filas.length, 'Con necesidad esta semana'),
@@ -593,6 +671,96 @@ $('#necImprimir').onclick = () => {
     h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Materia prima'), h('th', {}, 'Unidad'), h('th', {}, 'Necesidad bruta'), h('th', {}, 'Stock hoy'), h('th', {}, 'Estado'))), h('tbody', {}, filas))));
   window.print();
 };
+
+// =====================================================================
+// PLAN VS REAL
+// =====================================================================
+let SEMR = sumarDias(lunesDe(HOY()), -7), RS = null;
+$('#rsAnt').onclick = () => { SEMR = sumarDias(SEMR, -7); dibReal(); };
+$('#rsSig').onclick = () => { SEMR = sumarDias(SEMR, 7); dibReal(); };
+const nomProd = (pid) => { const p = PROD.prodDe(pid); return p ? p.nombre : 'Producto ' + pid; };
+// Agrupa lo real por producto: {picadas, tandas, kg}
+function realPorProducto(ops) {
+  const m = new Map();
+  for (const o of ops) {
+    const pid = String(o.producto_id); if (!pid || pid === 'null') continue;
+    const x = m.get(pid) || { picadas: 0, tandas: 0, kg: 0 };
+    if (o.tipo === 'picada') x.picadas += +o.cantidad || 0; else x.tandas += 1;
+    x.kg += kgOp(o); m.set(pid, x);
+  }
+  return m;
+}
+function estadoCumpl(plan, real) {
+  if (!(plan > 0)) return real > 0 ? ['Fuera del plan', 's-justo'] : ['—', 's-nada'];
+  if (!(real > 0)) return ['No se hizo', 's-bajo'];
+  const c = real / plan;
+  return c > 1.1 ? ['Por encima', 's-justo'] : c >= 0.95 ? ['Cumplido', 's-ok'] : c >= 0.8 ? ['Algo por debajo', 's-justo'] : ['Muy por debajo', 's-bajo'];
+}
+const pct = (v) => (isFinite(v) ? Math.round(v * 100).toLocaleString('es-AR') + ' %' : '—');
+async function dibReal() {
+  const lun = SEMR, dom = sumarDias(SEMR, 6), hoyL = lunesDe(HOY());
+  $('#rsTxt').textContent = 'Semana del ' + ddmm(lun) + ' al ' + ddmm(sumarDias(SEMR, 5));
+  $('#rsInfo').textContent = SEMR === hoyL ? 'Esta semana (en curso)' : SEMR > hoyL ? 'Semana que todavía no empezó' : SEMR === sumarDias(hoyL, -7) ? 'La semana pasada' : '';
+  poner($('#rsBody'), vacioFila(8, 'Cargando…'));
+  let plan, ops, planes;
+  try { [plan, ops, planes] = await Promise.all([API.plan(SEMR), API.real(lun, dom), API.planes(sumarDias(hoyL, -63), hoyL)]); }
+  catch (e) { poner($('#rsBody'), vacioFila(8, 'No se pudo leer: ' + errTxt(e))); return; }
+  if (SEMR !== lun) return; // cambió de semana mientras cargaba
+  const avisoRs = REAL_FALTA ? 'Falta correr 25_compras_real.sql en Supabase para leer lo producido.' : '';
+  const P = new Map(plan.map((r) => [r.producto, r])), Rm = realPorProducto(ops);
+  const ids = [...new Set([...P.keys(), ...Rm.keys()])].filter((pid) => { const p = PROD.prodDe(pid); return !p || p.circuito !== 'semi'; });
+  const orden = (pid) => ['picadas', 'tandas', 'kg'].indexOf(P.has(pid) ? P.get(pid).modo : cfg(pid).modo);
+  ids.sort((a, b) => orden(a) - orden(b) || nomProd(a).localeCompare(nomProd(b), 'es'));
+  let tp = 0, tr = 0, fuera = 0, noHechos = 0; const filas = [], copia = [];
+  let grupo = null, gp = 0, gr = 0;
+  const cierre = () => { if (grupo !== null) filas.push(h('tr', { class: 'total' }, td('Total ' + GRUPO[grupo].split(' · ')[0].toLowerCase(), 'l'), td(''), td(n1(gp)), td(''), td(n1(gr)), td(n1(gr - gp)), td(gp > 0 ? pct(gr / gp) : '—'), td(''))); };
+  for (const pid of ids) {
+    const pl = P.get(pid), re = Rm.get(pid) || { picadas: 0, tandas: 0, kg: 0 };
+    const g = pl ? pl.modo : cfg(pid).modo;
+    if (g !== grupo) { cierre(); grupo = g; gp = 0; gr = 0; filas.push(h('tr', { class: 'grupo' }, h('td', { colspan: 8 }, GRUPO[g]))); }
+    const kp = pl ? Number(pl.kg) : 0, kr = re.kg;
+    tp += kp; tr += kr; gp += kp; gr += kr;
+    if (!pl && kr > 0) fuera++; if (pl && !(kr > 0)) noHechos++;
+    const planTxt = pl ? num2(Number(pl.cantidad)) + ' ' + (Number(pl.cantidad) === 1 ? { picadas: 'picada', tandas: 'tanda', kg: 'kilo' }[pl.modo] : MODO[pl.modo].toLowerCase()) : '—';
+    const realTxt = re.picadas ? num2(re.picadas) + ' picadas' : re.tandas ? re.tandas + (re.tandas === 1 ? ' tanda' : ' tandas') : '—';
+    const [et, cl] = estadoCumpl(kp, kr);
+    filas.push(h('tr', {}, td(nomProd(pid), 'l'), td(planTxt), td(kp ? n1(kp) : '—'), td(realTxt), td(kr ? n1(kr) : '—'), td(kp || kr ? (Math.abs(kr - kp) < 0.05 ? '0,0' : n1(kr - kp)) : '—', kr - kp < -0.05 && kp ? 'bad' : ''), td(kp > 0 ? pct(kr / kp) : '—'), h('td', { class: 'l' }, h('span', { class: 'chip ' + cl }, et))));
+    copia.push([nomProd(pid), planTxt, num2(kp), realTxt, num2(kr), num2(kr - kp), kp > 0 ? num2(kr / kp * 100) : '', et]);
+  }
+  cierre();
+  poner($('#rsBody'), ids.length ? filas : vacioFila(8, avisoRs || 'Esa semana no tiene producción planificada ni cargada en planta.'));
+  RS = copia;
+  poner($('#rsKpis'),
+    kpi('Kilos planificados', n1(tp), plan.length ? plan.length + ' productos' : 'Sin plan cargado'),
+    kpi('Kilos producidos', n1(tr), avisoRs || (ops.length + ' cargas en planta')),
+    kpi('Cumplimiento', tp > 0 ? pct(tr / tp) : '—', 'Kilos producidos ÷ planificados', tp > 0 ? (tr / tp >= 0.95 ? 'ok' : tr / tp < 0.8 ? 'bad' : '') : ''),
+    kpi('Fuera de lo previsto', fuera + noHechos, noHechos + ' no se hicieron · ' + fuera + ' sin plan', fuera + noHechos ? 'bad' : ''));
+  // materia prima: plan contra lo producido, por fórmula
+  const cP = calcular(plan.map((r) => [r.producto, { modo: r.modo, cantidad: Number(r.cantidad), kg: Number(r.kg) }]));
+  const cR = calcular([...Rm].map(([pid, x]) => [pid, { modo: 'kg', cantidad: x.kg, kg: x.kg }]));
+  const mids = [...new Set([...cP.nec.keys(), ...cR.nec.keys()])].map((mid) => ({ mid, m: PROD.matDe(mid) || { nombre: mid, unidad: 'kg', categoria: 'Materias primas' }, p: (cP.nec.get(mid) || {}).total || 0, r: (cR.nec.get(mid) || {}).total || 0 }))
+    .sort((a, b) => ordenCat(a.m.categoria) - ordenCat(b.m.categoria) || a.m.categoria.localeCompare(b.m.categoria, 'es') || b.p - a.p);
+  let cat = null; const mf = [];
+  for (const x of mids) {
+    if (x.m.categoria !== cat) { cat = x.m.categoria; mf.push(h('tr', { class: 'grupo' }, h('td', { colspan: 4 }, cat))); }
+    mf.push(h('tr', {}, td(x.m.nombre + ' (' + x.m.unidad + ')', 'l'), td(nU(x.p, x.m.unidad)), td(nU(x.r, x.m.unidad)), td(nU(x.r - x.p, x.m.unidad), x.r - x.p < -0.05 ? 'bad' : '')));
+  }
+  poner($('#rsMpBody'), mf.length ? mf : vacioFila(4, 'Sin datos para esa semana.'));
+  // últimas 8 semanas
+  const sems = []; for (let i = 7; i >= 0; i--) sems.push(sumarDias(hoyL, -7 * i));
+  const pk = new Map(); for (const r of planes) pk.set(r.semana, (pk.get(r.semana) || 0) + Number(r.kg));
+  const rk = new Map(); for (const o of REAL_HIST) { const s2 = lunesDe(String(o.dia).slice(0, 10)); rk.set(s2, (rk.get(s2) || 0) + kgOp(o)); }
+  const max = Math.max(1, ...sems.map((s2) => Math.max(pk.get(s2) || 0, rk.get(s2) || 0)));
+  poner($('#rsHist'), h('div', { class: 'ley' }, h('span', {}, h('i', { style: 'background:var(--dusk)' }), 'Planificado'), h('span', {}, h('i', { style: 'background:var(--acc)' }), 'Producido')),
+    h('div', { class: 'hist' }, sems.map((s2) => { const a = pk.get(s2) || 0, b = rk.get(s2) || 0;
+      const el = h('div', { class: 'sem' + (s2 === SEMR ? ' act' : ''), tabindex: 0, title: 'Plan ' + n1(a) + ' kg · producido ' + n1(b) + ' kg' },
+        h('span', { class: 'mut' }, ddmm(s2) + (s2 === hoyL ? ' (en curso)' : '')),
+        h('div', { class: 'barras' }, h('div', { class: 'b p', style: 'width:' + (a / max * 100) + '%' }), h('div', { class: 'b r', style: 'width:' + (b / max * 100) + '%' })),
+        h('span', { class: 'pc' }, a > 0 ? pct(b / a) : '—'));
+      el.onclick = () => { SEMR = s2; dibReal(); }; el.onkeydown = (e) => { if (e.key === 'Enter') el.onclick(); };
+      return el; })));
+}
+$('#rsCopiar').onclick = () => { if (!RS || !RS.length) return; copiar([['Producto', 'Planificado', 'Kg plan', 'Producido', 'Kg real', 'Diferencia kg', 'Cumplimiento %', 'Estado'], ...RS]); };
 
 // =====================================================================
 // STOCK DE INSUMOS
@@ -875,20 +1043,21 @@ function apiDemo() {
     M('HIN', 'Hinojo', 'kg', 'Especias y aditivos'), M('FOS', 'Fosfato', 'kg', 'Especias y aditivos'), M('CAR', 'Carragenina', 'kg', 'Especias y aditivos'), M('ERI', 'Eritorbato', 'kg', 'Especias y aditivos'),
     M('T50', 'Tripa colágeno 50 mm', 'metros', 'Tripas y envoltorios'), M('T38', 'Tripa colágeno 38 mm', 'metros', 'Tripas y envoltorios'), M('TNA', 'Tripa natural', 'metros', 'Tripas y envoltorios'),
     M('BCO', 'Bolsa de cocción', 'unidades', 'Tripas y envoltorios')];
-  const P = (id, nombre, familia) => ({ id, nombre, familia });
-  const productos = [P('SM', 'Salame milán', 'Seco común'), P('SF', 'Salamín picado fino', 'Seco común'), P('SOP', 'Soppressata', 'Seco premium'), P('PEP', 'Pepperoni', 'Seco premium'),
-    P('LON', 'Longaniza', 'Seco común'), P('FUE', 'Fuet', 'Seco premium'), P('MOR', 'Mortadela', 'Bochas'), P('JC', 'Jamón cocido', 'Inyección/jamonería'),
-    P('PC', 'Paleta cocida', 'Inyección/jamonería'), P('LA', 'Lomo ahumado', 'Inyección/jamonería'), P('PA', 'Panceta ahumada', 'Salazones'), P('PAP', 'Papilla', 'Otros'), P('EMU', 'Emulsión de cuero', 'Otros')];
+  const P = (id, nombre, circuito, kg_picada) => ({ id, nombre, circuito, kg_picada, activo: true });
+  const productos = [P('SM', 'Salame milán', 'seco', 70), P('SF', 'Salamín picado fino', 'seco', 70), P('SOP', 'Soppressata', 'seco', 70), P('PEP', 'Pepperoni', 'seco', 70),
+    P('LON', 'Longaniza', 'seco', 70), P('FUE', 'Fuet', 'seco', 70), P('MOR', 'Mortadela', 'mixto', 70), P('JC', 'Jamón cocido', 'cocido', null),
+    P('PC', 'Paleta cocida', 'cocido', null), P('LA', 'Lomo ahumado', 'cocido', null), P('PA', 'Panceta ahumada', 'cocido', null), P('PAP', 'Papilla', 'semi', 70), P('EMU', 'Emulsión de cuero', 'semi', 70)];
   const seco = (pal, toc, extra) => [['PAL', pal], ['TOC', toc], ['PAP', 3.2], ['EMU', 3.2], ['SAL', 1.9], ['NIT', 0.2], ['DEX', 0.35], ['PIM', 0.15], ['AJO', 0.08], ...extra];
   const F0 = {
     SM: seco(51, 12.6, [['T50', 48]]), SF: seco(50, 13.6, [['T38', 95]]), SOP: seco(49, 14.6, [['PAR', 0.25], ['TNA', 40]]), PEP: seco(50, 13.6, [['PAR', 0.6], ['T38', 90]]),
     LON: seco(48, 15.6, [['HIN', 0.12], ['TNA', 110]]), FUE: seco(52, 11.6, [['TNA', 120]]), MOR: [['REC', 45], ['TOC', 18], ['EMU', 5], ['SAL', 1.6], ['NIT', 0.2], ['FOS', 0.3], ['PIM', 0.1], ['T50', 20]],
-    JC: [['JAM', 500], ['SAL', 9], ['NIT', 1], ['FOS', 2.5], ['CAR', 3], ['ERI', 0.3], ['DEX', 4], ['BCO', 105]], PC: [['PAL', 500], ['SAL', 9], ['NIT', 1], ['FOS', 2.5], ['CAR', 3], ['DEX', 4], ['BCO', 100]],
-    LA: [['LOM', 100], ['SAL', 2], ['NIT', 0.2], ['DEX', 0.8], ['PIM', 0.2]], PA: [['PAN', 100], ['SAL', 3], ['NIT', 0.25], ['DEX', 0.6], ['PIM', 0.3]],
+    JC: [['JAM', 1, 'kg_carne'], ['BCO', 0.21, 'kg_carne'], ['SAL', 0.9, 'salmuera'], ['NIT', 0.1, 'salmuera'], ['FOS', 0.25, 'salmuera'], ['CAR', 0.3, 'salmuera'], ['ERI', 0.03, 'salmuera'], ['DEX', 0.4, 'salmuera']],
+    PC: [['PAL', 1, 'kg_carne'], ['BCO', 0.2, 'kg_carne'], ['SAL', 0.9, 'salmuera'], ['NIT', 0.1, 'salmuera'], ['FOS', 0.25, 'salmuera'], ['CAR', 0.3, 'salmuera'], ['DEX', 0.4, 'salmuera']],
+    LA: [['LOM', 1, 'kg_carne'], ['SAL', 0.02, 'kg_carne'], ['NIT', 0.002, 'kg_carne'], ['DEX', 0.008, 'kg_carne'], ['PIM', 0.002, 'kg_carne']], PA: [['PAN', 1, 'kg_carne'], ['SAL', 0.03, 'kg_carne'], ['NIT', 0.0025, 'kg_carne'], ['DEX', 0.006, 'kg_carne'], ['PIM', 0.003, 'kg_carne']],
     PAP: [['REC', 62], ['SAL', 1.2]], EMU: [['CUE', 60]] };
-  const prod_formulas = Object.entries(F0).flatMap(([p, rs]) => rs.map(([m, c]) => ({ producto_id: p, materia_id: m, cantidad: c })));
+  const prod_formulas = Object.entries(F0).flatMap(([p, rs]) => rs.map(([m, c, base]) => ({ producto_id: p, materia_id: m, cantidad: c, base: base || 'picada' })));
   const stockKg = { PAL: 2350, REC: 410, TOC: 520, JAM: 1300, LOM: 90, PAN: 160, CUE: 140, SAL: 160, PIM: 3.5, AJO: 1.2, NIT: 14, DEX: 30, PAR: 1.1, HIN: 0.4, FOS: 9, CAR: 6, ERI: 1.5, T50: 2600, T38: 900, TNA: 3400, BCO: 540 };
-  const raw = { prod_productos: productos, prod_materias: materias, prod_formulas, prod_stock: Object.entries(stockKg).map(([materia_id, kg]) => ({ materia_id, ubicacion: 'varios', kg })) };
+  const raw = { prod_productos: productos, prod_materias: materias, prod_formulas, prod_stock: Object.entries(stockKg).map(([materia_id, kg]) => ({ materia_id, ubicacion: 'varios', kg })), cal_salmuera: [{ producto_id: 'JC', id: 1, estado: 'aprobada', kg_carne_por_salmuera: 50 }] };
   let dep = [{ id: 1, nombre: 'Empaque primario', orden: 1, activo: true }, { id: 2, nombre: 'Empaque secundario', orden: 2, activo: true }, { id: 3, nombre: 'Limpieza', orden: 3, activo: true }, { id: 4, nombre: 'Ropa y descartables', orden: 4, activo: true }];
   let insumos = [[1, 'Bolsas de vacío chicas', 'unidades', 3000], [1, 'Bolsas de vacío grandes', 'unidades', 2000], [1, 'Clips', 'cajas', 4], [1, 'Hilo de atar', 'rollos', 6], [1, 'Precintos', 'unidades', 5000],
     [2, 'Cajas de cartón grandes', 'unidades', 300], [2, 'Cajas de cartón chicas', 'unidades', 400], [2, 'Etiquetas', 'rollos', 10], [2, 'Cinta de embalar', 'rollos', 12],
@@ -901,14 +1070,29 @@ function apiDemo() {
     rec.push({ id: ++rid, fecha, deposito_id: d.id, contado_por: quien, comentario: null });
     insumos.forEach((i, k) => { if (i.deposito_id === d.id) items.push({ recuento_id: rid, insumo_id: i.id, cantidad: cs[k] }); });
   }
-  let cfgRows = [{ producto: 'JC', modo: 'tandas', kg_unidad: 500, kg_base: 500, en_plan: true }, { producto: 'PC', modo: 'tandas', kg_unidad: 500, kg_base: 500, en_plan: true },
-    { producto: 'LA', modo: 'kg', kg_unidad: 1, kg_base: 100, en_plan: true }, { producto: 'PA', modo: 'kg', kg_unidad: 1, kg_base: 100, en_plan: true },
-    { producto: 'PAP', modo: 'picadas', kg_unidad: 70, kg_base: 70, en_plan: false }, { producto: 'EMU', modo: 'picadas', kg_unidad: 70, kg_base: 70, en_plan: false }];
+  let cfgRows = [];
   let min = [{ materia: 'PAL', minimo: 1500 }, { materia: 'TOC', minimo: 400 }, { materia: 'REC', minimo: 300 }, { materia: 'JAM', minimo: 1000 }, { materia: 'LOM', minimo: 100 }, { materia: 'PAN', minimo: 100 },
     { materia: 'SAL', minimo: 100 }, { materia: 'PIM', minimo: 3 }, { materia: 'NIT', minimo: 10 }, { materia: 'DEX', minimo: 20 }, { materia: 'T38', minimo: 1000 }, { materia: 'T50', minimo: 1500 }, { materia: 'TNA', minimo: 2000 }, { materia: 'BCO', minimo: 400 }];
   const sem0 = proximoLunes(), semAnt = sumarDias(sem0, -7);
-  let plan = [['SM', 'picadas', 6], ['SF', 'picadas', 8], ['SOP', 'picadas', 3], ['PEP', 'picadas', 4], ['LON', 'picadas', 2], ['FUE', 'picadas', 2], ['MOR', 'picadas', 3], ['JC', 'tandas', 2], ['PC', 'tandas', 1], ['LA', 'kg', 180], ['PA', 'kg', 250]]
-    .flatMap(([p, m, c]) => [{ semana: semAnt, producto: p, modo: m, cantidad: c }, { semana: sem0, producto: p, modo: m, cantidad: p === 'SF' ? 10 : c }]);
+  const BASEPLAN = [['SM', 'picadas', 6], ['SF', 'picadas', 8], ['SOP', 'picadas', 3], ['PEP', 'picadas', 4], ['LON', 'picadas', 2], ['FUE', 'picadas', 2], ['MOR', 'picadas', 3], ['JC', 'tandas', 2], ['PC', 'tandas', 1], ['LA', 'kg', 180], ['PA', 'kg', 250]];
+  const kgP = (m, c) => (m === 'picadas' ? c * 70 : m === 'tandas' ? c * 500 : c);
+  let seed = 7; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  let plan = [], ops = [];
+  for (let w = -9; w <= 0; w++) {
+    const sem = sumarDias(sem0, 7 * w);
+    for (const [p, m, c0] of BASEPLAN) {
+      const c = p === 'SF' && w === 0 ? 10 : c0;
+      plan.push({ semana: sem, producto: p, modo: m, cantidad: c, kg: kgP(m, c) });
+      if (sem >= sem0) continue;
+      // lo producido: alrededor del plan, repartido en los días de la semana
+      const f = 0.7 + rnd() * 0.45, dia = (k) => sumarDias(sem, Math.min(5, k));
+      if (m === 'picadas') { const n = Math.max(0, Math.round(c * f)); for (let k = 0; k < n; k++) ops.push({ tipo: 'picada', producto_id: p, cantidad: 1, kg: 70, dia: dia(k % 5) }); }
+      else if (m === 'tandas') { const n = Math.max(0, Math.round(c * f)); for (let k = 0; k < n; k++) { const kg = 480 + Math.round(rnd() * 40); ops.push({ tipo: 'tanda', producto_id: p, cantidad: Math.round(kg / 48), kg, kg_carne: kg, dia: dia(k + 1) }); } }
+      else { const kg = Math.round(c * f); ops.push({ tipo: 'tanda', producto_id: p, cantidad: 1, kg, kg_carne: kg, dia: dia(2) }); }
+    }
+  }
+  ops.push({ tipo: 'picada', producto_id: 'PEP', cantidad: 2, kg: 140, dia: sumarDias(semAnt, 3) });
+  ops = ops.filter((o) => o.dia <= HOY());
   let ultPlan = new Date(Date.now() - 864e5).toISOString();
   const vista = () => insumos.map((i) => {
     const cs = items.filter((x) => x.insumo_id === i.id).map((x) => ({ ...x, r: rec.find((r) => r.id === x.recuento_id) })).sort((a, b) => (b.r.fecha + String(b.r.id).padStart(6, '0')).localeCompare(a.r.fecha + String(a.r.id).padStart(6, '0')));
@@ -922,6 +1106,8 @@ function apiDemo() {
     base: async () => { await espera(); return { dep: [...dep].sort((a, b) => a.orden - b.orden), ins: vista(), cfg: cfgRows, min, prod: raw,
       rec: [...rec].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id).slice(0, 30).map((r) => ({ ...r, items: items.filter((x) => x.recuento_id === r.id).length })), ultPlan }; },
     plan: async (s2) => plan.filter((r) => r.semana === s2),
+    planes: async (a, b) => plan.filter((r) => r.semana >= a && r.semana <= b),
+    real: async (a, b) => ops.filter((o) => o.dia >= a && o.dia <= b),
     guardarPlan: async (s2, its) => { plan = plan.filter((r) => r.semana !== s2).concat(its.map((x) => ({ ...x, semana: s2 }))); ultPlan = new Date().toISOString(); return its.length; },
     guardarRecuento: async (o) => { rec.push({ id: ++rid, fecha: o.fecha, deposito_id: o.deposito_id, contado_por: o.contado_por || null, comentario: o.comentario || null }); o.items.forEach((x) => items.push({ recuento_id: rid, ...x })); return rid; },
     guardarIngreso: async (o) => { ing.push(o); },
