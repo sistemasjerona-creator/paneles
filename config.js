@@ -17,14 +17,14 @@ window.PANELES = [
   {id: 'mantenimiento', nombre: 'Mantenimiento', grupo: 'Planta',         icono: 'tool',               desc: 'Equipos, preventivo, órdenes de trabajo',             archivo: 'mantenimiento.html', roles: ['direccion','produccion','mantenimiento','frio','encargado_mant']},
   {id: 'calidad',       nombre: 'Calidad',       grupo: 'Planta',         icono: 'shield-check',       desc: 'Fórmulas y costos, nitrito y nitrato, termómetros',            archivo: 'calidad.html',       roles: ['direccion','calidad','produccion']},
   {id: 'fichadas',      nombre: 'Fichador',      grupo: 'Personal',       icono: 'clock-check',        desc: 'Quién vino, a qué hora llegó y se fue, correcciones, empleados y turnos', archivo: 'fichadas.html', roles: ['direccion','rrhh','produccion']},
-  {id: 'rrhh',          nombre: 'RRHH',          grupo: 'Personal',       icono: 'users',              desc: 'Legajos, asistencia, vacaciones, pedidos',            archivo: 'rrhh.html',          roles: ['direccion','rrhh']},
+  {id: 'rrhh',          nombre: 'RRHH',          grupo: 'Personal',       icono: 'users',              desc: 'Novedades, vacaciones, presentismo, horas extra, quincena, sábados y legajos', archivo: 'rrhh.html', roles: ['direccion','rrhh','produccion']},
   {id: 'fichador',      nombre: 'Tablet fichador', grupo: 'Personal',     icono: 'fingerprint',        desc: 'Pantalla de la tablet: entrada y salida con PIN y foto', archivo: 'fichador.html',   roles: ['tablet','rrhh']},
   {id: 'maestros',      nombre: 'Maestros',      grupo: 'Configuración',  icono: 'database',           desc: 'Clientes, vendedores, empleados y demás listas',     archivo: 'maestros.html',      roles: ['direccion','administracion','rrhh']},
   {id: 'usuarios',      nombre: 'Usuarios',      grupo: 'Configuración',  icono: 'user-cog',           desc: 'Usuarios, perfiles y accesos a cada módulo',          archivo: 'usuarios.html',      roles: ['direccion']},
   {id: 'propuestas',    nombre: 'Propuestas',    grupo: 'Configuración',  icono: 'bulb',               desc: 'Propuestas de mejora que mandan los usuarios con el botón 💡', archivo: 'propuestas.html', roles: ['direccion']}
 ];
 // Paneles ya publicados (los demás se muestran como "Próximamente")
-window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento', 'fichadas', 'fichador', 'produccion', 'planta', 'compras', 'propuestas', 'calidad'];
+window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento', 'fichadas', 'fichador', 'produccion', 'planta', 'compras', 'propuestas', 'calidad', 'rrhh'];
 
 // Solapas de cada módulo, para la grilla de Configuración → Usuarios → Perfiles y accesos.
 // "todos": muestra datos de todos los vendedores (al perfil Vendedor se le avisa).
@@ -109,6 +109,20 @@ window.SOLAPAS = {
     {id: 'planillas', nombre: 'Planillas de recuento',  desc: 'Imprimir una hoja por depósito para el recuento semanal'},
     {id: 'config',    nombre: 'Configurar',             desc: 'Depósitos, insumos, mínimos y cómo se carga cada producto'}
   ],
+  rrhh: [
+    {id: 'novedades',   nombre: 'Novedades',             desc: 'Vacaciones, licencias, ausencias y suspensiones, con su aprobación'},
+    {id: 'presentismo', nombre: 'Presentismo',           desc: 'Quién mantiene el premio del mes, quién lo perdió y por qué'},
+    {id: 'extras',      nombre: 'Horas extra',           desc: 'Horas extra de la semana: aprobar y marcar pagadas'},
+    {id: 'quincena',    nombre: 'Quincena',              desc: 'Horas y novedades de lunes a viernes para el contador, y cierres'},
+    {id: 'sabados',     nombre: 'Sábados',               desc: 'Quién vino, quién faltó, cuánto hay que pagar y estadística. No va al contador'},
+    {id: 'legajos',     nombre: 'Legajos',               desc: 'Vacaciones de cada año, ropa y materiales entregados'},
+    {id: 'config',      nombre: 'Configurar',            desc: 'Tipos de novedad, reglas del premio, feriados y días no laborables'},
+    {id: 'cargar',       nombre: 'Cargar novedades',        accion: true, desc: 'Cargar y anular novedades'},
+    {id: 'aprobar_enc',  nombre: 'Visto del encargado',     accion: true, desc: 'Aprobar vacaciones como encargado de planta'},
+    {id: 'aprobar_rrhh', nombre: 'Visto de RRHH',           accion: true, desc: 'Aprobar vacaciones como RRHH'},
+    {id: 'justificar',   nombre: 'Justificar presentismo',  accion: true, desc: 'Justificar motivos del premio y cargar excesos de pausa'},
+    {id: 'sanciones',    nombre: 'Sanciones',               accion: true, desc: 'Ver y cargar apercibimientos y suspensiones (las aprueba dirección)'}
+  ],
   fichadas: [
     {id: 'ahora',  nombre: 'Ahora',                   desc: 'Cuántos están trabajando, quién llegó tarde y quién no vino'},
     {id: 'dia',    nombre: 'Día',                     desc: 'Entrada, salida y horas de cada uno, cualquier día (fotos solo RRHH y Dirección)'},
@@ -119,4 +133,4 @@ window.SOLAPAS = {
 };
 
 // Versión de los archivos: se cambia en cada actualización para que el navegador baje lo nuevo
-window.VERSION = '20261223q';
+window.VERSION = '20261224a';
