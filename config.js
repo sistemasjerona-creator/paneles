@@ -10,6 +10,7 @@ window.SB_CONFIG = {
 window.PANELES = [
   {id: 'finanzas',      nombre: 'Finanzas',      grupo: 'Administración', icono: 'report-money',       desc: 'Deuda de clientes y proveedores, bancos, cash flow', archivo: 'finanzas.html',      roles: ['direccion','administracion']},
   {id: 'ventas',        nombre: 'Ventas',        grupo: 'Administración', icono: 'chart-line',         desc: 'Ventas en kilos y pesos, clientes, vendedores',      archivo: 'ventas.html',        roles: ['direccion','administracion']},
+  {id: 'tesoreria',     nombre: 'Tesorería',     grupo: 'Administración', icono: 'cash',               desc: 'Pagos de la semana, bancos, personal y proveedores', archivo: 'tesoreria.html',     roles: ['direccion','administracion']},
   {id: 'compras',       nombre: 'Compras',       grupo: 'Administración', icono: 'shopping-cart',      desc: 'Necesidad de materia prima de la semana, stock y recuento de insumos',                     archivo: 'compras.html',       roles: ['direccion','administracion','compras']},
   {id: 'pedidos',       nombre: 'Pedidos',       grupo: 'Comercial',      icono: 'clipboard-list',     desc: 'Pedidos de los vendedores, clientes nuevos, despacho', archivo: 'pedidos.html',     roles: ['direccion','administracion','ventas','despacho']},
   {id: 'produccion',    nombre: 'Producción',    grupo: 'Planta',         icono: 'building-factory-2', desc: 'Lotes, cámaras, secaderos, rendimientos',            archivo: 'produccion.html',    roles: ['direccion','produccion','calidad']},
@@ -24,7 +25,7 @@ window.PANELES = [
   {id: 'propuestas',    nombre: 'Propuestas',    grupo: 'Configuración',  icono: 'bulb',               desc: 'Propuestas de mejora que mandan los usuarios con el botón 💡', archivo: 'propuestas.html', roles: ['direccion']}
 ];
 // Paneles ya publicados (los demás se muestran como "Próximamente")
-window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento', 'fichadas', 'fichador', 'produccion', 'planta', 'compras', 'propuestas', 'calidad', 'rrhh'];
+window.PANELES_LISTOS = ['finanzas', 'ventas', 'pedidos', 'usuarios', 'mantenimiento', 'fichadas', 'fichador', 'produccion', 'planta', 'compras', 'propuestas', 'calidad', 'rrhh', 'tesoreria'];
 
 // Solapas de cada módulo, para la grilla de Configuración → Usuarios → Perfiles y accesos.
 // "todos": muestra datos de todos los vendedores (al perfil Vendedor se le avisa).
@@ -77,6 +78,13 @@ window.SOLAPAS = {
     {id: 'cashflow',    nombre: 'Cash flow 13 semanas', todos: true, desc: 'Proyección semanal de cobranzas, pagos y saldo'},
     {id: 'cargar',      nombre: 'Cargar datos',   todos: true}
   ],
+  tesoreria: [
+    {id: 'hoy',      nombre: 'Hoy'},
+    {id: 'plan',     nombre: 'Plan de pagos y el mes'},
+    {id: 'banco',    nombre: 'Banco'},
+    {id: 'personal', nombre: 'Personal'},
+    {id: 'config',   nombre: 'Proveedores'}
+  ],
   produccion: [
     {id: 'plan',        nombre: 'Programa del cutter', desc: 'Cargar las picadas del día que la tablet del cutter va descontando'},
     {id: 'stock',       nombre: 'Stock',               desc: 'Stock calculado por cámara, secadero y lote'},
@@ -109,6 +117,7 @@ window.SOLAPAS = {
     {id: 'recuento',  nombre: 'Cargar recuento',        desc: 'Pasar al sistema la planilla de recuento de cada depósito'},
     {id: 'planillas', nombre: 'Planillas de recuento',  desc: 'Imprimir una hoja por depósito para el recuento semanal'},
     {id: 'real',      nombre: 'Plan vs real',           desc: 'Comparar la producción planificada de cada semana con lo producido en Producción'},
+    {id: 'recepfac',  nombre: 'Recepción vs factura',   desc: 'Controlar los kilos recibidos en la tablet contra las facturas de los proveedores'},
     {id: 'config',    nombre: 'Configurar',             desc: 'Depósitos, insumos, mínimos y cómo se carga cada producto'}
   ],
   rrhh: [
@@ -116,6 +125,7 @@ window.SOLAPAS = {
     {id: 'presentismo', nombre: 'Presentismo',           desc: 'Quién mantiene el premio del mes, quién lo perdió y por qué'},
     {id: 'extras',      nombre: 'Horas extra',           desc: 'Horas extra de la semana: aprobar y marcar pagadas'},
     {id: 'quincena',    nombre: 'Quincena',              desc: 'Horas y novedades de lunes a viernes para el contador, y cierres'},
+    {id: 'contador',    nombre: 'Del contador',          desc: 'Netos de quincena, SAC y vacaciones que manda el contador'},
     {id: 'sabados',     nombre: 'Sábados',               desc: 'Quién vino, quién faltó, cuánto hay que pagar y estadística. No va al contador'},
     {id: 'legajos',     nombre: 'Legajos',               desc: 'Vacaciones de cada año, ropa y materiales entregados'},
     {id: 'config',      nombre: 'Configurar',            desc: 'Tipos de novedad, reglas del premio, feriados y días no laborables'},
@@ -135,4 +145,4 @@ window.SOLAPAS = {
 };
 
 // Versión de los archivos: se cambia en cada actualización para que el navegador baje lo nuevo
-window.VERSION = '20261224c';
+window.VERSION = '20261228b';
