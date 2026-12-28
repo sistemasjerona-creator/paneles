@@ -145,4 +145,4 @@ window.SOLAPAS = {
 };
 
 // Versión de los archivos: se cambia en cada actualización para que el navegador baje lo nuevo
-window.VERSION = '20261228b';
+window.VERSION = '20261228c';
