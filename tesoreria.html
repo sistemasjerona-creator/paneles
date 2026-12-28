@@ -34,6 +34,9 @@
   .pie{border-top:1px solid var(--line);margin-top:auto;padding-top:8px;font-size:13px;display:grid;gap:2px}
   .pie div{display:flex;justify-content:space-between;gap:6px}.pie b{font-variant-numeric:tabular-nums}
   @media(max-width:1000px){.dias{grid-template-columns:minmax(0,1fr)}}
+  .combo{position:relative;display:block}.combo-lista{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--bg2);border:1px solid var(--line);border-radius:10px;max-height:240px;overflow:auto;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .combo-lista div{padding:8px 12px;cursor:pointer;color:var(--ink);font-size:15px}.combo-lista div:hover,.combo-lista div.act{background:var(--bg3)}
+  .combo-lista small{color:var(--mut);margin-left:6px}
   .perfil-ext{font-size:13px;color:var(--mut);margin-top:8px}.perfil-ext b{color:var(--ink)}.perfil-ext .bad{color:var(--bad)}
   #tPer td small{display:block;font-size:11px;color:var(--mut);font-weight:400}
   #tPer input{width:100px;min-height:32px;text-align:right;padding:2px 8px}
@@ -142,8 +145,14 @@
     <div class="card"><h2>Movimientos</h2>
       <div class="filtros"><select id="bCuenta" aria-label="Cuenta"><option value="">Todas las cuentas</option></select>
         <select id="bCat" aria-label="Categoría"><option value="">Todo</option></select>
-        <input id="bBus" type="search" placeholder="Buscar" aria-label="Buscar"><label class="sub">Desde <input type="date" id="bDesde"></label><span class="mut" id="bCant"></span></div>
+        <input id="bBus" type="search" placeholder="Buscar" aria-label="Buscar"><label class="chk sub"><input type="checkbox" id="bSin"> Solo sin asignar</label><label class="sub">Desde <input type="date" id="bDesde"></label><span class="mut" id="bCant"></span></div>
       <div class="scroll"><table><thead><tr><th>Fecha</th><th class="l">Cuenta</th><th class="l">Movimiento</th><th class="l">Es</th><th>Importe</th><th class="l">Plan</th></tr></thead><tbody id="tMov"></tbody></table></div>
+    </div>
+    <div class="card"><h2>Pagos sin asignar (<span id="saCant">0</span>)</h2>
+      <p class="nota">Egresos de los últimos 45 días que el sistema no sabe de quién son. Tocá "Asignar" y elegí la persona o el proveedor. Si el movimiento trae nombre o CUIT, queda recordado y los próximos extractos se asignan solos.</p>
+      <div class="filtros"><input id="saBus" type="search" placeholder="Buscar" aria-label="Buscar en sin asignar">
+        <select id="saTipo" aria-label="Qué mostrar"><option value="">Todos</option><option value="haberes">Sueldos y personas</option><option value="sin">Sin nombre</option></select></div>
+      <div class="scroll"><table><thead><tr><th>Fecha</th><th class="l">Cuenta</th><th class="l">Movimiento</th><th>Importe</th><th></th></tr></thead><tbody id="tSA"></tbody></table></div>
     </div>
     <div class="grid2"><div class="card"><h2>Gastos del banco</h2><div id="bGastos"></div></div><div class="card"><h2>Últimas cargas</h2><div id="bCargas"></div></div></div>
   </section>
@@ -184,8 +193,7 @@
 <!-- Diálogo: pago -->
 <dialog id="dPago"><form method="dialog" id="fPago">
   <h2 id="dPagoTit">Agregar pago</h2>
-  <label>A quién <input id="pgBen" list="lBen" placeholder="Elegí o escribí un nombre nuevo" autocomplete="off"></label>
-  <datalist id="lBen"></datalist>
+  <label>A quién <span class="combo"><input id="pgBen" placeholder="Escribí parte del nombre o uno nuevo" autocomplete="off"></span></label>
   <div class="dos"><label>Tipo <select id="pgTipo"><option value="proveedor">Proveedor</option><option value="servicio">Servicio</option><option value="impuesto">Impuesto</option><option value="personal">Personal</option><option value="otro">Otro</option></select></label>
     <label>Fecha <input type="date" id="pgFecha" required></label></div>
   <div class="dos"><label>Importe <input id="pgImp" inputmode="numeric" placeholder="Vacío = a definir"></label><label>Medio <select id="pgMedio"></select></label></div>
@@ -193,6 +201,17 @@
   <label class="chk"><input type="checkbox" id="pgPagado"> Ya está pagado</label>
   <p class="sub" id="pgNota"></p>
   <div class="bot"><button value="cancel" formnovalidate>Cancelar</button><button class="pri" id="pgOk" value="ok">Guardar</button></div>
+</form></dialog>
+
+<!-- Diálogo: asignar un movimiento -->
+<dialog id="dAsig"><form method="dialog" id="fAsig">
+  <h2>¿De quién es este pago?</h2>
+  <p id="asMov" class="sub" style="margin:0"></p>
+  <label>Persona o proveedor <span class="combo"><input id="asNom" placeholder="Escribí parte del nombre, por ejemplo susana" autocomplete="off" required></span></label>
+  <label>Tipo <select id="asTipo"><option value="personal">Personal</option><option value="proveedor">Proveedor</option><option value="servicio">Servicio</option><option value="impuesto">Impuesto</option><option value="otro">Otro</option></select></label>
+  <label class="chk"><input type="checkbox" id="asRec" checked> <span id="asRecTxt">Recordar</span></label>
+  <p class="sub" id="asNota" style="margin:0"></p>
+  <div class="bot"><button value="cancel" formnovalidate>Cancelar</button><button value="ignorar" formnovalidate>No es de nadie (prueba o error)</button><button class="pri" value="ok">Asignar</button></div>
 </form></dialog>
 
 <!-- Diálogo: proveedor -->
@@ -468,7 +487,7 @@ let pagoEdit = null, asignando = null;
 function abrirPago(p, fecha, nombre, nombreFin) {
   pagoEdit = p || null;
   $('#dPagoTit').textContent = p ? 'Cambiar pago' : 'Agregar pago';
-  $('#lBen').replaceChildren(...D.ben.filter((b) => b.activo).map((b) => new Option(b.nombre)));
+  cargarNombresRRHH();
   $('#pgBen').value = p ? nomPago(p) : nombre || ''; $('#pgBen').dataset.fin = nombreFin || '';
   $('#pgTipo').value = p ? p.tipo : 'proveedor'; $('#pgFecha').value = p ? p.fecha : fecha || hoy;
   $('#pgImp').value = p && p.importe != null ? Math.round(p.importe).toLocaleString('es-AR') : '';
@@ -651,7 +670,7 @@ function pintarBanco() {
   $('#bCuenta').replaceChildren(new Option('Todas las cuentas', ''), ...D.cuentas.map((c) => new Option(c.nombre, c.id)));
   if (!$('#bCat').options.length || $('#bCat').options.length < 2) $('#bCat').replaceChildren(new Option('Todo', ''), ...Object.entries(CAT_NOM).map(([k, v]) => new Option(v, k)));
   if (!$('#bDesde').value) $('#bDesde').value = U.sumarDias(hoy, -14);
-  filtrarMov();
+  filtrarMov(); pintarSinAsignar();
   const mes = hoy.slice(0, 7), g = {};
   for (const m of D.movs) if (m.categoria === 'banco' && String(m.fecha).slice(0, 7) === mes) { const k = /25\.?413|debito|credito/i.test(m.descripcion) ? 'Impuesto al cheque' : /sircreb|percep/i.test(m.descripcion) ? 'Retenciones de IIBB' : /costo del servicio/i.test(m.descripcion) ? 'Costo PVS' : 'Comisiones e IVA'; g[k] = (g[k] || 0) + n(m.importe); }
   $('#bGastos').innerHTML = Object.entries(g).map(([k, v]) => `<div class="fila"><span>${esc(k)}</span><span class="q">${esc(P(-v))}</span></div>`).join('') || '<p class="sub">Sin movimientos este mes.</p>';
@@ -659,23 +678,97 @@ function pintarBanco() {
 }
 function filtrarMov() {
   const cu = $('#bCuenta').value, ca = $('#bCat').value, qq = U.normNombre($('#bBus').value), de = $('#bDesde').value;
-  const f = D.movs.filter((m) => (!cu || m.cuenta_id == cu) && (!ca || m.categoria === ca) && (!de || m.fecha >= de) && (!qq || U.normNombre(m.descripcion + ' ' + (m.contraparte || '')).includes(qq))).sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : b.id - a.id));
+  const f = D.movs.filter((m) => (!cu || m.cuenta_id == cu) && (!ca || m.categoria === ca) && (!de || m.fecha >= de) && (!$('#bSin').checked || (m.importe < 0 && !m.beneficiario_id && !['banco', 'impuesto', 'transferencia'].includes(m.categoria))) && (!qq || U.normNombre(m.descripcion + ' ' + (m.contraparte || '')).includes(qq))).sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : b.id - a.id));
   $('#bCant').textContent = f.length + ' movimientos · entra ' + M(f.filter((m) => m.importe > 0).reduce((s, m) => s + n(m.importe), 0)) + ' · sale ' + M(-f.filter((m) => m.importe < 0).reduce((s, m) => s + n(m.importe), 0));
   $('#tMov').innerHTML = f.slice(0, 400).map((m) => { const p = m.pago_id && D.pagos.find((x) => x.id === m.pago_id), b = m.beneficiario_id && benDe(m.beneficiario_id);
     return `<tr><td>${esc(F(m.fecha))}</td><td class="l">${esc((D.cuentas.find((c) => c.id === m.cuenta_id) || {}).nombre || '')}</td><td class="l" style="white-space:normal;min-width:260px">${esc(b ? b.nombre : m.contraparte || m.descripcion)}<br><span class="sub">${esc(m.descripcion.slice(0, 90))}</span></td>
       <td class="l"><span class="chip">${esc(CAT_NOM[m.categoria] || m.categoria)}</span></td><td class="${m.importe < 0 ? 'bad' : 'ok'}">${esc(P(m.importe))}</td>
-      <td class="l">${p ? `<span class="chip ok">pago del ${esc(F(p.fecha))}${p.importe != null && Math.abs(n(p.importe) + n(m.importe)) > 1 ? ' · planeado ' + esc(P(p.importe)) : ''}</span>` : m.importe < 0 && !['banco', 'transferencia', 'impuesto'].includes(m.categoria) ? `<button class="x" data-asignar="${m.id}">${b ? 'Unir a un pago' : '¿A quién?'}</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="vacio">Sin movimientos.</td></tr>';
+      <td class="l">${p ? `<span class="chip ok">pago del ${esc(F(p.fecha))}${p.importe != null && Math.abs(n(p.importe) + n(m.importe)) > 1 ? ' · planeado ' + esc(P(p.importe)) : ''}</span>` : m.importe < 0 && !['banco', 'transferencia', 'impuesto'].includes(m.categoria) ? `<button class="x" data-asignar="${m.id}">${b ? 'Unir a un pago' : 'Asignar'}</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="vacio">Sin movimientos.</td></tr>';
 }
-['#bCuenta', '#bCat', '#bDesde'].forEach((s) => ($(s).onchange = filtrarMov)); $('#bBus').oninput = filtrarMov;
+['#bCuenta', '#bCat', '#bDesde', '#bSin'].forEach((s) => ($(s).onchange = filtrarMov)); $('#bBus').oninput = filtrarMov;
 // Asignar un egreso a un beneficiario: guarda su CUIT o alias y lo une con un pago planeado de esos días
-async function asignarMov(id) {
-  const m = D.movs.find((x) => x.id === id); let b = m.beneficiario_id && benDe(m.beneficiario_id);
-  if (!b) { abrirPago(null, m.fecha, m.contraparte || ''); $('#pgImp').value = Math.round(-m.importe).toLocaleString('es-AR'); $('#pgPagado').checked = true; $('#pgNota').textContent = 'Se guarda como pagado y, si el nombre es nuevo, se agrega con el CUIT del extracto.'; asignando = m; return; }
-  const p = D.pagos.find((x) => x.beneficiario_id === b.id && x.estado === 'planeado' && Math.abs(U.dias(x.fecha, m.fecha)) <= 6);
-  if (!p) { abrirPago(null, m.fecha, b.nombre); $('#pgImp').value = Math.round(-m.importe).toLocaleString('es-AR'); $('#pgPagado').checked = true; asignando = m; return; }
-  await sb.from('tes_pagos').update({ estado: 'pagado', importe_pagado: -m.importe, fecha_pagado: m.fecha, movimiento_id: m.id }).eq('id', p.id);
-  await sb.from('tes_movimientos').update({ pago_id: p.id }).eq('id', m.id); cargar();
+const IGNORAR = 'No es un pago (ignorar)';
+// Nombres para elegir: proveedores y personas cargadas, más las personas de los archivos del contador (RRHH)
+let NOMBRES_RRHH = null;
+async function cargarNombresRRHH() {
+  if (NOMBRES_RRHH) return NOMBRES_RRHH;
+  try { const r = await sb.rpc('tes_netos', { p_desde: U.sumarDias(hoy, -120), p_hasta: U.sumarDias(hoy, 31) }); NOMBRES_RRHH = [...new Set((r.data || []).map((x) => x.persona))]; } catch (e) { NOMBRES_RRHH = []; }
+  return NOMBRES_RRHH;
 }
+function opcionesNombres() {
+  const out = D.ben.filter((b) => b.activo && !esIgnorado(b)).map((b) => ({ v: b.nombre, d: TIPO_NOM[b.tipo] || '' }));
+  for (const nm of NOMBRES_RRHH || []) if (!out.some((o) => U.normNombre(o.v) === U.normNombre(nm))) out.push({ v: nm, d: 'Personal (contador)' });
+  return out.sort((a, b) => a.v.localeCompare(b.v));
+}
+// Desplegable propio: busca por cualquier parte del nombre ("susana" encuentra "Vera Susana del Carmen")
+function combo(inp, alElegir) {
+  const lista = document.createElement('div'); lista.className = 'combo-lista'; lista.hidden = true; inp.parentNode.append(lista);
+  let act = -1, vis = [];
+  const pintar = () => {
+    const q = U.normNombre(inp.value).split(' ').filter(Boolean);
+    vis = opcionesNombres().filter((o) => { const t = U.normNombre(o.v); return q.every((w) => t.includes(w)); }).slice(0, 40);
+    act = vis.length ? 0 : -1;
+    lista.innerHTML = vis.map((o, i) => `<div data-i="${i}" class="${i === act ? 'act' : ''}">${esc(o.v)}<small>${esc(o.d)}</small></div>`).join('') || (inp.value.trim() ? '<div style="cursor:default;color:var(--mut)">No está en la lista: se agrega como nuevo</div>' : '');
+    lista.hidden = !lista.innerHTML;
+  };
+  const elegir = (i) => { if (!vis[i]) return; inp.value = vis[i].v; lista.hidden = true; if (alElegir) alElegir(vis[i].v); };
+  inp.addEventListener('input', pintar); inp.addEventListener('focus', pintar);
+  inp.addEventListener('blur', () => setTimeout(() => (lista.hidden = true), 150));
+  inp.addEventListener('keydown', (e) => {
+    if (lista.hidden || !vis.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); act = (act + (e.key === 'ArrowDown' ? 1 : vis.length - 1)) % vis.length; [...lista.children].forEach((c, i) => c.classList.toggle('act', i === act)); lista.children[act].scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'Enter') { e.preventDefault(); elegir(act); }
+    else if (e.key === 'Escape') { lista.hidden = true; }
+  });
+  lista.addEventListener('mousedown', (e) => { const d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); elegir(+d.dataset.i); } });
+}
+const esIgnorado = (b) => b && U.normNombre(b.nombre) === U.normNombre(IGNORAR);
+let asMov = null;
+async function asignarMov(id) {
+  const m = D.movs.find((x) => x.id === id); if (!m) return; asMov = m;
+  const cta = (D.cuentas.find((c) => c.id === m.cuenta_id) || {}).nombre || '';
+  $('#asMov').textContent = FF(m.fecha) + ' · ' + cta + ' · ' + P(m.importe) + ' · ' + m.descripcion;
+  // Lista: proveedores cargados y las personas que vienen del contador (RRHH)
+  await cargarNombresRRHH();
+  const b = m.beneficiario_id && benDe(m.beneficiario_id);
+  $('#asNom').value = b && !esIgnorado(b) ? b.nombre : '';
+  $('#asTipo').value = b ? b.tipo : ['personal', 'proveedor', 'servicio', 'impuesto'].includes(m.categoria) ? m.categoria : (m.cuit && /^(20|23|24|27)/.test(m.cuit) ? 'personal' : 'proveedor');
+  const clave = m.cuit ? 'el CUIT ' + m.cuit : m.contraparte ? '"' + m.contraparte + '"' : null;
+  $('#asRec').checked = !!clave; $('#asRec').disabled = !clave;
+  $('#asRecTxt').textContent = clave ? 'Recordar: los movimientos con ' + clave + ' se asignan solos, también los que ya están cargados' : 'Recordar';
+  $('#asNota').textContent = clave ? '' : 'Este movimiento no trae nombre ni CUIT (por ejemplo "Pago de haberes"): se asigna solo este, y los próximos iguales hay que asignarlos acá.';
+  $('#dAsig').showModal();
+}
+$('#dAsig').onclose = async () => {
+  const rv = $('#dAsig').returnValue, m = asMov; asMov = null; if (!m || (rv !== 'ok' && rv !== 'ignorar')) return;
+  const nom = rv === 'ignorar' ? IGNORAR : $('#asNom').value.trim(); if (!nom) return;
+  const tipo = rv === 'ignorar' ? 'otro' : $('#asTipo').value;
+  let b = D.ben.find((x) => U.normNombre(x.nombre) === U.normNombre(nom));
+  if (!b) { const r = await sb.from('tes_beneficiarios').insert({ nombre: nom, tipo, medio: 'transferencia', fijo: false }).select().single(); if (r.error) return alerta(r.error); b = r.data; D.ben.push(b); }
+  const rec = rv === 'ok' && $('#asRec').checked;
+  if (rec) { const c = {}; if (m.cuit && !b.cuit) c.cuit = m.cuit; else if (!m.cuit && m.contraparte && !b.alias_banco) c.alias_banco = m.contraparte;
+    if (Object.keys(c).length) { const r = await sb.from('tes_beneficiarios').update(c).eq('id', b.id); if (r.error) return alerta(r.error); } }
+  // Este movimiento y, si se recuerda, los demás sin asignar con el mismo CUIT o el mismo nombre
+  const ids = [m.id].concat(rec ? D.movs.filter((x) => x.id !== m.id && !x.beneficiario_id && x.importe < 0 && ((m.cuit && x.cuit === m.cuit) || (!m.cuit && m.contraparte && x.contraparte === m.contraparte))).map((x) => x.id) : []);
+  const cat = rv === 'ignorar' ? 'otro' : tipo;
+  for (let i = 0; i < ids.length; i += 200) { const r = await sb.from('tes_movimientos').update({ beneficiario_id: b.id, categoria: cat }).in('id', ids.slice(i, i + 200)); if (r.error) return alerta(r.error); }
+  // Si había un pago planeado para ese proveedor en esos días, queda marcado como pagado
+  if (rv === 'ok') { const p = D.pagos.find((x) => x.beneficiario_id === b.id && x.estado === 'planeado' && Math.abs(U.dias(x.fecha, m.fecha)) <= 6);
+    if (p) { await sb.from('tes_pagos').update({ estado: 'pagado', importe_pagado: -m.importe, fecha_pagado: m.fecha, movimiento_id: m.id }).eq('id', p.id); await sb.from('tes_movimientos').update({ pago_id: p.id }).eq('id', m.id); } }
+  $('#sub').textContent = ids.length > 1 ? 'Asignados ' + ids.length + ' movimientos a ' + nom + '.' : 'Asignado a ' + nom + '.';
+  await cargar();
+};
+function pintarSinAsignar() {
+  const qq = U.normNombre($('#saBus').value), t = $('#saTipo').value, desde = U.sumarDias(hoy, -45);
+  const f = D.movs.filter((m) => m.importe < 0 && !m.beneficiario_id && m.fecha >= desde && !['banco', 'impuesto', 'transferencia'].includes(m.categoria)
+    && (!t || (t === 'sin' ? !m.contraparte && !m.cuit : m.categoria === 'personal' || (m.cuit && /^(20|23|24|27)/.test(m.cuit))))
+    && (!qq || U.normNombre(m.descripcion + ' ' + (m.contraparte || '')).includes(qq))).sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : a.importe - b.importe));
+  $('#saCant').textContent = f.length;
+  $('#tSA').innerHTML = f.slice(0, 300).map((m) => `<tr><td>${esc(F(m.fecha))}</td><td class="l">${esc((D.cuentas.find((c) => c.id === m.cuenta_id) || {}).nombre || '')}</td>
+    <td class="l" style="white-space:normal;min-width:260px">${m.contraparte ? '<b>' + esc(m.contraparte) + '</b><br>' : ''}<span class="sub">${esc(m.descripcion.slice(0, 100))}</span></td>
+    <td class="bad">${esc(P(m.importe))}</td><td><button class="x" data-asignar="${m.id}">Asignar</button></td></tr>`).join('') || '<tr><td colspan="5" class="vacio">No hay pagos sin asignar.</td></tr>';
+}
+$('#saBus').oninput = pintarSinAsignar; $('#saTipo').onchange = pintarSinAsignar;
 // ---------- PERSONAL ----------
 // A estas personas se les cuenta solo lo que manda el contador: lo pagado de más no se muestra (Ana: el extra lo arregla Nicolás aparte).
 const SIN_EXCEDENTE = ['ana cistaro'];
@@ -720,7 +813,7 @@ async function pintarPersonal() {
   const sinNombre = [];
   for (const m of D.movs) {
     if (!(m.importe < 0) || m.fecha < de || m.fecha > ha || ['banco', 'impuesto', 'transferencia', 'cobro'].includes(m.categoria)) continue;
-    const b = m.beneficiario_id && benDe(m.beneficiario_id);
+    const b = m.beneficiario_id && benDe(m.beneficiario_id); if (esIgnorado(b)) continue;
     const g = buscar(b ? b.nombre : m.contraparte || '', m.cuit) || (b ? buscar(m.contraparte || '', m.cuit) : null);
     if (g) g.pagos.push({ f: m.fecha, imp: -n(m.importe), cta: m.cuenta_id, emi: (D.cuentas.find((c) => c.id === m.cuenta_id) || {}).formato === 'santander_cu' });
     else if (m.categoria === 'personal' && !m.contraparte) sinNombre.push(m);
@@ -781,7 +874,8 @@ async function pintarPersonal() {
       ${ctas.map((c) => `<td>${esc(P(sum((g) => (g.porCta[c.id] ? g.porCta[c.id].imp : 0))))}</td>`).join('')}<td>${esc(P(sum((g) => (g.porCta.efe ? g.porCta.efe.imp : 0))))}</td>
       <td class="bad">${esc(P(sum((g) => g.fal)))}</td><td></td></tr>`); }
   const sn = sinNombre.reduce((a, m) => a - n(m.importe), 0);
-  $('#perSinNombre').innerHTML = sinNombre.length ? `<div class="aviso">Hay ${sinNombre.length} pagos de haberes sin nombre en el extracto (${esc(P(sn))}): ${esc(sinNombre.map((m) => F(m.fecha) + ' ' + P(-m.importe)).join(' · '))}. Si alguno es de una persona, asignalo en Banco con "¿A quién?".</div>` : '';
+  $('#perSinNombre').innerHTML = sinNombre.length ? `<div class="aviso noimp">Hay ${sinNombre.length} pagos de sueldos sin nombre en el extracto (${esc(P(sn))}). Tocá cada uno para decir de quién es, o "No es de nadie" si fue una prueba:
+    <div class="filtros">${sinNombre.map((m) => `<button type="button" class="x" data-asignar="${m.id}">${esc(F(m.fecha) + ' · ' + ((D.cuentas.find((c) => c.id === m.cuenta_id) || {}).nombre || '') + ' · ' + P(-m.importe))}</button>`).join('')}</div></div>` : '';
 }
 // Efectivo: lo escrito es el total en efectivo de esas fechas; se anota la diferencia como pago en efectivo de hoy
 document.addEventListener('change', async (e) => {
@@ -851,6 +945,9 @@ $('#pGuardar').onclick = async () => {
   for (const [clave, valor] of v) { const { error } = await sb.from('tes_param').upsert({ clave, valor }); if (error) return ($('#pRes').textContent = error.message); D.param[clave] = valor; }
   $('#pRes').textContent = 'Guardado.'; todo();
 };
+
+combo($('#asNom'), (v) => { const b = D.ben.find((x) => U.normNombre(x.nombre) === U.normNombre(v)); $('#asTipo').value = b ? b.tipo : 'personal'; });
+combo($('#pgBen'), () => notaBen());
 
 // ---------- Inicio ----------
 (async () => {
