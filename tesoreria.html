@@ -34,6 +34,18 @@
   .pie{border-top:1px solid var(--line);margin-top:auto;padding-top:8px;font-size:13px;display:grid;gap:2px}
   .pie div{display:flex;justify-content:space-between;gap:6px}.pie b{font-variant-numeric:tabular-nums}
   @media(max-width:1000px){.dias{grid-template-columns:minmax(0,1fr)}}
+  .perfil-ext{font-size:13px;color:var(--mut);margin-top:8px}.perfil-ext b{color:var(--ink)}.perfil-ext .bad{color:var(--bad)}
+  #tPer td small{display:block;font-size:11px;color:var(--mut);font-weight:400}
+  #tPer input{width:100px;min-height:32px;text-align:right;padding:2px 8px}
+  @media print{
+    body.imp-per .barra,body.imp-per .tabs,body.imp-per main>section:not(#t-personal),body.imp-per #t-personal .filtros,body.imp-per #t-personal .nota,body.imp-per #perSinNombre,body.imp-per .perfil-ext,body.imp-per .noimp,body.imp-per #sinSql{display:none!important}
+    body.imp-per{background:#fff;color:#000}body.imp-per *{color:#000!important;background:transparent!important;box-shadow:none!important}
+    body.imp-per .card{border:0;padding:0}body.imp-per .scroll{max-height:none;overflow:visible}
+    body.imp-per table{font-size:11px}body.imp-per th,body.imp-per td{padding:4px 5px;border-bottom:1px solid #999}
+    body.imp-per #tPer input{border:0;width:auto;font-size:11px}
+    body.imp-per .kpi{border:1px solid #999}
+    @page{size:landscape;margin:10mm}
+  }
   dialog{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:0;width:min(560px,94vw)}
   dialog::backdrop{background:rgba(0,0,0,.6)}
   dialog form{padding:18px;display:grid;gap:12px}
@@ -141,13 +153,15 @@
     <div class="card"><h2 id="perTit">Personal</h2>
       <div class="filtros"><label class="sub">Liquidaciones de <input type="month" id="perMes"></label>
         <label class="sub">Pagos desde <input type="date" id="perDesde"></label><label class="sub">hasta <input type="date" id="perHasta"></label></div>
-      <p class="nota">Lo que corresponde sale de los archivos del contador que se cargan en RRHH. Los pagos salen de los extractos (Emi, Santander, PVS y Provincia) y del efectivo anotado. Lo pagado desde la cuenta de Emi va primero al SAC; lo demás, primero a la quincena.</p>
+      <p class="nota">Lo que corresponde sale de los archivos del contador que se cargan en RRHH. Los pagos salen de los extractos (Emi, Santander, PVS y Provincia) y del efectivo anotado. Si uno o varios pagos suman justo un concepto, van a ese concepto; si no, lo pagado desde la cuenta de Emi va primero al SAC y lo demás primero a la quincena. En Efectivo escribí el total pagado en efectivo a cada uno.</p>
       <div class="aviso" id="perAviso" hidden>No hay archivos del contador cargados en RRHH para ese mes. Mientras tanto se ve solo lo pagado.</div>
       <div class="big" style="margin-top:12px">
         <div class="kpi"><div class="et">Le corresponde</div><div class="v" id="perCor">—</div><div class="s" id="perCorS"></div></div>
         <div class="kpi"><div class="et">Pagado</div><div class="v ok" id="perPag">—</div><div class="s">A cuenta de lo que corresponde</div></div>
         <div class="kpi"><div class="et">Falta pagar</div><div class="v bad" id="perFal">—</div><div class="s" id="perFalS"></div></div>
       </div>
+      <div class="filtros"><button type="button" id="perExcel">Descargar Excel</button><button type="button" id="perImprimir">Imprimir</button></div>
+      <div class="perfil-ext" id="perExt"></div>
       <div class="scroll"><table><thead id="hPer"></thead><tbody id="tPer"></tbody></table></div>
       <div id="perSinNombre"></div>
     </div>
@@ -669,25 +683,25 @@ const toks = (t) => U.normNombre(t).replace(/[^a-z\s]/g, ' ').split(/\s+/).filte
 // ¿Cuántas palabras del nombre coinciden? Los extractos cortan los nombres ("portillo guillermo dami"), así que vale el comienzo de la palabra
 const coincid = (a, b) => a.filter((x) => b.some((y) => x === y || (x.length >= 4 && y.length >= 4 && (x.startsWith(y) || y.startsWith(x))))).length;
 const etiqueta = (x) => x.tipo === 'sac' ? 'SAC' : x.tipo === 'quincena' ? (String(x.periodo).slice(8, 10) === '01' ? '1ª quincena' : '2ª quincena') : x.tipo === 'vacaciones' ? 'Vacaciones' : x.tipo === 'plan' ? 'Anotado en el plan' : x.tipo;
+let guardandoEfe = false, PER = null; // lo último calculado, para Excel e impresión
 async function pintarPersonal() {
   if (!$('#perMes').value) { $('#perMes').value = hoy.slice(0, 7); }
   const mes = $('#perMes').value, ini = mes + '-01', fin = U.sumarDias(mes + '-01', U.diasDelMes(mes) - 1);
   if (!$('#perDesde').value) { $('#perDesde').value = hoy.slice(0, 7) === mes && hoy.slice(8) < '16' ? ini : mes + '-16'; $('#perHasta').value = hoy; }
   const de = $('#perDesde').value, ha = $('#perHasta').value;
-  $('#perTit').textContent = 'Personal: liquidaciones de ' + ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][+mes.slice(5) - 1] + ' ' + mes.slice(0, 4);
+  const nomMes = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][+mes.slice(5) - 1] + ' ' + mes.slice(0, 4);
+  $('#perTit').textContent = 'Personal: liquidaciones de ' + nomMes;
   let netos = [];
   if (puede('personal')) { const r = await sb.rpc('tes_netos', { p_desde: ini, p_hasta: fin }); netos = r.data || []; }
   $('#perAviso').hidden = netos.length > 0;
+  // Hasta qué día hay extracto cargado de cada cuenta (si falta uno, los pagos de esa cuenta no aparecen)
+  const bancos = D.cuentas.filter((c) => c.activa && ['banco', 'billetera'].includes(c.tipo));
+  const ult = (c) => D.movs.filter((m) => m.cuenta_id === c.id).reduce((x, m) => (m.fecha > x ? m.fecha : x), '');
+  $('#perExt').innerHTML = 'Extractos cargados hasta: ' + bancos.map((c) => { const u = ult(c); return `<b>${esc(c.nombre)}</b> ` + (u ? esc(F(u)) : '<span class="bad">sin cargar</span>'); }).join(' · ') + '. Si falta uno, subilo en Banco.';
   // Personas y lo que les corresponde
   const gente = []; const cols = [];
   const persona = (nom) => { let g = gente.find((x) => U.normNombre(x.nom) === U.normNombre(nom)); if (!g) { g = { nom, t: toks(nom), deb: {}, pagos: [], cuits: new Set() }; gente.push(g); } return g; };
   for (const x of netos) { const lab = etiqueta(x); if (!cols.includes(lab)) cols.push(lab); const g = persona(x.persona); g.deb[lab] = (g.deb[lab] || 0) + n(x.neto); }
-  for (const p of D.pagos) if (p.tipo === 'personal' && p.estado !== 'anulado' && p.fecha >= de && p.fecha <= ha && p.beneficiario_id) {
-    const b = benDe(p.beneficiario_id); if (!b || U.normNombre(b.nombre) === 'sueldos') continue;
-    const g0 = buscar(b.nombre, b.cuit); if (g0 && Object.keys(g0.deb).some((k) => k !== 'Anotado en el plan')) continue;
-    const g = g0 || persona(b.nombre); const lab = 'Anotado en el plan'; if (!cols.includes(lab)) cols.push(lab); g.deb[lab] = (g.deb[lab] || 0) + n(p.importe ?? p.importe_pagado);
-  }
-  cols.sort((a, b) => ['SAC', '1ª quincena', '2ª quincena', 'Vacaciones'].indexOf(a) - ['SAC', '1ª quincena', '2ª quincena', 'Vacaciones'].indexOf(b));
   function buscar(nom, cuit) {
     if (cuit) { const g = gente.find((x) => x.cuits.has(cuit)); if (g) return g; }
     const t = toks(nom); if (t.length < 2) return null;
@@ -695,52 +709,107 @@ async function pintarPersonal() {
     if (!c.length || (c[1] && c[1][1] === c[0][1])) return null;
     if (cuit) c[0][0].cuits.add(cuit); return c[0][0];
   }
-  // Pagos: egresos de los extractos con nombre de persona, y lo pagado en efectivo anotado en el plan
+  for (const p of D.pagos) if (p.tipo === 'personal' && p.estado !== 'anulado' && p.medio !== 'efectivo' && p.fecha >= de && p.fecha <= ha && p.beneficiario_id) {
+    const b = benDe(p.beneficiario_id); if (!b || U.normNombre(b.nombre) === 'sueldos') continue;
+    const g0 = buscar(b.nombre, b.cuit); if (g0 && Object.keys(g0.deb).some((k) => k !== 'Anotado en el plan')) continue;
+    const g = g0 || persona(b.nombre); const lab = 'Anotado en el plan'; if (!cols.includes(lab)) cols.push(lab); g.deb[lab] = (g.deb[lab] || 0) + n(p.importe ?? p.importe_pagado);
+  }
+  const ORD = ['SAC', '1ª quincena', '2ª quincena', 'Vacaciones', 'Anotado en el plan'];
+  cols.sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
+  // Pagos: egresos de los extractos que son de una persona, más el efectivo anotado
   const sinNombre = [];
-  const cta = (id) => D.cuentas.find((c) => c.id === id) || {};
   for (const m of D.movs) {
     if (!(m.importe < 0) || m.fecha < de || m.fecha > ha || ['banco', 'impuesto', 'transferencia', 'cobro'].includes(m.categoria)) continue;
     const b = m.beneficiario_id && benDe(m.beneficiario_id);
     const g = buscar(b ? b.nombre : m.contraparte || '', m.cuit) || (b ? buscar(m.contraparte || '', m.cuit) : null);
-    if (g) g.pagos.push({ f: m.fecha, imp: -n(m.importe), de: cta(m.cuenta_id).nombre || '', emi: cta(m.cuenta_id).formato === 'santander_cu' });
+    if (g) g.pagos.push({ f: m.fecha, imp: -n(m.importe), cta: m.cuenta_id, emi: (D.cuentas.find((c) => c.id === m.cuenta_id) || {}).formato === 'santander_cu' });
     else if (m.categoria === 'personal' && !m.contraparte) sinNombre.push(m);
   }
   for (const p of D.pagos) if (p.tipo === 'personal' && p.estado === 'pagado' && !p.movimiento_id && (p.fecha_pagado || p.fecha) >= de && (p.fecha_pagado || p.fecha) <= ha) {
-    const b = benDe(p.beneficiario_id); const g = b && buscar(b.nombre, b.cuit); if (g) g.pagos.push({ f: p.fecha_pagado || p.fecha, imp: n(p.importe_pagado ?? p.importe), de: p.medio === 'efectivo' ? 'Efectivo' : p.medio, emi: false });
+    const b = benDe(p.beneficiario_id); const g = b && buscar(b.nombre, b.cuit); if (g) g.pagos.push({ f: p.fecha_pagado || p.fecha, imp: n(p.importe_pagado ?? p.importe), cta: 'efe', emi: false });
   }
-  // Reparto: lo de Emi va primero al SAC; lo demás primero a la quincena (y vacaciones), lo que sobra al resto
+  // Cuentas que se muestran: Emi, Santander y PVS siempre; las demás si tienen pagos
+  const ctas = bancos.filter((c) => ['santander_cu', 'santander', 'pvs'].includes(c.formato) || gente.some((g) => g.pagos.some((p) => p.cta === c.id)))
+    .sort((a, b) => ['santander_cu', 'santander', 'provincia', 'pvs'].indexOf(a.formato) - ['santander_cu', 'santander', 'provincia', 'pvs'].indexOf(b.formato));
+  const nomCta = (c) => (c.formato === 'santander_cu' ? 'Emi' : c.nombre);
+  // Reparto: un pago que coincide justo con un concepto va ahí; si no, lo de Emi primero al SAC y lo demás primero a la quincena
   let tCor = 0, tPag = 0, tFal = 0, nFal = 0;
   for (const g of gente) {
     g.pagos.sort((a, b) => (a.f < b.f ? -1 : 1));
     const resta = { ...g.deb }; let extra = 0;
+    // Primero, los pagos que juntos dan justo un concepto (por ejemplo, $ 500.000 en efectivo + $ 112.313 por PVS = el SAC)
+    const libres = g.pagos.slice(0, 12);
+    for (const c of cols) {
+      const obj = resta[c] || 0; if (obj <= 0) continue; const tol = Math.max(1000, obj * 0.002);
+      let mejor = null;
+      for (let mask = 1; mask < (1 << libres.length); mask++) {
+        let sum = 0, cant = 0; for (let i = 0; i < libres.length; i++) if (mask & (1 << i)) { if (libres[i].usado != null) { sum = -1; break; } sum += libres[i].imp; cant++; }
+        if (sum >= 0 && Math.abs(sum - obj) <= tol && (!mejor || cant < mejor.cant)) mejor = { mask, cant };
+      }
+      if (mejor) { for (let i = 0; i < libres.length; i++) if (mejor.mask & (1 << i)) libres[i].usado = libres[i].imp; resta[c] = 0; }
+    }
     for (const p of g.pagos) {
-      let x = p.imp; const justo = cols.find((c) => (resta[c] || 0) > 0 && Math.abs(resta[c] - x) <= Math.max(1000, resta[c] * 0.002)); // paga justo un concepto
+      if (p.usado != null) continue;
+      let x = p.imp; const justo = cols.find((c) => (resta[c] || 0) > 0 && Math.abs(resta[c] - x) <= Math.max(1000, resta[c] * 0.002));
       const orden = justo ? [justo, ...cols.filter((c) => c !== justo)] : p.emi ? ['SAC', ...cols.filter((c) => c !== 'SAC')] : [...cols.filter((c) => c !== 'SAC'), 'SAC'];
       let usado = 0;
       for (const k of orden) { if (x <= 0) break; const u = Math.min(x, resta[k] || 0); if (u > 0) { resta[k] -= u; x -= u; usado += u; } }
       p.usado = usado; extra += x;
     }
-    g.tope = SIN_EXCEDENTE.some((t) => coincid(toks(t), g.t) >= 2);
-    if (g.tope) { g.pagos = g.pagos.filter((p) => p.usado > 0).map((p) => ({ ...p, imp: p.usado })); extra = 0; }
+    if (SIN_EXCEDENTE.some((t) => coincid(toks(t), g.t) >= 2)) { g.pagos = g.pagos.filter((p) => p.usado > 0).map((p) => ({ ...p, imp: p.usado })); extra = 0; }
     g.resta = resta; g.extra = extra;
-    g.cor = Object.values(g.deb).reduce((a, b) => a + b, 0); g.fal = Object.values(resta).reduce((a, b) => a + b, 0); g.pag = g.cor - g.fal;
-    tCor += g.cor; tPag += g.pag; if (g.fal > 1000) { tFal += g.fal; nFal++; }
+    g.porCta = {}; for (const p of g.pagos) { const k = p.cta; (g.porCta[k] = g.porCta[k] || { imp: 0, f: [] }).imp += p.imp; g.porCta[k].f.push(F(p.f)); }
+    g.cor = Object.values(g.deb).reduce((a, b) => a + b, 0); g.fal = Object.values(resta).reduce((a, b) => a + b, 0);
+    g.pagTot = g.pagos.reduce((a, p) => a + p.imp, 0);
+    g.que = g.fal > 1000 ? cols.filter((c) => (resta[c] || 0) > 1000).map((c) => c + ' ' + P(resta[c])).join(' + ') : extra > 1000 ? 'Pagado de más ' + P(extra) : g.cor ? 'Al día' : 'Sin liquidación';
+    tCor += g.cor; tPag += g.cor - g.fal; if (g.fal > 1000) { tFal += g.fal; nFal++; }
   }
   gente.sort((a, b) => b.fal - a.fal || a.nom.localeCompare(b.nom));
+  PER = { gente, cols, ctas, nomCta, nomMes, de, ha, tCor, tPag, tFal };
   $('#perCor').textContent = tCor ? M(tCor) : '—'; $('#perCorS').textContent = cols.join(' · ') || 'Sin liquidaciones';
   $('#perPag').textContent = M(tPag); $('#perFal').textContent = tCor ? M(tFal) : '—'; $('#perFalS').textContent = nFal + ' personas con saldo';
-  $('#hPer').innerHTML = '<tr><th>Persona y pagos</th>' + cols.map((c) => `<th>${esc(c)}</th>`).join('') + '<th>Pagado</th><th>Falta</th><th class="l">Qué falta</th><th></th></tr>';
-  $('#tPer').innerHTML = gente.map((g) => {
-    const que = g.fal > 1000 ? cols.filter((c) => (g.resta[c] || 0) > 1000).map((c) => c + ' ' + P(g.resta[c])).join(' + ') : g.extra > 1000 ? 'Pagado de más: ' + P(g.extra) : g.cor ? 'Al día' : 'Sin liquidación cargada';
-    const det = g.pagos.map((p) => F(p.f) + ' ' + p.de + ' ' + P(p.imp)).join(' · ');
-    return `<tr><td class="l" style="white-space:normal;min-width:240px"><b>${esc(g.nom)}</b><br><span class="sub">${det ? esc(det) : 'Sin pagos en estas fechas'}</span></td>
-      ${cols.map((c) => `<td>${g.deb[c] ? esc(P(g.deb[c])) : '—'}</td>`).join('')}<td>${esc(P(g.pag + g.extra))}</td>
-      <td class="${g.fal > 1000 ? 'bad' : g.extra > 1000 ? 'warn' : 'ok'}">${g.fal > 1000 ? esc(P(g.fal)) : '0'}</td><td class="l ${g.fal > 1000 ? '' : 'sub'}">${esc(que)}</td>
-      <td><button class="x" data-efectivo="${esc(g.nom)}">+ Efectivo</button></td></tr>`;
-  }).join('') || `<tr><td colspan="${cols.length + 5}" class="vacio">Sin datos para esas fechas.</td></tr>`;
+  $('#hPer').innerHTML = '<tr><th>Persona</th>' + cols.map((c) => `<th>${esc(c)}</th>`).join('') + ctas.map((c) => `<th>Pagado ${esc(nomCta(c))}</th>`).join('')
+    + '<th>Efectivo</th><th>Falta</th><th class="l">Qué falta</th></tr>';
+  const celda = (x) => (x ? `${esc(P(x.imp))}<small>${esc(x.f.join(' · '))}</small>` : '—');
+  $('#tPer').innerHTML = gente.map((g, k) => `<tr><td class="l">${esc(g.nom)}</td>${cols.map((c) => `<td>${g.deb[c] ? esc(P(g.deb[c])) : '—'}</td>`).join('')}
+      ${ctas.map((c) => `<td>${celda(g.porCta[c.id])}</td>`).join('')}
+      <td><input data-efe="${esc(g.nom)}" inputmode="numeric" value="${g.porCta.efe ? Math.round(g.porCta.efe.imp).toLocaleString('es-AR') : ''}" placeholder="0" aria-label="Efectivo pagado a ${esc(g.nom)}"></td>
+      <td class="${g.fal > 1000 ? 'bad' : g.extra > 1000 ? 'warn' : 'ok'}">${g.fal > 1000 ? esc(P(g.fal)) : '0'}</td><td class="l ${g.fal > 1000 ? '' : 'sub'}">${esc(g.que)}</td></tr>`).join('')
+    || `<tr><td colspan="${cols.length + ctas.length + 4}" class="vacio">Sin datos para esas fechas.</td></tr>`;
+  if (gente.length) { const sum = (f) => gente.reduce((a, g) => a + f(g), 0);
+    $('#tPer').insertAdjacentHTML('beforeend', `<tr style="font-weight:600"><td class="l">TOTAL</td>${cols.map((c) => `<td>${esc(P(sum((g) => g.deb[c] || 0)))}</td>`).join('')}
+      ${ctas.map((c) => `<td>${esc(P(sum((g) => (g.porCta[c.id] ? g.porCta[c.id].imp : 0))))}</td>`).join('')}<td>${esc(P(sum((g) => (g.porCta.efe ? g.porCta.efe.imp : 0))))}</td>
+      <td class="bad">${esc(P(sum((g) => g.fal)))}</td><td></td></tr>`); }
   const sn = sinNombre.reduce((a, m) => a - n(m.importe), 0);
   $('#perSinNombre').innerHTML = sinNombre.length ? `<div class="aviso">Hay ${sinNombre.length} pagos de haberes sin nombre en el extracto (${esc(P(sn))}): ${esc(sinNombre.map((m) => F(m.fecha) + ' ' + P(-m.importe)).join(' · '))}. Si alguno es de una persona, asignalo en Banco con "¿A quién?".</div>` : '';
 }
+// Efectivo: lo escrito es el total en efectivo de esas fechas; se anota la diferencia como pago en efectivo de hoy
+document.addEventListener('change', async (e) => {
+  const k = e.target.dataset.efe; if (k == null || !PER || guardandoEfe) return;
+  const g = PER.gente.find((x) => x.nom === k); if (!g) return; const antes = g.porCta.efe ? g.porCta.efe.imp : 0, dif = (num(e.target.value) || 0) - antes;
+  if (Math.abs(dif) < 1) return;
+  let b = D.ben.find((x) => U.normNombre(x.nombre) === U.normNombre(g.nom));
+  if (!b) { const r = await sb.from('tes_beneficiarios').insert({ nombre: g.nom, tipo: 'personal', medio: 'efectivo' }).select().single(); if (r.error) return alerta(r.error); b = r.data; D.ben.push(b); }
+  const f = hoy > PER.ha ? PER.ha : hoy;
+  guardandoEfe = true;
+  try { const { error } = await sb.from('tes_pagos').insert({ fecha: f, beneficiario_id: b.id, tipo: 'personal', importe: dif, importe_pagado: dif, fecha_pagado: f, medio: 'efectivo', estado: 'pagado', origen: 'manual', comentario: 'Efectivo cargado en Personal' });
+    if (error) return alerta(error); await cargar(); await pintarPersonal(); } finally { guardandoEfe = false; }
+});
+$('#perExcel').onclick = async () => {
+  if (!PER) return; await leerLibreria();
+  const { gente, cols, ctas, nomCta } = PER;
+  const enc = ['Persona', ...cols, ...ctas.flatMap((c) => ['Pagado ' + nomCta(c), 'Fechas ' + nomCta(c)]), 'Efectivo', 'Total pagado', 'Falta', 'Qué falta'];
+  const filas = gente.map((g) => [g.nom, ...cols.map((c) => g.deb[c] || 0), ...ctas.flatMap((c) => [g.porCta[c.id] ? Math.round(g.porCta[c.id].imp) : 0, g.porCta[c.id] ? g.porCta[c.id].f.join(', ') : '']),
+    g.porCta.efe ? Math.round(g.porCta.efe.imp) : 0, Math.round(g.pagTot), Math.round(g.fal), g.que]);
+  const tot = ['TOTAL', ...cols.map((c) => gente.reduce((a, g) => a + (g.deb[c] || 0), 0)), ...ctas.flatMap((c) => [gente.reduce((a, g) => a + (g.porCta[c.id] ? g.porCta[c.id].imp : 0), 0), '']),
+    gente.reduce((a, g) => a + (g.porCta.efe ? g.porCta.efe.imp : 0), 0), gente.reduce((a, g) => a + g.pagTot, 0), gente.reduce((a, g) => a + g.fal, 0), ''];
+  const ws = XLSX.utils.aoa_to_sheet([['Personal: liquidaciones de ' + PER.nomMes + ' · pagos del ' + FF(PER.de) + ' al ' + FF(PER.ha)], [], enc, ...filas, tot]);
+  ws['!cols'] = enc.map((h, i) => ({ wch: i === 0 ? 30 : /Fechas|Qué/.test(h) ? 28 : 13 }));
+  for (const ref of Object.keys(ws)) if (ref[0] !== '!' && typeof ws[ref].v === 'number') ws[ref].z = '#,##0';
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Personal');
+  XLSX.writeFile(wb, 'Personal ' + PER.nomMes + '.xlsx');
+};
+$('#perImprimir').onclick = () => { document.body.classList.add('imp-per'); setTimeout(() => { window.print(); document.body.classList.remove('imp-per'); }, 50); };
 $('#perMes').onchange = () => { $('#perDesde').value = ''; pintarPersonal(); };
 $('#perDesde').onchange = pintarPersonal; $('#perHasta').onchange = pintarPersonal;
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-efectivo]'); if (!b) return;
