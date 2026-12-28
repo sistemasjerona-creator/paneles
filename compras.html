@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compras · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=20261224b">
+<link rel="stylesheet" href="estilo.css?v=20261228a">
 <style>
 label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
 label.campo input,label.campo select{width:100%;color:var(--ink)}
@@ -87,6 +87,7 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
 <nav class="tabs" role="tablist" id="tabs">
   <button type="button" role="tab" data-t="necesidad" aria-selected="false">Necesidad de la semana</button>
   <button type="button" role="tab" data-t="real" aria-selected="false">Plan vs real</button>
+  <button type="button" role="tab" data-t="recepfac" aria-selected="false">Recepción vs factura</button>
   <button type="button" role="tab" data-t="insumos" aria-selected="false">Stock de insumos</button>
   <button type="button" role="tab" data-t="recuento" aria-selected="false">Cargar recuento</button>
   <button type="button" role="tab" data-t="planillas" aria-selected="false">Planillas de recuento</button>
@@ -169,6 +170,39 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
         <h2>Últimas 8 semanas</h2>
         <p class="nota">Kilos planificados contra kilos producidos, semana por semana. Tocá una semana para verla.</p>
         <div id="rsHist" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RECEPCIÓN VS FACTURA ============ -->
+  <section data-s="recepfac" hidden>
+    <div class="card">
+      <div class="cabcard"><h2>Recepción contra factura</h2><span class="mut" id="rfInfo"></span></div>
+      <p class="nota">Cada entrega pesada en la tablet de recepción contra su factura de Finnegans. Se cruzan por número de remito o de factura; si no hay número, por proveedor, materia, fecha (de 1 día antes a 7 después) y kilos. Tolerancia: 2 %. Tocá un renglón para ver el detalle y marcarlo como revisado.</p>
+      <div class="filtros">
+        <label class="campo">Desde<input type="date" id="rfDesde"></label>
+        <label class="campo">Hasta<input type="date" id="rfHasta"></label>
+        <label class="campo">Proveedor<select id="rfProv"></select></label>
+        <label class="campo">Estado<select id="rfEst"><option value="pend">Pendientes de revisar</option><option value="">Todos</option><option value="dif">Con diferencia</option><option value="sinfac">Recibido sin factura</option><option value="sinrec">Facturado sin recepción</option><option value="espera">Esperando factura</option><option value="ok">Coinciden</option><option value="rev">Revisadas</option></select></label>
+      </div>
+      <div class="kpis" id="rfKpis" style="margin-top:14px"></div>
+    </div>
+    <div class="card">
+      <div class="cabcard"><h2>Entregas y facturas</h2><button type="button" id="rfCopiar">Copiar para Excel</button></div>
+      <div class="scroll libre"><table class="clic"><thead><tr><th class="l">Fecha</th><th class="l">Proveedor</th><th class="l">Remito</th><th class="l">Factura</th><th>Kg recibidos</th><th>Kg facturados</th><th>Diferencia</th><th>%</th><th class="l">Estado</th></tr></thead><tbody id="rfBody"></tbody></table></div>
+    </div>
+    <div class="necgrid">
+      <div class="card">
+        <h2>Cargar facturas de Finnegans</h2>
+        <p class="nota">Exportá de Finnegans el análisis de facturas de compra con el detalle por producto (fecha, proveedor, comprobante, producto y cantidad) y subilo acá. Reemplaza las facturas del mismo rango de fechas, así que se puede subir de nuevo sin duplicar.</p>
+        <div id="rfSubir"><input type="file" id="rfArchivo" accept=".xlsx,.xls,.csv"></div>
+        <div id="rfMapa"></div>
+        <p class="mut" id="rfUlt" style="margin-top:10px"></p>
+      </div>
+      <div class="card">
+        <h2>Equivalencias con Finnegans</h2>
+        <p class="nota">Qué proveedor y qué materia de la planta es cada nombre de Finnegans. Los que el sistema reconoce por el nombre no hace falta cargarlos.</p>
+        <div id="rfEquiv"></div>
       </div>
     </div>
   </section>
@@ -258,9 +292,9 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
 <div id="imp"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261224b"></script>
-<script src="comun.js?v=20261224b"></script>
-<script src="util.js?v=20261224b"></script>
+<script src="config.js?v=20261228a"></script>
+<script src="comun.js?v=20261228a"></script>
+<script src="util.js?v=20261228a"></script>
 <script>
 (async () => {
 const DEMO = !!window.DEMO;
@@ -343,6 +377,17 @@ const API = DEMO ? apiDemo() : {
   guardarCfg: (rows) => q(sb.from('compras_prod_config').upsert(rows)),
   guardarMin: (rows) => q(sb.from('compras_mp_minimos').upsert(rows)),
   planes: (desde, hasta) => U.traerTodo(() => sb.from('compras_plan').select('*').gte('semana', desde).lte('semana', hasta)),
+  recepciones: (d, h2) => rpc('compras_recepciones', { p_desde: d, p_hasta: h2 }),
+  facturas: (d, h2) => U.traerTodo(() => sb.from('compras_fac_items').select('*').gte('fecha', d).lte('fecha', h2).order('fecha').order('id')),
+  equivProv: () => q(sb.from('compras_equiv_prov').select('*')),
+  equivMat: () => q(sb.from('compras_equiv_mat').select('*')),
+  revisiones: () => U.traerTodo(() => sb.from('compras_rf_revision').select('*')),
+  cargasFac: () => q(sb.from('compras_fac_cargas').select('*').order('creado_en', { ascending: false }).limit(5)),
+  cargarFacturas: (d, h2, archivo, items) => rpc('compras_fac_cargar', { p_desde: d, p_hasta: h2, p_archivo: archivo, p_items: items }),
+  guardarEquivProv: (row) => q(sb.from('compras_equiv_prov').upsert(row)),
+  guardarEquivMat: (row) => q(sb.from('compras_equiv_mat').upsert(row)),
+  revisar: (clave, comentario) => q(sb.from('compras_rf_revision').upsert({ clave, comentario, revisado_en: new Date().toISOString() })),
+  quitarRevision: (clave) => q(sb.from('compras_rf_revision').delete().eq('clave', clave)),
   real: async (desde, hasta) => { try { return await rpc('compras_real', { p_desde: desde, p_hasta: hasta }); } catch (e) { if (/compras_real|schema cache|does not exist/i.test(errTxt(e))) { REAL_FALTA = true; return []; } throw e; } },
 };
 let REAL_FALTA = false;
@@ -402,7 +447,8 @@ function leerProduccion(raw) {
   const salmuera = new Map();
   const cs = [...(raw.cal_salmuera || [])].sort((a, b) => (/aprob|vigen/i.test(a.estado || '') ? 1 : 0) - (/aprob|vigen/i.test(b.estado || '') ? 1 : 0) || (+a.id || 0) - (+b.id || 0));
   for (const x of cs) { const pr = pIdx.get(norm(x.producto_id)); const v = Number(x.kg_carne_por_salmuera); if (pr && v > 0) salmuera.set(pr.id, v); }
-  return { productos, materias, formulas, stock, semi, salmuera, avisos, matDe: (id) => materias.find((m) => m.id === id), prodDe: (id) => productos.find((x) => x.id === id) };
+  const proveedores = (raw.prod_proveedores || []).filter((p) => p.activo !== false).map((p) => ({ id: String(pick(p, ['id', 'codigo'])), codigo: String(p.codigo || ''), nombre: String(p.nombre || p.codigo || '') }));
+  return { productos, materias, formulas, stock, semi, salmuera, proveedores, provDe: (id) => proveedores.find((p) => p.id === String(id)), avisos, matDe: (id) => materias.find((m) => m.id === id), prodDe: (id) => productos.find((x) => x.id === id) };
 }
 
 // =====================================================================
@@ -473,6 +519,7 @@ function dibujar() {
   else if (TAB === 'planillas') dibPlanillas();
   else if (TAB === 'config') dibConfig();
   else if (TAB === 'real') dibReal();
+  else if (TAB === 'recepfac') dibRecepFac();
 }
 
 // =====================================================================
@@ -761,6 +808,328 @@ async function dibReal() {
       return el; })));
 }
 $('#rsCopiar').onclick = () => { if (!RS || !RS.length) return; copiar([['Producto', 'Planificado', 'Kg plan', 'Producido', 'Kg real', 'Diferencia kg', 'Cumplimiento %', 'Estado'], ...RS]); };
+
+// =====================================================================
+// RECEPCIÓN VS FACTURA
+// =====================================================================
+const TOL = 0.02;
+const P_RF = puede('recepfac');
+const RFE = { ok: ['Coincide', 's-ok'], dif: ['Diferencia', 's-bajo'], sinfac: ['Recibido sin factura', 's-bajo'], espera: ['Esperando factura', 's-nada'], sinrec: ['Facturado sin recepción', 's-justo'] };
+let RF = null, RF_ABIERTA = null, RF_VISTA = [], RF_MAPA = null;
+const digitos = (s) => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
+const pesada = (m) => !m || /^(kg|kilo)/i.test(m.unidad || 'kg');
+const unidadKg = (u) => !u || /^(kg|kilo|kgs)/i.test(String(u).trim());
+const palabras = (s) => ' ' + norm(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+const totKg = (m) => [...m.values()].reduce((a, b) => a + b, 0);
+const nomProv = (id) => { const p = PROD.provDe(id); return p ? p.codigo + (p.nombre && p.nombre !== p.codigo ? ' · ' + p.nombre : '') : 'Sin proveedor'; };
+const nomMat = (id) => (PROD.matDe(String(id)) || { nombre: 'Materia ' + id }).nombre;
+
+function rfFechas() {
+  if (!$('#rfDesde').value) { $('#rfDesde').value = sumarDias(HOY(), -30); $('#rfHasta').value = HOY(); }
+  return [$('#rfDesde').value, $('#rfHasta').value];
+}
+async function rfCargar() {
+  const [d, h2] = rfFechas();
+  const [recs, facs, eqP, eqM, rev, cargas] = await Promise.all([API.recepciones(d, h2), API.facturas(sumarDias(d, -7), sumarDias(h2, 10)),
+    API.equivProv(), API.equivMat(), API.revisiones(), API.cargasFac()]);
+  RF = { d, h: h2, recs: recs || [], facs: facs || [], eqP, eqM, rev: new Map(rev.map((r) => [r.clave, r])), cargas };
+}
+// Proveedor de planta para un nombre de Finnegans: equivalencia cargada o nombre contenido
+function provDeNombre(nom) {
+  const n = norm(nom);
+  for (const e of RF.eqP) if ((e.nombres || []).some((x) => norm(x) === n)) return String(e.proveedor_id);
+  const w = palabras(nom);
+  const p = PROD.proveedores.filter((p) => p.nombre.length >= 3 && w.includes(palabras(p.nombre))).sort((a, b) => b.nombre.length - a.nombre.length)[0];
+  return p ? p.id : null;
+}
+const provDeLote = (lote) => { const c = String(lote || '').split('-')[0]; const p = PROD.proveedores.find((x) => norm(x.codigo) === norm(c)); return p ? p.id : null; };
+// Materia de Producción para un producto de Finnegans: equivalencia cargada o nombre contenido (solo si viene en kg)
+function matDeProducto(nom, unidad) {
+  const n = norm(nom);
+  for (const e of RF.eqM) if ((e.nombres || []).some((x) => norm(x) === n)) return { id: String(e.materia_id), factor: Number(e.factor) || 1 };
+  if (!unidadKg(unidad)) return null;
+  const w = palabras(nom);
+  const m = PROD.materias.filter((m) => pesada(m) && m.nombre.length >= 3 && w.includes(palabras(m.nombre))).sort((a, b) => b.nombre.length - a.nombre.length)[0];
+  return m ? { id: m.id, factor: 1 } : null;
+}
+function rfCruce() {
+  const hoy = HOY();
+  // Entregas: recepciones pesadas, agrupadas por proveedor y número de remito
+  const ent = new Map();
+  for (const r of RF.recs) {
+    const mid = String(r.materia_id); const m = PROD.matDe(mid);
+    if (r.materia_id == null || !pesada(m) || !(Number(r.kg) > 0)) continue;
+    const prov = r.proveedor_id != null ? String(r.proveedor_id) : provDeLote(r.lote);
+    const dig = digitos(r.remito);
+    const k = dig.length >= 3 ? 'R|' + prov + '|' + dig : 'O|' + r.id;
+    if (!ent.has(k)) ent.set(k, { clave: 'R:' + r.id, prov, dia: String(r.dia).slice(0, 10), remito: r.remito || '', dig, lineas: new Map(), lotes: [] });
+    const e = ent.get(k);
+    if (String(r.dia) < e.dia) e.dia = String(r.dia).slice(0, 10);
+    e.lineas.set(mid, (e.lineas.get(mid) || 0) + Number(r.kg));
+    if (r.lote) e.lotes.push(r.lote);
+  }
+  // Facturas: renglones de Finnegans agrupados por proveedor y comprobante
+  const fac = new Map(), sinEqP = new Map(), sinEqM = new Map();
+  for (const it of RF.facs) {
+    const prov = provDeNombre(it.proveedor);
+    if (prov === 'ignorar') continue;
+    if (!prov) { sinEqP.set(it.proveedor, (sinEqP.get(it.proveedor) || 0) + 1); continue; }
+    if (!(Number(it.cantidad) > 0)) continue; // notas de crédito y devoluciones: no se cruzan
+    const k = prov + '|' + norm(it.comprobante);
+    if (!fac.has(k)) fac.set(k, { clave: 'F:' + prov + '|' + it.comprobante, prov, nombreProv: it.proveedor, fecha: String(it.fecha).slice(0, 10), comp: it.comprobante, nums: new Set([digitos(it.comprobante)]), lineas: new Map(), otros: [] });
+    const f = fac.get(k);
+    if (it.numero) f.nums.add(digitos(it.numero));
+    const mm = matDeProducto(it.producto, it.unidad);
+    if (mm && mm.id === 'ignorar') continue;
+    if (!mm) { const x = sinEqM.get(it.producto) || { n: 0, unidad: it.unidad || '', prov }; x.n++; sinEqM.set(it.producto, x); f.otros.push(it.producto); continue; }
+    f.lineas.set(mm.id, (f.lineas.get(mm.id) || 0) + Number(it.cantidad) * mm.factor);
+  }
+  const facs = [...fac.values()].filter((f) => f.lineas.size);
+  const ents = [...ent.values()].sort((a, b) => a.dia.localeCompare(b.dia));
+  // 1) por número; 2) por proveedor, fecha y kilos dentro del 2 %; 3) por proveedor, fecha y alguna materia en común
+  const libre = new Set(facs), par = new Map();
+  const numOk = (a, b) => a && b && (a === b || (Math.min(a.length, b.length) >= 4 && (a.endsWith(b) || b.endsWith(a))));
+  for (const e of ents) if (e.dig) {
+    const f = facs.find((x) => libre.has(x) && x.prov === e.prov && [...x.nums].some((n) => numOk(n, e.dig)));
+    if (f) { par.set(e, f); libre.delete(f); }
+  }
+  const enVentana = (e, f) => f.prov === e.prov && f.fecha >= sumarDias(e.dia, -1) && f.fecha <= sumarDias(e.dia, 7);
+  const dk = (e, f) => Math.abs(totKg(f.lineas) - totKg(e.lineas)) / Math.max(1, totKg(e.lineas));
+  for (const pasada of [1, 2]) for (const e of ents) {
+    if (par.has(e)) continue;
+    const c = facs.filter((f) => libre.has(f) && enVentana(e, f) && (pasada === 1 ? dk(e, f) <= TOL : [...e.lineas.keys()].some((m) => f.lineas.has(m))))
+      .sort((a, b) => dk(e, a) - dk(e, b) || Math.abs(U.dias(e.dia, a.fecha)) - Math.abs(U.dias(e.dia, b.fecha)));
+    if (c[0]) { par.set(e, c[0]); libre.delete(c[0]); }
+  }
+  const filas = [];
+  for (const e of ents) {
+    if (e.dia < RF.d || e.dia > RF.h) continue;
+    const f = par.get(e) || null, kr = totKg(e.lineas), kf = f ? totKg(f.lineas) : null;
+    let est;
+    if (f) {
+      const mats = new Set([...e.lineas.keys(), ...f.lineas.keys()]);
+      est = [...mats].every((m) => { const a = e.lineas.get(m) || 0, b = f.lineas.get(m) || 0; return a > 0 && Math.abs(b - a) / a <= TOL; }) ? 'ok' : 'dif';
+    } else est = U.dias(e.dia, hoy) <= 7 ? 'espera' : 'sinfac';
+    filas.push({ clave: e.clave, fecha: e.dia, prov: e.prov, remito: e.remito, factura: f ? f.comp : '', kr, kf, est, e, f });
+  }
+  for (const f of libre) if (f.fecha >= RF.d && f.fecha <= RF.h) filas.push({ clave: f.clave, fecha: f.fecha, prov: f.prov, remito: '', factura: f.comp, kr: null, kf: totKg(f.lineas), est: 'sinrec', e: null, f });
+  for (const x of filas) { x.rev = RF.rev.get(x.clave) || null; x.pend = !x.rev && ['dif', 'sinfac', 'sinrec'].includes(x.est); }
+  filas.sort((a, b) => b.fecha.localeCompare(a.fecha) || nomProv(a.prov).localeCompare(nomProv(b.prov)));
+  return { filas, sinEqP, sinEqM };
+}
+async function dibRecepFac() {
+  const [d, h2] = rfFechas();
+  if (!RF || RF.d !== d || RF.h !== h2) {
+    poner($('#rfBody'), vacioFila(9, 'Cargando…'));
+    try { await rfCargar(); }
+    catch (e) {
+      const t = errTxt(e);
+      poner($('#rfBody'), vacioFila(9, 'No se pudo leer: ' + t + (/compras_fac|compras_recep|compras_equiv|compras_rf|schema cache|does not exist/i.test(t) ? ' — falta correr 60_compras_recepcion_factura.sql en Supabase.' : '')));
+      return;
+    }
+  }
+  const { filas, sinEqP, sinEqM } = rfCruce();
+  const selP = $('#rfProv'), vp = selP.value;
+  poner(selP, h('option', { value: '' }, 'Todos'), PROD.proveedores.map((p) => h('option', { value: p.id }, nomProv(p.id))));
+  selP.value = vp;
+  const est = $('#rfEst').value;
+  const vis = filas.filter((x) => (!selP.value || x.prov === selP.value) && (!est || (est === 'pend' ? x.pend : est === 'rev' ? !!x.rev : x.est === est)));
+  RF_VISTA = vis;
+  const c = (k) => filas.filter((x) => x.est === k).length;
+  const kgDif = filas.filter((x) => x.est === 'dif').reduce((a, x) => a + (x.kf - x.kr), 0);
+  poner($('#rfKpis'),
+    kpi('Entregas recibidas', filas.filter((x) => x.e).length, 'Del ' + ddmm(d) + ' al ' + ddmm(h2)),
+    kpi('Coinciden', c('ok'), 'Dentro del 2 %', 'ok'),
+    kpi('Con diferencia', c('dif'), c('dif') ? 'Neto facturado de más: ' + n1(kgDif) + ' kg' : 'Ninguna', c('dif') ? 'bad' : ''),
+    kpi('Sin factura', c('sinfac'), c('espera') + ' esperando (menos de 7 días)', c('sinfac') ? 'bad' : ''),
+    kpi('Facturas sin recepción', c('sinrec'), 'Facturado y no pesado en planta', c('sinrec') ? 'bad' : ''),
+    kpi('Pendientes de revisar', filas.filter((x) => x.pend).length, filas.filter((x) => x.rev).length + ' ya revisadas'));
+  const ult = RF.cargas[0];
+  $('#rfInfo').textContent = ult ? 'Facturas cargadas hasta el ' + F.fecha(ult.hasta) + ' (' + F.fechaHora(ult.creado_en) + ')' : 'Todavía no se cargaron facturas';
+  $('#rfUlt').textContent = ult ? 'Última carga: ' + (ult.archivo || 'sin nombre') + ', del ' + F.fecha(ult.desde) + ' al ' + F.fecha(ult.hasta) + ', ' + ult.filas + ' renglones.' : '';
+  const tb = $('#rfBody');
+  if (!vis.length) poner(tb, vacioFila(9, filas.length ? 'Nada con ese filtro.' : (RF.recs.length ? 'No hay recepciones pesadas en esas fechas.' : 'Todavía no hay recepciones cargadas en la tablet en esas fechas.')));
+  else {
+    const out = [];
+    for (const x of vis) {
+      const dif = x.kr != null && x.kf != null ? x.kf - x.kr : null;
+      const pc = dif != null && x.kr > 0 ? dif / x.kr : null;
+      const tr = h('tr', { class: 'fila', tabindex: 0 }, td(F.fecha(x.fecha), 'l'), td(nomProv(x.prov), 'l'), td(x.remito || '—', 'l'), td(x.factura || '—', 'l'),
+        td(x.kr != null ? n1(x.kr) : '—'), td(x.kf != null ? n1(x.kf) : '—'), td(dif != null ? (Math.abs(dif) < 0.05 ? '0,0' : n1(dif)) : '—', pc != null && Math.abs(pc) > TOL ? 'bad' : ''),
+        td(pc != null ? (pc * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' %' : '—'),
+        h('td', { class: 'l' }, h('span', { class: 'chip ' + RFE[x.est][1] }, RFE[x.est][0]), x.rev ? h('span', { class: 'chip s-ok', style: 'margin-left:6px' }, 'Revisada') : null));
+      const abrir = () => { RF_ABIERTA = RF_ABIERTA === x.clave ? null : x.clave; dibRecepFac(); };
+      tr.onclick = abrir; tr.onkeydown = (ev) => { if (ev.key === 'Enter') abrir(); };
+      out.push(tr);
+      if (RF_ABIERTA === x.clave) out.push(h('tr', { class: 'det' }, h('td', { colspan: 9 }, rfDetalle(x))));
+    }
+    poner(tb, out);
+  }
+  rfEquivalencias(sinEqP, sinEqM);
+}
+function rfDetalle(x) {
+  const mats = new Set([...(x.e ? x.e.lineas.keys() : []), ...(x.f ? x.f.lineas.keys() : [])]);
+  const rows = [...mats].map((m) => {
+    const a = x.e ? x.e.lineas.get(m) || 0 : null, b = x.f ? x.f.lineas.get(m) || 0 : null;
+    const pc = a && b != null ? (b - a) / a : null;
+    return h('tr', {}, td(nomMat(m), 'l'), td(a != null ? n1(a) : '—'), td(b != null ? n1(b) : '—'), td(a != null && b != null ? n1(b - a) : '—', pc != null && Math.abs(pc) > TOL ? 'bad' : ''),
+      td(pc != null ? (pc * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' %' : (a && !b ? 'no está en la factura' : !a && b ? 'no se pesó' : '—'), 'l'));
+  });
+  const info = [x.e && x.e.lotes.length ? 'Lotes: ' + [...new Set(x.e.lotes)].join(', ') : '', x.f ? 'Factura del ' + F.fecha(x.f.fecha) + ' (' + x.f.nombreProv + ')' : '',
+    x.f && x.f.otros.length ? 'En la factura además: ' + [...new Set(x.f.otros)].join(', ') : ''].filter(Boolean).join(' · ');
+  const acc = h('div', { class: 'acciones', style: 'margin-top:8px' });
+  if (x.rev) {
+    acc.append(h('span', {}, 'Revisada el ' + F.fechaHora(x.rev.revisado_en) + ': ' + x.rev.comentario));
+    if (P_RF) acc.append(h('button', { type: 'button', onclick: async (ev) => { ev.stopPropagation(); try { await API.quitarRevision(x.clave); RF.rev.delete(x.clave); toast('Se quitó la revisión.'); dibRecepFac(); } catch (e) { toast(errTxt(e), true); } } }, 'Quitar revisión'));
+  } else if (P_RF && x.est !== 'ok') {
+    acc.append(h('button', { type: 'button', class: 'pri', onclick: async (ev) => {
+      ev.stopPropagation();
+      const v = await formulario('Marcar como revisada', [{ k: 'comentario', label: 'Qué se hizo (por ejemplo: se pidió nota de crédito, error de carga en la tablet…)', type: 'text', req: true }],
+        (o) => API.revisar(x.clave, o.comentario));
+      if (v) { RF.rev.set(x.clave, { clave: x.clave, comentario: v.comentario, revisado_en: new Date().toISOString() }); toast('Marcada como revisada.'); dibRecepFac(); }
+    } }, 'Marcar como revisada'));
+  }
+  return h('div', {}, h('table', { style: 'width:auto;min-width:min(100%,560px)' }, h('thead', {}, h('tr', {}, h('th', { class: 'l' }, 'Materia'), h('th', {}, 'Kg recibidos'), h('th', {}, 'Kg facturados'), h('th', {}, 'Diferencia'), h('th', { class: 'l' }, ''))), h('tbody', {}, rows)),
+    info ? h('p', { class: 'nota', style: 'margin:8px 0 0' }, info) : null, acc);
+}
+function rfEquivalencias(sinEqP, sinEqM) {
+  const cont = $('#rfEquiv'); const partes = [];
+  const optsProv = () => [h('option', { value: '' }, 'Elegir…'), ...PROD.proveedores.map((p) => h('option', { value: p.id }, nomProv(p.id))), h('option', { value: 'ignorar' }, 'No es de materia prima (no controlar)')];
+  const optsMat = () => [h('option', { value: '' }, 'Elegir…'), ...PROD.materias.filter((m) => pesada(m) && !PROD.semi.has(m.id)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((m) => h('option', { value: m.id }, m.nombre)), h('option', { value: 'ignorar' }, 'No se controla')];
+  const sumar = (lista, id, nombre) => { const r = lista.find((e) => String(e.proveedor_id ?? e.materia_id) === id); const nombres = new Set((r && r.nombres) || []); nombres.add(nombre); return [...nombres]; };
+  if (sinEqP.size) {
+    partes.push(h('h3', { style: 'margin:6px 0' }, 'Proveedores de Finnegans sin reconocer'));
+    partes.push(h('div', { class: 'scroll libre' }, h('table', {}, h('tbody', {}, [...sinEqP].sort((a, b) => b[1] - a[1]).map(([nombre, n]) => {
+      const sel = h('select', { class: 'mini', disabled: !P_RF }, optsProv());
+      const bt = h('button', { type: 'button', disabled: !P_RF, onclick: async () => {
+        if (!sel.value) return toast('Elegí el proveedor.', true);
+        try { await API.guardarEquivProv({ proveedor_id: sel.value, nombres: sumar(RF.eqP, sel.value, nombre), actualizado_en: new Date().toISOString() }); RF.eqP = await API.equivProv(); toast('Equivalencia guardada.'); dibRecepFac(); } catch (e) { toast(errTxt(e), true); }
+      } }, 'Guardar');
+      return h('tr', {}, td(nombre + ' (' + n + ')', 'l'), h('td', { class: 'l' }, sel), h('td', {}, bt));
+    })))));
+  }
+  if (sinEqM.size) {
+    partes.push(h('h3', { style: 'margin:12px 0 6px' }, 'Productos de Finnegans sin reconocer'));
+    partes.push(h('p', { class: 'nota', style: 'margin:0 0 6px' }, 'Si el producto no viene en kilos (por ejemplo bolsas de 25 kg), poné cuántos kilos tiene cada unidad.'));
+    partes.push(h('div', { class: 'scroll libre' }, h('table', {}, h('tbody', {}, [...sinEqM].sort((a, b) => b[1].n - a[1].n).map(([nombre, x]) => {
+      const sel = h('select', { class: 'mini', disabled: !P_RF }, optsMat());
+      const fac = h('input', { class: 'cant', inputmode: 'decimal', value: unidadKg(x.unidad) ? '1' : '', placeholder: 'kg por unidad', disabled: !P_RF, style: 'width:90px' });
+      const bt = h('button', { type: 'button', disabled: !P_RF, onclick: async () => {
+        if (!sel.value) return toast('Elegí la materia.', true);
+        const f = sel.value === 'ignorar' ? 1 : parseNum(fac.value);
+        if (!(f > 0)) return toast('Poné cuántos kilos tiene cada unidad.', true);
+        try { await API.guardarEquivMat({ materia_id: sel.value, nombres: sumar(RF.eqM, sel.value, nombre), factor: f, actualizado_en: new Date().toISOString() }); RF.eqM = await API.equivMat(); toast('Equivalencia guardada.'); dibRecepFac(); } catch (e) { toast(errTxt(e), true); }
+      } }, 'Guardar');
+      return h('tr', {}, td(nombre + (x.unidad ? ' · ' + x.unidad : '') + ' (' + x.n + ')', 'l'), h('td', { class: 'l' }, sel), h('td', {}, fac), h('td', {}, bt));
+    })))));
+  }
+  const cargadas = [...RF.eqP.map((e) => ({ tipo: 'p', id: String(e.proveedor_id), nombres: e.nombres || [] })), ...RF.eqM.map((e) => ({ tipo: 'm', id: String(e.materia_id), nombres: e.nombres || [], factor: Number(e.factor) }))].filter((e) => e.nombres.length);
+  if (cargadas.length) {
+    partes.push(h('h3', { style: 'margin:12px 0 6px' }, 'Cargadas'));
+    partes.push(h('div', { class: 'scroll libre' }, h('table', {}, h('tbody', {}, cargadas.flatMap((e) => e.nombres.map((nombre) => {
+      const destino = e.id === 'ignorar' ? (e.tipo === 'p' ? 'No es de materia prima' : 'No se controla') : e.tipo === 'p' ? nomProv(e.id) : nomMat(e.id) + (e.factor !== 1 ? ' · ' + num2(e.factor) + ' kg por unidad' : '');
+      const bt = P_RF ? h('button', { type: 'button', title: 'Quitar', onclick: async () => {
+        const nombres = e.nombres.filter((n) => n !== nombre);
+        try { if (e.tipo === 'p') { await API.guardarEquivProv({ proveedor_id: e.id, nombres, actualizado_en: new Date().toISOString() }); RF.eqP = await API.equivProv(); }
+          else { await API.guardarEquivMat({ materia_id: e.id, nombres, factor: e.factor || 1, actualizado_en: new Date().toISOString() }); RF.eqM = await API.equivMat(); }
+          dibRecepFac(); } catch (er) { toast(errTxt(er), true); } } }, '✕') : null;
+      return h('tr', {}, td(nombre, 'l'), td('→ ' + destino, 'l'), h('td', {}, bt));
+    }))))));
+  }
+  if (!partes.length) partes.push(h('p', { class: 'mut' }, RF.facs.length ? 'Todos los nombres de las facturas están reconocidos.' : 'Cuando cargues facturas, acá aparecen los nombres que haya que asociar.'));
+  poner(cont, partes);
+}
+for (const id of ['#rfProv', '#rfEst']) $(id).onchange = () => { RF_ABIERTA = null; dibRecepFac(); };
+for (const id of ['#rfDesde', '#rfHasta']) $(id).onchange = () => { RF_ABIERTA = null; if ($('#rfDesde').value && $('#rfHasta').value) dibRecepFac(); };
+$('#rfCopiar').onclick = () => {
+  if (!RF_VISTA.length) return;
+  copiar([['Fecha', 'Proveedor', 'Remito', 'Factura', 'Kg recibidos', 'Kg facturados', 'Diferencia kg', 'Estado', 'Revisión'],
+    ...RF_VISTA.map((x) => [F.fecha(x.fecha), nomProv(x.prov), x.remito, x.factura, x.kr != null ? num2(x.kr) : '', x.kf != null ? num2(x.kf) : '', x.kr != null && x.kf != null ? num2(x.kf - x.kr) : '', RFE[x.est][0], x.rev ? x.rev.comentario : ''])]);
+};
+if (!P_RF) $('#rfSubir').replaceChildren(h('p', { class: 'mut' }, 'Tu perfil puede ver el control pero no cargar facturas.'));
+
+// ---------- Carga del Excel de facturas de Finnegans ----------
+const RF_CAMPOS = [
+  ['numero', 'Remito o referencia (opcional)', /remito|referencia|comprobante\s*(del\s*)?prov|nro\.?\s*prov/, false],
+  ['fecha', 'Fecha', /fecha/, true],
+  ['proveedor', 'Proveedor', /proveedor|razon social|organizaci/, true],
+  ['producto', 'Producto', /producto|articulo|descripci/, true],
+  ['cantidad', 'Cantidad', /cantidad|kilos|^kg/, true],
+  ['unidad', 'Unidad (opcional)', /unidad|^u\.?\s*m/, false],
+  ['importe', 'Importe (opcional)', /importe|neto|total/, false],
+  ['comprobante', 'Comprobante', /comprobante|^n(ro|umero)|factura|documento/, true]];
+function cargarXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = () => mal(new Error('no se pudo cargar el lector de Excel')); document.head.append(s); });
+}
+function fechaCelda(v) {
+  if (v instanceof Date && !isNaN(v)) return iso(v);
+  if (typeof v === 'number' && v > 20000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 864e5)); return iso(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); }
+  const s = String(v || '').trim(); let m;
+  if ((m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/))) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return y + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); }
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[1] + '-' + m[2] + '-' + m[3];
+  return null;
+}
+const numCelda = (v) => (typeof v === 'number' ? v : (() => { const s = String(v || '').trim(); if (!s) return null; const t = /,\d{1,3}$/.test(s) || (s.includes(',') && s.includes('.')) ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, ''); const x = Number(t); return isFinite(x) ? x : null; })());
+if ($('#rfArchivo')) $('#rfArchivo').onchange = async (ev) => {
+  const file = ev.target.files[0]; if (!file) return;
+  try {
+    await cargarXLSX();
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    rfMapear(file.name, XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }));
+  } catch (e) { toast('No se pudo leer el archivo: ' + errTxt(e), true); }
+};
+function rfMapear(archivo, filas) {
+  let hdr = -1, cols = {};
+  for (let i = 0; i < Math.min(20, filas.length); i++) {
+    const cab = filas[i].map((c) => norm(c));
+    const n = RF_CAMPOS.filter(([, , re]) => cab.some((c) => re.test(c))).length;
+    if (n >= 3) { hdr = i; break; }
+  }
+  if (hdr < 0) { toast('No encontré la fila de títulos (fecha, proveedor, producto, cantidad…).', true); return; }
+  const cab = filas[hdr].map((c) => String(c || '').trim());
+  const usadas = new Set();
+  for (const [k, , re] of RF_CAMPOS) { const i = cab.findIndex((c, j) => !usadas.has(j) && c && re.test(norm(c))); if (i >= 0) { cols[k] = i; usadas.add(i); } }
+  RF_MAPA = { archivo, cab, datos: filas.slice(hdr + 1), cols };
+  rfPintarMapa();
+}
+function rfFilasMapa() {
+  const { datos, cols } = RF_MAPA, g = (r, k) => (cols[k] == null ? '' : r[cols[k]]);
+  const out = [];
+  for (const r of datos) {
+    const fecha = fechaCelda(g(r, 'fecha')), cant = numCelda(g(r, 'cantidad'));
+    const prov = String(g(r, 'proveedor') || '').trim(), prod = String(g(r, 'producto') || '').trim();
+    if (!fecha || cant == null || !prov || !prod) continue;
+    out.push({ fecha, proveedor: prov, comprobante: String(g(r, 'comprobante') || '').trim() || 's/n', numero: String(g(r, 'numero') || '').trim(), producto: prod, cantidad: cant, unidad: String(g(r, 'unidad') || '').trim(), importe: numCelda(g(r, 'importe')) });
+  }
+  return out;
+}
+function rfPintarMapa() {
+  const M = RF_MAPA, faltan = RF_CAMPOS.filter(([k, , , req]) => req && M.cols[k] == null).map(([, n]) => n);
+  const sels = RF_CAMPOS.map(([k, nombre]) => {
+    const s = h('select', { class: 'mini' }, h('option', { value: '' }, '(no está)'), M.cab.map((c, i) => h('option', { value: i }, c || 'Columna ' + (i + 1))));
+    s.value = M.cols[k] == null ? '' : String(M.cols[k]);
+    s.onchange = () => { if (s.value === '') delete M.cols[k]; else M.cols[k] = Number(s.value); rfPintarMapa(); };
+    return h('label', { class: 'campo' }, nombre, s);
+  });
+  const ok = rfFilasMapa();
+  const fechas = ok.map((x) => x.fecha).sort();
+  const prev = ok.slice(0, 5).map((x) => h('tr', {}, td(F.fecha(x.fecha), 'l'), td(x.proveedor, 'l'), td(x.comprobante, 'l'), td(x.producto, 'l'), td(num2(x.cantidad) + (x.unidad ? ' ' + x.unidad : ''))));
+  const bt = h('button', { type: 'button', class: 'pri', disabled: !!faltan.length || !ok.length, onclick: async () => {
+    bt.disabled = true;
+    try {
+      const n = await API.cargarFacturas(fechas[0], fechas[fechas.length - 1], M.archivo, ok);
+      toast('Facturas cargadas: ' + n + ' renglones del ' + F.fecha(fechas[0]) + ' al ' + F.fecha(fechas[fechas.length - 1]) + '.');
+      RF_MAPA = null; poner($('#rfMapa')); $('#rfArchivo').value = ''; RF = null; dibRecepFac();
+    } catch (e) { toast('No se pudo cargar: ' + errTxt(e), true); bt.disabled = false; }
+  } }, 'Cargar ' + ok.length + ' renglones');
+  poner($('#rfMapa'), h('p', { class: 'nota' }, 'Archivo: ' + M.archivo + '. Revisá qué columna es cada dato.'),
+    h('div', { class: 'form' }, sels),
+    faltan.length ? h('p', { class: 'err' }, 'Falta elegir: ' + faltan.join(', ') + '.') : h('p', { class: 'mut' }, ok.length + ' renglones' + (fechas.length ? ', del ' + F.fecha(fechas[0]) + ' al ' + F.fecha(fechas[fechas.length - 1]) : '') + '. Se reemplazan las facturas de esas fechas.'),
+    ok.length ? h('div', { class: 'scroll libre' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { class: 'l' }, 'Fecha'), h('th', { class: 'l' }, 'Proveedor'), h('th', { class: 'l' }, 'Comprobante'), h('th', { class: 'l' }, 'Producto'), h('th', {}, 'Cantidad'))), h('tbody', {}, prev))) : null,
+    h('div', { class: 'acciones' }, bt, h('button', { type: 'button', onclick: () => { RF_MAPA = null; poner($('#rfMapa')); $('#rfArchivo').value = ''; } }, 'Cancelar')));
+}
 
 // =====================================================================
 // STOCK DE INSUMOS
@@ -1057,7 +1426,8 @@ function apiDemo() {
     PAP: [['REC', 62], ['SAL', 1.2]], EMU: [['CUE', 60]] };
   const prod_formulas = Object.entries(F0).flatMap(([p, rs]) => rs.map(([m, c, base]) => ({ producto_id: p, materia_id: m, cantidad: c, base: base || 'picada' })));
   const stockKg = { PAL: 2350, REC: 410, TOC: 520, JAM: 1300, LOM: 90, PAN: 160, CUE: 140, SAL: 160, PIM: 3.5, AJO: 1.2, NIT: 14, DEX: 30, PAR: 1.1, HIN: 0.4, FOS: 9, CAR: 6, ERI: 1.5, T50: 2600, T38: 900, TNA: 3400, BCO: 540 };
-  const raw = { prod_productos: productos, prod_materias: materias, prod_formulas, prod_stock: Object.entries(stockKg).map(([materia_id, kg]) => ({ materia_id, ubicacion: 'varios', kg })), cal_salmuera: [{ producto_id: 'JC', id: 1, estado: 'aprobada', kg_carne_por_salmuera: 50 }] };
+  const prod_proveedores = [{ id: 1, codigo: 'CH', nombre: 'Chain' }, { id: 2, codigo: 'SU', nombre: 'Agrosureño' }, { id: 3, codigo: 'BA', nombre: 'Bajo Cero' }, { id: 4, codigo: 'LAB', nombre: 'Labroier' }];
+  const raw = { prod_proveedores, prod_productos: productos, prod_materias: materias, prod_formulas, prod_stock: Object.entries(stockKg).map(([materia_id, kg]) => ({ materia_id, ubicacion: 'varios', kg })), cal_salmuera: [{ producto_id: 'JC', id: 1, estado: 'aprobada', kg_carne_por_salmuera: 50 }] };
   let dep = [{ id: 1, nombre: 'Empaque primario', orden: 1, activo: true }, { id: 2, nombre: 'Empaque secundario', orden: 2, activo: true }, { id: 3, nombre: 'Limpieza', orden: 3, activo: true }, { id: 4, nombre: 'Ropa y descartables', orden: 4, activo: true }];
   let insumos = [[1, 'Bolsas de vacío chicas', 'unidades', 3000], [1, 'Bolsas de vacío grandes', 'unidades', 2000], [1, 'Clips', 'cajas', 4], [1, 'Hilo de atar', 'rollos', 6], [1, 'Precintos', 'unidades', 5000],
     [2, 'Cajas de cartón grandes', 'unidades', 300], [2, 'Cajas de cartón chicas', 'unidades', 400], [2, 'Etiquetas', 'rollos', 10], [2, 'Cinta de embalar', 'rollos', 12],
@@ -1102,12 +1472,34 @@ function apiDemo() {
       ingresos_entre: u && a ? sum((f) => f > a.r.fecha && f <= u.r.fecha) : 0, ingresos_despues: sum((f) => f > (u ? u.r.fecha : '1900-01-01')) };
   }).sort((x, y) => (x.deposito_orden || 99) - (y.deposito_orden || 99) || x.orden - y.orden);
   const espera = () => new Promise((r) => setTimeout(r, 120));
+  // Recepción contra factura (ejemplo)
+  const Dd = (n) => sumarDias(HOY(), -n);
+  let rid2 = 900;
+  const RC = (n, prov, mat, kg, remito) => ({ id: ++rid2, dia: Dd(n), proveedor_id: prov, materia_id: mat, kg, remito, lote: '' });
+  const recs = [RC(20, 1, 'PAL', 1250, '0001-00045120'), RC(20, 1, 'TOC', 400, '0001-00045120'), RC(16, 2, 'PAL', 980, ''), RC(13, 1, 'PAL', 1310, '0001-00045188'),
+    RC(12, 3, 'REC', 600, 'R 3301'), RC(9, 4, 'SAL', 100, '7781'), RC(6, 1, 'PAL', 1180, '0001-00045230'), RC(3, 2, 'TOC', 350, ''), RC(11, 3, 'JAM', 900, 'R 3320')];
+  const FC = (n, proveedor, comprobante, numero, producto, cantidad, unidad) => ({ fecha: Dd(n), proveedor, comprobante, numero, producto, cantidad, unidad });
+  let facs = [FC(19, 'CHAIN S.A.', 'A-0004-00012001', '45120', 'PALETA VACUNA', 1250, 'KG'), FC(19, 'CHAIN S.A.', 'A-0004-00012001', '45120', 'TOCINO VACUNO', 400, 'KG'),
+    FC(15, 'AGROSUREÑO SRL', 'A-0002-00000876', '', 'PALETA S/H', 985, 'KG'), FC(12, 'CHAIN S.A.', 'A-0004-00012044', '45188', 'PALETA VACUNA', 1352, 'KG'),
+    FC(10, 'FRIGORIFICO BAJO CERO SA', 'A-0001-00001500', '3301', 'RECORTE VACUNO 80/20', 600, 'KG'), FC(8, 'LABROIER S.A.', 'A-0003-00009911', '7781', 'SAL FINA X 25 KG', 4, 'BOL'),
+    FC(5, 'CHAIN S.A.', 'A-0004-00012100', '45230', 'PALETA VACUNA', 1180, 'KG'), FC(7, 'CHAIN S.A.', 'A-0004-00012077', '', 'PALETA VACUNA', 600, 'KG'),
+    FC(10, 'EDESUR SA', 'B-0012-00000001', '', 'ENERGIA ELECTRICA', 1, '')];
+  let eqP = [], eqM = [], revs = new Map(), cargasF = [{ desde: Dd(30), hasta: Dd(2), archivo: 'Facturas de compra diciembre.xlsx', filas: facs.length, creado_en: new Date(Date.now() - 2 * 864e5).toISOString() }];
   return {
     base: async () => { await espera(); return { dep: [...dep].sort((a, b) => a.orden - b.orden), ins: vista(), cfg: cfgRows, min, prod: raw,
       rec: [...rec].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id).slice(0, 30).map((r) => ({ ...r, items: items.filter((x) => x.recuento_id === r.id).length })), ultPlan }; },
     plan: async (s2) => plan.filter((r) => r.semana === s2),
     planes: async (a, b) => plan.filter((r) => r.semana >= a && r.semana <= b),
     real: async (a, b) => ops.filter((o) => o.dia >= a && o.dia <= b),
+    recepciones: async (a, b) => recs.filter((r) => r.dia >= a && r.dia <= b),
+    facturas: async (a, b) => facs.filter((f) => f.fecha >= a && f.fecha <= b),
+    equivProv: async () => eqP.map((x) => ({ ...x })), equivMat: async () => eqM.map((x) => ({ ...x })),
+    revisiones: async () => [...revs.values()], cargasFac: async () => cargasF.slice(0, 5),
+    cargarFacturas: async (a, b, archivo, items) => { facs = facs.filter((f) => f.fecha < a || f.fecha > b).concat(items); cargasF.unshift({ desde: a, hasta: b, archivo, filas: items.length, creado_en: new Date().toISOString() }); return items.length; },
+    guardarEquivProv: async (row) => { eqP = eqP.filter((x) => x.proveedor_id !== row.proveedor_id).concat(row); },
+    guardarEquivMat: async (row) => { eqM = eqM.filter((x) => x.materia_id !== row.materia_id).concat(row); },
+    revisar: async (clave, comentario) => { revs.set(clave, { clave, comentario, revisado_en: new Date().toISOString() }); },
+    quitarRevision: async (clave) => { revs.delete(clave); },
     guardarPlan: async (s2, its) => { plan = plan.filter((r) => r.semana !== s2).concat(its.map((x) => ({ ...x, semana: s2 }))); ultPlan = new Date().toISOString(); return its.length; },
     guardarRecuento: async (o) => { rec.push({ id: ++rid, fecha: o.fecha, deposito_id: o.deposito_id, contado_por: o.contado_por || null, comentario: o.comentario || null }); o.items.forEach((x) => items.push({ recuento_id: rid, ...x })); return rid; },
     guardarIngreso: async (o) => { ing.push(o); },
