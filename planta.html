@@ -28,6 +28,7 @@ header button{min-height:46px;font-size:16px}
 .grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .grilla button{min-height:76px;font-size:18px;line-height:1.2;padding:8px 10px;text-align:center}
 .grilla button small{display:block;color:var(--mut);font-size:14px;margin-top:3px}
+#prueba{background:var(--warn);color:#1a0f1f;font-weight:600;font-size:16px;text-align:center;padding:8px 14px}
 .grilla button.sel{background:var(--acc);border-color:var(--acc);color:#1a0f1f}
 .grilla button.sel small{color:#1a0f1f}
 .grilla button.plan{min-height:108px}
@@ -90,12 +91,13 @@ header button{min-height:46px;font-size:16px}
     <div class="op"><span>Operario:</span> <b id="opNombre">—</b> <button type="button" id="bOp">Cambiar</button></div>
     <button type="button" id="bSalir" title="Cerrar la sesión de la tablet">Salir</button>
   </header>
+  <div id="prueba" hidden>Modo prueba: lo que cargues queda guardado de verdad. Si fue una prueba, anulalo en Producción → Movimientos.</div>
   <div class="cuerpo" id="cuerpo"></div>
 </section>
 
 <div class="modal" id="mSector" hidden><div class="caja">
-  <h2 style="font-size:26px">¿Qué sector es esta tablet?</h2>
-  <p class="mut" style="margin:0">Queda guardado en esta tablet. Se puede cambiar cuando quieras.</p>
+  <h2 style="font-size:26px" id="sTit">¿Qué sector es esta tablet?</h2>
+  <p class="mut" style="margin:0" id="sTxt">Queda guardado en esta tablet. Se puede cambiar cuando quieras.</p>
   <div class="grilla" id="gSector"></div>
 </div></div>
 
@@ -139,6 +141,8 @@ let C = null;            // catálogo
 let OP = null;           // operario actual {id, nombre, pin}
 let sector = localStorage.getItem('planta_sector') || null;
 let modo = null, tInact = null;
+let PERFIL = null, PRUEBA = false;   // PRUEBA: admin, dirección o producción entran a todos los sectores
+const sectoresOk = () => SECTORES.filter((s) => C && C.permisos && C.permisos[s.id]);
 
 function toast(t, mal) {
   const el = $('#toast'); el.textContent = t; el.classList.toggle('mal', !!mal); el.hidden = false;
@@ -155,10 +159,21 @@ async function arrancar() {
     $('#login').hidden = false; $('#app').hidden = true;
     $('#lMsg').textContent = 'Este usuario no tiene acceso a las tablets de planta.'; await sb.auth.signOut(); return;
   }
+  PERFIL = s.perfil; PRUEBA = ROLES_PANEL.includes(s.perfil.rol);
   $('#login').hidden = true; $('#app').hidden = false;
   try { await cargarCatalogo(); } catch (e) { $('#cuerpo').replaceChildren(h(`<div class="aviso bad">No se pudo leer la configuración de producción: ${esc(errTxt(e))}. ¿Está corrido 16_produccion.sql?</div>`)); return; }
   mantenerPantalla();
-  if (!sector || !C.permisos[sector]) elegirSector(); else abrirSector();
+  // Cada tablet ve solo los sectores habilitados para su perfil (Configuración → Usuarios → Accesos → Tablets de planta).
+  const ok = sectoresOk();
+  $('#prueba').hidden = !PRUEBA;
+  if (!ok.length) {
+    $('#bSector').hidden = true;
+    $('#cuerpo').replaceChildren(h('<div class="aviso bad">Esta tablet no tiene ningún sector habilitado. Se habilita en Configuración → Usuarios → Accesos → Tablets de planta.</div>'));
+    return;
+  }
+  if (!PRUEBA && ok.length === 1) { sector = ok[0].id; localStorage.setItem('planta_sector', sector); }
+  $('#bSector').hidden = !PRUEBA && ok.length === 1;
+  if (!sector || !ok.some((x) => x.id === sector)) elegirSector(); else abrirSector();
 }
 async function cargarCatalogo() {
   const { data, error } = await sb.rpc('prod_catalogo'); if (error) throw error;
@@ -187,7 +202,9 @@ async function mantenerPantalla() {
 
 // ---------- Sector ----------
 function elegirSector() {
-  $('#gSector').replaceChildren(...SECTORES.filter((s) => C.permisos[s.id]).map((s) => {
+  $('#sTit').textContent = PRUEBA ? 'Modo prueba: ¿qué sector querés probar?' : '¿Qué sector es esta tablet?';
+  $('#sTxt').textContent = PRUEBA ? 'Entrás a cualquier sector, como si fueras la tablet de ese sector.' : 'Queda guardado en esta tablet. Se puede cambiar cuando quieras.';
+  $('#gSector').replaceChildren(...sectoresOk().map((s) => {
     const b = document.createElement('button'); b.type = 'button';
     b.innerHTML = esc(s.nombre) + '<small>' + esc(s.desc) + '</small>';
     b.onclick = () => { sector = s.id; localStorage.setItem('planta_sector', s.id); $('#mSector').hidden = true; abrirSector(); };
@@ -195,10 +212,10 @@ function elegirSector() {
   }));
   $('#mSector').hidden = false;
 }
-$('#bSector').onclick = elegirSector;
+$('#bSector').onclick = () => { if (!$('#bSector').hidden) elegirSector(); };
 function abrirSector() {
   const s = SECTORES.find((x) => x.id === sector);
-  $('#titulo').textContent = s.nombre;
+  $('#titulo').textContent = (PRUEBA ? 'Prueba · ' : '') + s.nombre;
   modo = null;
   ({ recepcion: pRecepcion, cutter: pCutter, secadero: pSecadero, cocidos: pCocidos })[sector]();
 }
