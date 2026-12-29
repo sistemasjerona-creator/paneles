@@ -128,7 +128,17 @@
     <div class="dias" id="dias"></div>
     <div class="grid2">
       <div class="card"><h2>Anotados para más adelante</h2><div id="futuros"></div></div>
-      <div class="card"><h2>Con deuda vencida y sin pago esta semana</h2><p class="nota">Según Finnegans. Agregá los que quieras.</p><div id="sinPago"></div></div>
+    </div>
+    <div class="card"><h2>Recomendaciones de la semana</h2>
+      <p class="nota">Los proveedores a los que les pagás siempre. Para cada uno elegí cómo le pagás: la <b>boleta más vieja</b>, <b>a cuenta</b> (lo que entregó la semana pasada) o el <b>promedio</b> de lo que le venís pagando. En "Automático" el sistema lo deduce de la cuenta corriente de Finnegans: si tus pagos coinciden con el importe de las facturas, es boleta; si no, a cuenta. El resto los agregás vos cuando haga falta.</p>
+      <div class="scroll"><table><thead><tr><th class="l">Proveedor</th><th class="l">Cómo le pago</th><th>Debo</th><th>Recomendado</th><th class="l">Esta semana</th><th></th></tr></thead><tbody id="tRec"></tbody></table></div>
+      <div class="filtros"><span class="combo" style="display:inline-block;width:300px"><input id="recNuevo" placeholder="Agregar un proveedor a la lista…" autocomplete="off"></span><button type="button" id="recAgregar">Agregar a recomendaciones</button></div>
+      <details style="margin-top:8px"><summary>Otros con deuda vencida, fuera de la lista (<span id="nSinPago">0</span>)</summary><div id="sinPago"></div></details>
+    </div>
+    <div class="card"><h2>Pagos de todos los meses</h2>
+      <p class="nota">Edesur, AySA, Metrogas y lo que se paga una vez por mes. Aparecen solos en el plan, en el día que pongas. Si ese día cae sábado o domingo, pasan al viernes anterior. Si no ponés importe, se recomienda el último que pagaste.</p>
+      <div class="scroll"><table><thead><tr><th class="l">Pago</th><th>Día del mes</th><th>Importe aprox.</th><th class="l">Medio</th><th>Último pagado</th><th></th></tr></thead><tbody id="tMens"></tbody></table></div>
+      <div class="filtros"><button type="button" class="pri" id="nuevoMens">+ Agregar pago mensual</button></div>
     </div>
   </section>
 
@@ -292,6 +302,8 @@ $('#salir').onclick = async () => { await sb.auth.signOut(); location.href = 'in
 async function q(p) { const { data, error } = await p; if (error) throw error; return data || []; }
 async function cargar() {
   $('#sub').textContent = 'Cargando…';
+  // Los fijos (semanales y mensuales) se agregan solos al abrir esta semana o una que viene
+  if (lunes >= U.lunesDe(hoy) && puede('plan')) { try { await sb.rpc('tes_armar_semana', { p_lunes: lunes }); } catch (e) { /* sin permiso o sin SQL */ } }
   const desde = U.sumarDias(lunes, -63), hasta = U.sumarDias(lunes, 7 * 9);
   const r = await Promise.allSettled([
     q(sb.from('tes_cuentas').select('*').order('orden')),
@@ -304,12 +316,15 @@ async function cargar() {
     q(sb.from('tes_cargas').select('*').order('cargado_en', { ascending: false }).limit(10)),
     q(sb.from('tes_param').select('*')),
     q(sb.from('feriados').select('*')),
+    q(sb.rpc('tes_sugerencias_prov')),
   ]);
   const v = (i) => (r[i].status === 'fulfilled' ? r[i].value : []);
   if (r[0].status === 'rejected') { $('#sinSql').hidden = false; $('#sub').textContent = 'Falta el script de Supabase'; return; }
   [D.cuentas, D.saldos, D.ben, D.pagos, D.prov, D.cli, D.hist, D.marcas, D.promesas, D.movs, D.cargas] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(v);
   D.param = Object.fromEntries(v(11).map((x) => [x.clave, Number(x.valor)]));
   await asegurarCuentasCheques();
+  D.sug = v(13); D.sugOk = r[13].status === 'fulfilled';
+  await sembrarRecomendaciones();
   D.feriados = new Set(FERIADOS.concat(v(12).map((f) => String(f.fecha || f.dia || '').slice(0, 10))).filter(Boolean));
   // Lo que se le pagó a cada beneficiario por semana en este sistema (últimas 16 semanas)
   D.histPropio = new Map();
@@ -321,7 +336,7 @@ async function cargar() {
   $('#sub').textContent = 'Deudas de Finnegans al ' + FF(corte) + ' · último extracto: ' + (ultExt ? new Date(ultExt).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : 'ninguno');
   todo();
 }
-function todo() { pintarPlan(); pintarHoy(); pintarMes(); pintarBanco(); pintarPersonal(); pintarConfig(); }
+function todo() { pintarPlan(); pintarMensuales(); pintarHoy(); pintarMes(); pintarBanco(); pintarPersonal(); pintarConfig(); }
 
 // ---------- Utilidades de datos ----------
 const benDe = (id) => D.ben.find((b) => b.id === id);
@@ -352,13 +367,15 @@ function recomendar(pagosSem) {
   const base = new Map();
   for (const p of pagosSem) {
     if (p.importe != null || p.estado !== 'planeado' || !p.beneficiario_id) continue;
-    const b = benDe(p.beneficiario_id); const pr = b && promedioSemanal(b); if (!pr) continue;
-    let r = pr.v; const dd = provDe(b); if (dd && n(dd.saldo) > 0) r = Math.min(r, n(dd.saldo));
-    base.set(p.id, r / (veces[p.beneficiario_id] || 1));
+    const b = benDe(p.beneficiario_id); if (!b) continue;
+    if (b.frecuencia === 'mensual') { const u = ultimoPagado(b.id); if (u) base.set(p.id, n(u.importe_pagado ?? u.importe)); continue; } // mensual: el último que se pagó
+    if (!enRec(b)) continue; // solo los de la lista de recomendaciones; el resto los pone Nicolás
+    const sg = sugerido(b); if (!sg || !sg.v) continue;
+    base.set(p.id, sg.v / (veces[p.beneficiario_id] || 1));
   }
   const bruto = [...base.values()].reduce((a, b) => a + b, 0), lugar = Math.max(0, disp + entra + promesas - conImporte);
   const factor = bruto ? Math.min(1, lugar / bruto) : 1;
-  const rec = new Map([...base].map(([k, v]) => [k, red(v * factor)]));
+  const rec = new Map([...base].map(([k, v]) => [k, red(v)])); // fijas: no se achican, solo se avisa si no alcanza
   return { rec, factor, entra, promesas };
 }
 
@@ -430,6 +447,90 @@ async function asegurarCuentasCheques() {
   const faltan = ['Cheques en cartera A', 'Cheques en cartera B'].filter((nm) => !D.cuentas.some((c) => c.nombre === nm));
   for (const nm of faltan) { const r = await sb.from('tes_cuentas').insert({ nombre: nm, tipo: 'cheques', formato: 'manual', orden: 7, activa: true }).select().single(); if (!r.error) D.cuentas.push(r.data); }
 }
+// ---------- Recomendaciones: lista fija de proveedores y cómo se le paga a cada uno ----------
+// Se guarda en tes_param: rec_<id del proveedor> = 0 automático, 1 boleta más vieja, 2 a cuenta, 3 promedio
+const MODOS = ['Automático', 'Boleta más vieja', 'A cuenta (lo entregado)', 'Promedio semanal'];
+const enRec = (b) => b && ('rec_' + b.id) in D.param;
+function sugDe(b) {
+  if (!b || !D.sug) return null; const nm = U.normNombre(b.nombre_finnegans || b.nombre);
+  return D.sug.find((x) => U.normNombre(x.entidad) === nm) || D.sug.find((x) => { const t = U.normNombre(x.entidad); return t.startsWith(nm + ' ') || nm.startsWith(t + ' '); }) || null;
+}
+function sugerido(b) {
+  const sg = sugDe(b), m = D.param['rec_' + b.id] || 0; if (!sg) return null;
+  const modo = m === 1 ? 'boleta' : m === 2 ? 'cuenta' : m === 3 ? 'prom' : sg.modo || 'prom';
+  let v = 0, txt = '';
+  if (modo === 'boleta' && n(sg.boleta_importe) > 0) { v = n(sg.boleta_importe); txt = 'boleta del ' + F(sg.boleta_fecha); }
+  else if (modo === 'cuenta' && n(sg.entrego_semana) > 0) { v = n(sg.entrego_semana); txt = 'entregó la semana pasada'; }
+  else if (n(sg.prom_semanal) > 0) { v = n(sg.prom_semanal); txt = 'promedio semanal'; }
+  if (n(sg.deuda) > 0 && v > n(sg.deuda)) { v = n(sg.deuda); txt += ' (tope: la deuda)'; }
+  return { v, txt, sg, auto: m === 0 ? (sg.modo === 'boleta' ? 'paga boleta' : sg.modo === 'cuenta' ? 'paga a cuenta' : 'sin historial') : '' };
+}
+async function sembrarRecomendaciones() { // la primera vez: los proveedores fijos de la planilla
+  if (Object.keys(D.param).some((k) => k.startsWith('rec_')) || !puede('config')) return;
+  for (const b of D.ben.filter((x) => x.activo && x.fijo && x.tipo === 'proveedor')) { const r = await sb.from('tes_param').upsert({ clave: 'rec_' + b.id, valor: 0, descripcion: 'Recomendación: ' + b.nombre }); if (!r.error) D.param['rec_' + b.id] = 0; }
+}
+function pintarRecs(ps) {
+  if (!D.sugOk) { $('#tRec').innerHTML = '<tr><td colspan="6" class="vacio">Falta correr en Supabase el script 32_tesoreria_recomendaciones.sql.</td></tr>'; return; }
+  const lista = D.ben.filter((b) => enRec(b)).map((b) => ({ b, s: sugerido(b), m: D.param['rec_' + b.id] || 0 })).sort((a, b) => ((b.s && b.s.v) || 0) - ((a.s && a.s.v) || 0));
+  $('#tRec').innerHTML = lista.map(({ b, s, m }) => { const en = ps.filter((p) => p.beneficiario_id === b.id);
+    const enTxt = en.length ? en.map((p) => (DIAS[(new Date(p.fecha + 'T12:00:00').getDay() + 6) % 7] || '').slice(0, 3) + ' ' + (p.estado === 'pagado' ? 'pagado ' + P(p.importe_pagado ?? p.importe) : p.importe != null ? P(p.importe) : 'sin importe')).join(' · ') : '';
+    return `<tr><td class="l"><b>${esc(b.nombre)}</b>${s ? '' : '<small style="display:block" class="sub warn">sin datos en Finnegans: revisá su nombre en Proveedores</small>'}</td>
+      <td class="l"><select data-recmodo="${b.id}" aria-label="Cómo le pago a ${esc(b.nombre)}">${MODOS.map((x, i) => `<option value="${i}" ${i === m ? 'selected' : ''}>${x}</option>`).join('')}</select>${s && s.auto ? `<small style="display:block" class="sub">${esc(s.auto)}</small>` : ''}</td>
+      <td>${s && n(s.sg.deuda) ? esc(P(s.sg.deuda)) : '—'}</td>
+      <td><b>${s && s.v ? esc(P(s.v)) : '—'}</b>${s && s.txt ? `<small style="display:block" class="sub">${esc(s.txt)}</small>` : ''}</td>
+      <td class="l">${en.length ? '<span class="chip ok">' + esc(enTxt) + '</span>' : '<span class="sub">no está</span>'}</td>
+      <td style="white-space:nowrap">${!en.length && s && s.v ? `<button class="x" data-recplan="${b.id}">Agregar al plan</button> ` : ''}<button class="x" data-recquitar="${b.id}" title="Sacar de la lista">✕</button></td></tr>`; }).join('')
+    || '<tr><td colspan="6" class="vacio">La lista está vacía. Agregá proveedores abajo.</td></tr>';
+}
+async function recPoner(b, valor) { const r = await sb.from('tes_param').upsert({ clave: 'rec_' + b.id, valor, descripcion: 'Recomendación: ' + b.nombre }); if (r.error) return alerta(r.error); D.param['rec_' + b.id] = valor; pintarPlan(); }
+async function benPorNombre(nom, nomFin) {
+  if (!nomFin && (D.sug || []).some((x) => U.normNombre(x.entidad) === U.normNombre(nom))) nomFin = nom;
+  let b = D.ben.find((x) => U.normNombre(x.nombre) === U.normNombre(nom) || (x.nombre_finnegans && U.normNombre(x.nombre_finnegans) === U.normNombre(nomFin || nom)));
+  if (!b) { const r = await sb.from('tes_beneficiarios').insert({ nombre: nom, tipo: 'proveedor', medio: 'transferencia', fijo: false, nombre_finnegans: nomFin || null }).select().single(); if (r.error) { alerta(r.error); return null; } b = r.data; D.ben.push(b); }
+  return b;
+}
+document.addEventListener('change', (e) => { const id = e.target.dataset.recmodo; if (id) recPoner(benDe(Number(id)), Number(e.target.value)); });
+document.addEventListener('click', async (e) => { const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  if (d.recquitar) { const b = benDe(Number(d.recquitar)); const r = await sb.from('tes_param').delete().eq('clave', 'rec_' + b.id); if (r.error) return alerta(r.error); delete D.param['rec_' + b.id]; pintarPlan(); }
+  else if (d.recsiempre) { const b = await benPorNombre(d.recsiempre, d.recsiempre); if (b) recPoner(b, 0); }
+  else if (d.recplan) { const b = benDe(Number(d.recplan)), s = sugerido(b); const fin = U.sumarDias(lunes, 4);
+    let f = b.fijo && b.frecuencia === 'semanal' ? U.sumarDias(lunes, b.dia || 0) : (hoy >= lunes && hoy <= fin ? hoy : lunes); if (f < hoy && hoy <= fin) f = hoy;
+    const r = await sb.from('tes_pagos').insert({ fecha: f, beneficiario_id: b.id, tipo: b.tipo, importe: s ? s.v : null, medio: b.medio || 'transferencia', origen: 'manual', comentario: s ? 'Recomendado: ' + s.txt : null });
+    if (r.error) return alerta(r.error); cargar(); }
+});
+function ultimoPagado(bid) { return D.pagos.filter((p) => p.beneficiario_id === bid && p.estado === 'pagado').sort((a, b) => ((a.fecha_pagado || a.fecha) < (b.fecha_pagado || b.fecha) ? 1 : -1))[0]; }
+function pintarMensuales() {
+  const ms = D.ben.filter((b) => b.fijo && b.activo && b.frecuencia === 'mensual').sort((a, b) => (a.dia_mes || 99) - (b.dia_mes || 99));
+  $('#tMens').innerHTML = ms.map((b) => { const u = ultimoPagado(b.id);
+    return `<tr><td class="l">${esc(b.nombre)}</td><td><input data-mdia="${b.id}" inputmode="numeric" value="${b.dia_mes || ''}" style="width:70px;text-align:right" aria-label="Día del mes de ${esc(b.nombre)}"></td>
+      <td><input data-mimp="${b.id}" inputmode="numeric" value="${b.importe_habitual ? Math.round(b.importe_habitual).toLocaleString('es-AR') : ''}" placeholder="—" style="width:130px;text-align:right" aria-label="Importe de ${esc(b.nombre)}"></td>
+      <td class="l"><select data-mmed="${b.id}" aria-label="Medio de ${esc(b.nombre)}">${medios(b.medio).map((m) => `<option ${m === b.medio ? 'selected' : ''}>${m}</option>`).join('')}</select></td>
+      <td>${u ? esc(P(u.importe_pagado ?? u.importe)) + '<small style="display:block" class="sub">' + esc(FF(u.fecha_pagado || u.fecha)) + '</small>' : '—'}</td>
+      <td><button class="x" data-mquitar="${b.id}">Quitar</button></td></tr>`; }).join('') || '<tr><td colspan="6" class="vacio">Todavía no cargaste pagos mensuales.</td></tr>';
+}
+async function guardarMensual(id, cambios) {
+  const { error } = await sb.from('tes_beneficiarios').update(cambios).eq('id', id); if (error) return alerta(error);
+  Object.assign(benDe(id), cambios);
+  // Los de este mes y los que vienen, todavía sin pagar, se acomodan al día o al importe nuevo
+  const futuros = D.pagos.filter((p) => p.beneficiario_id === id && p.origen === 'fijo' && p.estado === 'planeado' && p.fecha >= hoy);
+  for (const p of futuros) {
+    const c = {};
+    if ('dia_mes' in cambios && cambios.dia_mes) { const ult = U.diasDelMes(p.fecha.slice(0, 7)); let f = p.fecha.slice(0, 8) + String(Math.min(cambios.dia_mes, ult)).padStart(2, '0');
+      const dw = new Date(f + 'T12:00:00').getDay(); if (dw === 6) f = U.sumarDias(f, -1); else if (dw === 0) f = U.sumarDias(f, -2); c.fecha = f < hoy ? hoy : f; }
+    if ('importe_habitual' in cambios) c.importe = cambios.importe_habitual;
+    if ('medio' in cambios) c.medio = cambios.medio;
+    if (Object.keys(c).length) await sb.from('tes_pagos').update(c).eq('id', p.id);
+  }
+  cargar();
+}
+document.addEventListener('change', (e) => { const d = e.target.dataset;
+  if (d.mdia) { const v = Math.round(num(e.target.value) || 0); if (v < 1 || v > 31) return alerta('El día tiene que ser de 1 a 31'); guardarMensual(Number(d.mdia), { dia_mes: v }); }
+  else if (d.mimp) guardarMensual(Number(d.mimp), { importe_habitual: num(e.target.value) });
+  else if (d.mmed) guardarMensual(Number(d.mmed), { medio: e.target.value });
+});
+document.addEventListener('click', async (e) => { const b = e.target.closest('[data-mquitar]'); if (!b) return;
+  const be = benDe(Number(b.dataset.mquitar)); if (!be || !confirm('¿Dejar de agregar "' + be.nombre + '" todos los meses? Los pagos ya anotados quedan.')) return;
+  const { error } = await sb.from('tes_beneficiarios').update({ fijo: false }).eq('id', be.id); if (error) return alerta(error); be.fijo = false; pintarMensuales(); });
 function pagosDeSemana(l) { const f = U.sumarDias(l, 4); return D.pagos.filter((p) => p.fecha >= l && p.fecha <= f && p.estado !== 'anulado'); }
 let RECS = null;
 function pintarPlan() {
@@ -459,7 +560,7 @@ function pintarPlan() {
   const sinImp = ps.filter((p) => p.estado === 'planeado' && p.importe == null && !RECS.rec.has(p.id)).length;
   const r = $('#pResumen'); r.className = 'alerta ' + (peor && peor.s < -50000 ? 'r' : 'v');
   r.textContent = (ps.length ? 'Falta pagar ' + M(tot) + (pag ? ' (ya pagado ' + M(pag) + ')' : '') + '. ' + (peor ? (peor.s < -50000 ? 'El ' + DIAS[U.dias(lunes, peor.f)].toLowerCase() + ' ' + F(peor.f) + ' quedás en ' + M(peor.s) + ': hay que mover o achicar pagos.' : 'Alcanza: el día más justo queda en ' + M(peor.s) + '.') : '') : 'No hay pagos en esta semana. Tocá "Armar la semana".')
-    + (RECS.factor < 0.999 ? ' Las recomendaciones van al ' + Math.round(RECS.factor * 100) + ' % de lo habitual para que alcance.' : '') + (sinImp ? ' ' + sinImp + ' sin importe ni historial.' : '');
+    + (RECS.factor < 0.999 ? ' Con la plata de la semana alcanzaría para el ' + Math.round(RECS.factor * 100) + ' % de lo recomendado.' : '') + (sinImp ? ' ' + sinImp + ' sin importe ni historial.' : '');
   // Arrastre de semanas anteriores
   const arr = D.pagos.filter((p) => p.estado === 'planeado' && p.fecha < lunes && p.fecha >= U.sumarDias(lunes, -28));
   $('#arrastre').hidden = !arr.length || lunes > U.lunesDe(hoy);
@@ -470,8 +571,10 @@ function pintarPlan() {
   // Con deuda vencida y sin pago esta semana
   const enSem = new Set(ps.map((p) => p.beneficiario_id));
   const sp = D.prov.filter((x) => n(x.vencido) > 1 && n(x.saldo) > 1).map((x) => ({ x, b: D.ben.find((b) => b.nombre_finnegans && U.normNombre(b.nombre_finnegans) === U.normNombre(x.entidad)) }))
-    .filter(({ b }) => !b || !enSem.has(b.id)).sort((a, b) => n(b.x.saldo) - n(a.x.saldo)).slice(0, 15);
-  $('#sinPago').innerHTML = sp.map(({ x, b }) => `<div class="fila"><span><b>${esc(b ? b.nombre : x.entidad)}</b><br><span class="sub">Debés ${esc(M(x.saldo))} · vencido ${esc(M(Math.min(n(x.vencido), n(x.saldo))))}${x.condicion ? ' · ' + esc(x.condicion) : ''}</span></span><button class="x" data-agregarprov="${esc(x.entidad)}">Agregar</button></div>`).join('') || '<p class="sub">Ninguno.</p>';
+    .filter(({ b }) => !b || (!enSem.has(b.id) && !enRec(b))).sort((a, b) => n(b.x.saldo) - n(a.x.saldo)).slice(0, 30);
+  $('#nSinPago').textContent = sp.length;
+  $('#sinPago').innerHTML = sp.map(({ x, b }) => `<div class="fila"><span><b>${esc(b ? b.nombre : x.entidad)}</b><br><span class="sub">Debés ${esc(M(x.saldo))} · vencido ${esc(M(Math.min(n(x.vencido), n(x.saldo))))}${x.condicion ? ' · ' + esc(x.condicion) : ''}</span></span><span class="q"><button class="x" data-agregarprov="${esc(x.entidad)}">Agregar al plan</button> <button class="x" data-recsiempre="${esc(x.entidad)}">Recomendar siempre</button></span></div>`).join('') || '<p class="sub">Ninguno.</p>';
+  pintarRecs(ps);
 }
 function item(p) {
   const b = p.beneficiario_id ? benDe(p.beneficiario_id) : null, dd = provDe(b), pr = b && promedioSemanal(b), rec = RECS && RECS.rec.get(p.id);
@@ -523,6 +626,9 @@ $('#semSig').onclick = () => { lunes = U.sumarDias(lunes, 7); cargar(); };
 $('#semHoy').onclick = () => { lunes = U.lunesDe(hoy); cargar(); };
 $('#armar').onclick = async () => { const { data, error } = await sb.rpc('tes_armar_semana', { p_lunes: lunes }); if (error) return alerta(error); $('#sub').textContent = data + ' pagos fijos agregados.'; cargar(); };
 $('#aceptarRec').onclick = async () => { for (const [id, v] of RECS.rec) { const p = D.pagos.find((x) => x.id === id); if (p && p.importe == null) { const { error } = await sb.from('tes_pagos').update({ importe: v }).eq('id', id); if (!error) p.importe = v; } } todo(); };
+combo($('#recNuevo'));
+$('#recAgregar').onclick = async () => { const v = $('#recNuevo').value.trim(); if (!v) return; const b = await benPorNombre(v); if (b) { $('#recNuevo').value = ''; recPoner(b, 0); } };
+$('#nuevoMens').onclick = () => { abrirBen(null); $('#bnTipo').value = 'servicio'; $('#bnFijo').checked = true; $('#bnFrec').value = 'mensual'; frecVis(); $('#dBenTit').textContent = 'Agregar pago mensual'; };
 $('#nuevoPago').onclick = () => abrirPago(null, hoy >= lunes && hoy <= U.sumarDias(lunes, 4) ? hoy : lunes);
 
 // ---------- Diálogo de pago ----------
@@ -579,7 +685,10 @@ function pintarMes() {
     const ps = D.pagos.filter((p) => p.estado === 'planeado' && p.fecha >= (k ? l : hoy) && p.fecha <= f);
     const anot = ps.reduce((s, p) => s + n(p.importe), 0);
     const ya = new Set(D.pagos.filter((p) => p.fecha >= l && p.fecha <= f && p.estado !== 'anulado').map((p) => p.beneficiario_id));
-    let fijos = 0; for (const b of D.ben) if (b.fijo && b.activo && !ya.has(b.id) && b.frecuencia === 'semanal') { const pr = promedioSemanal(b); fijos += n(b.importe_habitual) || (pr ? pr.v : 0); }
+    let fijos = 0; for (const b of D.ben) if (b.fijo && b.activo && !ya.has(b.id)) {
+      if (b.frecuencia === 'semanal') { const pr = promedioSemanal(b); fijos += n(b.importe_habitual) || (pr ? pr.v : 0); }
+      else if (b.frecuencia === 'mensual' && b.dia_mes) { const cae = [l.slice(0, 7), U.sumarDias(l, 6).slice(0, 7)].some((mm) => { let d = mm + '-' + String(Math.min(b.dia_mes, U.diasDelMes(mm))).padStart(2, '0'); const dw = new Date(d + 'T12:00:00').getDay(); if (dw === 6) d = U.sumarDias(d, -1); else if (dw === 0) d = U.sumarDias(d, -2); return d >= l && d <= f; });
+        if (cae) { const u = ultimoPagado(b.id); fijos += n(b.importe_habitual) || (u ? n(u.importe_pagado ?? u.importe) : 0); } } }
     let entra = 0; for (let d = k ? l : hoy; d <= f; d = U.sumarDias(d, 1)) if (habil(d)) entra += D.param.cobro_dia || 0;
     entra += D.promesas.filter((p) => p.estado === 'pendiente' && p.fecha >= l && p.fecha <= f).reduce((s, p) => s + n(p.importe), 0);
     const neto = entra - anot - fijos; saldo += neto; filas.push({ l, entra, anot, fijos, neto, saldo });
@@ -770,6 +879,7 @@ async function cargarNombresRRHH() {
 function opcionesNombres() {
   const out = D.ben.filter((b) => b.activo && !esIgnorado(b)).map((b) => ({ v: b.nombre, d: TIPO_NOM[b.tipo] || '' }));
   for (const nm of NOMBRES_RRHH || []) if (!out.some((o) => U.normNombre(o.v) === U.normNombre(nm))) out.push({ v: nm, d: 'Personal (contador)' });
+  for (const x of (D.sug || []).concat(D.prov || [])) if (x.entidad && !out.some((o) => U.normNombre(o.v) === U.normNombre(x.entidad))) out.push({ v: x.entidad, d: 'Proveedor en Finnegans' });
   return out.sort((a, b) => a.v.localeCompare(b.v));
 }
 // Desplegable propio: busca por cualquier parte del nombre ("susana" encuentra "Vera Susana del Carmen")
