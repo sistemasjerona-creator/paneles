@@ -97,7 +97,9 @@
     <div class="grid2" style="margin-top:16px">
       <div class="card"><h2>Para pagar hoy</h2><p class="nota">Sale del plan de la semana.</p><div id="hPagos"></div>
         <div class="scroll" style="margin-top:12px"><table><thead><tr><th class="l"></th><th>A pagar</th><th>Tengo</th><th>Diferencia</th></tr></thead><tbody id="tAlc"></tbody></table></div>
-        <p class="nota">"Tengo" sale de Bancos y caja (más abajo): si entró plata y no subiste el extracto, corregí ahí el saldo.</p></div>
+        <p class="nota">"Tengo" sale de Bancos y caja (más abajo): si entró plata y no subiste el extracto, corregí ahí el saldo.</p>
+        <h3 style="font-size:17px;margin:16px 0 4px">Pendientes <span class="sub" id="hPendTot"></span></h3>
+        <p class="nota">Pagos programados de días anteriores que no se marcaron como pagados.</p><div id="hPend"></div></div>
       <div class="card"><h2>A quién llamar para cobrar</h2><p class="nota">Los 10 que más deben vencido. Anotá lo que te prometen: entra en la proyección.</p><div id="hCobrar"></div></div>
     </div>
     <div class="grid2" style="margin-top:16px">
@@ -381,6 +383,12 @@ function pintarHoy() {
   const al = pintarAlcanza(pend, valorHoy);
   const a = $('#hAlerta'); a.className = 'alerta ' + (al.faltan > 1000 ? 'r' : 'v');
   a.textContent = (pend.length ? (al.faltan > 1000 ? 'Hoy no llegás: hay que pagar ' + M(al.tF) + ' y te faltan juntar ' + M(al.faltan) + ' (mirá cuál, en Para pagar hoy).' : 'Hoy llegás: hay que pagar ' + M(al.tF) + ' y tenés ' + M(al.tT) + '.') : 'No queda nada por pagar hoy.') + (sinImp ? ' Hay ' + sinImp + ' sin importe: no se cuentan.' : '');
+  // Pendientes: programados de días anteriores (últimos 60 días) que no se pagaron
+  const pendAnt = D.pagos.filter((p) => p.estado === 'planeado' && p.fecha < hoy && p.fecha >= U.sumarDias(hoy, -60)).sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
+  const totAnt = pendAnt.reduce((s, p) => s + n(p.importe), 0), sinAnt = pendAnt.filter((p) => p.importe == null).length;
+  $('#hPendTot').textContent = pendAnt.length ? '(' + pendAnt.length + ' · ' + P(totAnt) + (sinAnt ? ' · ' + sinAnt + ' sin importe' : '') + ')' : '';
+  $('#hPend').innerHTML = pendAnt.length ? pendAnt.map((p) => `<div class="fila"><span>${esc(nomPago(p))} <span class="chip">${esc(p.medio)}</span><br><span class="sub bad">era para el ${esc(FF(p.fecha))} · ${U.dias(p.fecha, hoy) === 1 ? 'ayer' : 'hace ' + U.dias(p.fecha, hoy) + ' días'}</span>${p.comentario ? '<br><span class="sub">' + esc(p.comentario) + '</span>' : ''}</span>
+    <span class="q">${p.importe == null ? '<span class="warn">sin importe</span>' : esc(P(p.importe))}<br><button class="x" data-pagar="${p.id}">Pagado</button> <button class="x" data-mover="${p.id}" data-a="${hoy}">Pasar a hoy</button> <button class="x" data-editar="${p.id}">Otro día</button> <button class="x" data-anular="${p.id}">Anular</button></span></div>`).join('') : '<p class="sub">No hay pendientes.</p>';
   $('#hPagos').innerHTML = pagosHoy.length ? pagosHoy.map((p) => `<div class="fila"><span>${esc(nomPago(p))} <span class="chip">${esc(p.medio)}</span></span><span class="q">${p.estado === 'pagado' ? '<span class="chip ok">pagado ' + esc(P(p.importe_pagado ?? p.importe)) + '</span>' : p.importe == null ? (valorHoy(p) ? '<span class="sub">rec. </span>' + esc(P(valorHoy(p))) : '<span class="warn">sin importe</span>') : esc(P(p.importe))}${p.estado === 'planeado' ? ` <button class="x" data-pagar="${p.id}">Pagado</button>` : ''}</span></div>`).join('') : '<p class="sub">Nada anotado.</p>';
   const { si, no } = clientesALlamar();
   const promDe = (c) => D.promesas.find((p) => p.estado === 'pendiente' && U.normNombre(p.cliente) === U.normNombre(c));
