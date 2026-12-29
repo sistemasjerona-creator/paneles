@@ -122,6 +122,10 @@
     </div>
     <div class="card" id="arrastre" hidden><h2>Quedaron sin pagar de semanas anteriores</h2><div id="arrList"></div></div>
     <div class="dias" id="dias"></div>
+    <div class="card" id="alcanza"><h2>¿Me alcanza? Lo que falta pagar en la semana contra lo que tengo</h2>
+      <p class="nota">Escribí cuánto tenés hoy en cada lugar. Arranca con el último saldo de los extractos; lo que escribas queda guardado para hoy.</p>
+      <div class="scroll"><table><thead><tr><th class="l">Medio de pago</th><th>Falta pagar</th><th class="l">Lo pago con</th><th>Tengo</th><th>Sobra / falta</th></tr></thead><tbody id="tAlc"></tbody></table></div>
+    </div>
     <div class="grid2">
       <div class="card"><h2>Anotados para más adelante</h2><div id="futuros"></div></div>
       <div class="card"><h2>Con deuda vencida y sin pago esta semana</h2><p class="nota">Según Finnegans. Agregá los que quieras.</p><div id="sinPago"></div></div>
@@ -295,7 +299,7 @@ async function cargar() {
     U.traerTodo(() => sb.from('tes_pagos').select('*').gte('fecha', U.sumarDias(hoy, -150)).lte('fecha', hasta).order('fecha').order('id')),
     q(sb.rpc('tes_deudas_prov')), q(sb.rpc('tes_deudas_cli')), q(sb.rpc('tes_hist_finnegans', { p_semanas: 16 })),
     q(sb.from('tes_clientes_marca').select('*')), q(sb.from('tes_promesas').select('*').order('fecha')),
-    U.traerTodo(() => sb.from('tes_movimientos').select('id,cuenta_id,fecha,descripcion,contraparte,cuit,importe,saldo,categoria,beneficiario_id,pago_id').gte('fecha', U.sumarDias(hoy, -95)).order('fecha', { ascending: false }).order('id')),
+    U.traerTodo(() => sb.from('tes_movimientos').select('id,cuenta_id,fecha,descripcion,contraparte,cuit,importe,saldo,categoria,beneficiario_id,pago_id,huella').gte('fecha', U.sumarDias(hoy, -95)).order('fecha', { ascending: false }).order('id')),
     q(sb.from('tes_cargas').select('*').order('cargado_en', { ascending: false }).limit(10)),
     q(sb.from('tes_param').select('*')),
     q(sb.from('feriados').select('*')),
@@ -392,6 +396,41 @@ function pintarHoy() {
 }
 
 // ---------- PLAN ----------
+// Medios de pago agrupados como en la planilla, y con qué plata se paga cada uno
+const GRUPOS = [{ k: 'efe', n: 'Efectivo' }, { k: 'che', n: 'Cheques y echeqs' }, { k: 'tra', n: 'Transferencia' }, { k: 'pvs', n: 'PVS' }, { k: 'mer', n: 'Mercadería' }];
+const grupoDe = (m) => { const t = U.normNombre(m || ''); return t === 'efectivo' ? 'efe' : /cheq|echeq/.test(t) ? 'che' : t === 'pvs' ? 'pvs' : /mercader/.test(t) ? 'mer' : 'tra'; };
+const DISP = [{ k: 'caja', n: 'Caja (efectivo)', g: 'efe', ctas: ['manual:caja'] }, { k: 'chf', n: 'Cheques físicos', g: 'che', ctas: [] }, { k: 'echeq', n: 'Echeqs', g: 'che', ctas: ['manual:echeq'] },
+  { k: 'banco', n: 'Banco Río + Provincia', g: 'tra', ctas: ['santander', 'provincia'] }, { k: 'pvs', n: 'PVS', g: 'pvs', ctas: ['pvs'] }];
+function dispInicial(d) { // lo guardado hoy, o el último saldo de las cuentas que corresponden
+  const f = D.param['disp_fecha'], v = D.param['disp_' + d.k];
+  if (f === Number(hoy.replace(/-/g, '')) && v != null) return { v, de: 'cargado hoy' };
+  let t = 0, alguno = false;
+  for (const c of D.cuentas) { if (!c.activa) continue;
+    const ok = d.ctas.some((x) => (x === 'manual:caja' ? c.formato === 'manual' && /caja|efectivo/i.test(c.nombre) : x === 'manual:echeq' ? /echeq/i.test(c.nombre) : c.formato === x));
+    if (ok) { const sd = ultimoSaldo(c); if (sd) { t += n(sd.saldo); alguno = true; } } }
+  return { v: alguno ? t : 0, de: alguno ? 'último saldo' : 'sin dato' };
+}
+function pintarAlcanza(pend, valor) {
+  const falta = Object.fromEntries(GRUPOS.map((g) => [g.k, pend.filter((p) => grupoDe(p.medio) === g.k).reduce((s, p) => s + valor(p), 0)]));
+  const tengo = {}; DISP.forEach((d) => (tengo[d.k] = dispInicial(d)));
+  let tF = 0, tT = 0;
+  const filas = GRUPOS.filter((g) => g.k !== 'mer').map((g) => {
+    const ds = DISP.filter((d) => d.g === g.k), t = ds.reduce((s, d) => s + tengo[d.k].v, 0), dif = t - falta[g.k]; tF += falta[g.k]; tT += t;
+    return `<tr><td class="l"><b>${esc(g.n)}</b></td><td>${esc(P(falta[g.k]))}</td><td class="l">${ds.map((d) => esc(d.n)).join('<br>')}</td>
+      <td>${ds.map((d) => `<input data-disp="${d.k}" inputmode="numeric" value="${Math.round(tengo[d.k].v).toLocaleString('es-AR')}" style="width:140px;text-align:right" aria-label="${esc(d.n)}"><small style="display:block" class="sub">${esc(tengo[d.k].de)}</small>`).join('')}</td>
+      <td class="${dif < -1000 ? 'bad' : 'ok'}"><b>${dif < -1000 ? 'Faltan ' + esc(P(-dif)) : 'Sobran ' + esc(P(dif))}</b></td></tr>`;
+  });
+  const dt = tT - tF;
+  $('#tAlc').innerHTML = filas.join('') + (falta.mer ? `<tr><td class="l">Mercadería</td><td>${esc(P(falta.mer))}</td><td class="l sub" colspan="3">Se paga con mercadería: no sale de la plata.</td></tr>` : '')
+    + `<tr style="font-weight:700"><td class="l">TOTAL</td><td>${esc(P(tF))}</td><td></td><td>${esc(P(tT))}</td><td class="${dt < -1000 ? 'bad' : 'ok'}">${dt < -1000 ? 'Faltan ' + esc(P(-dt)) : 'Sobran ' + esc(P(dt))}</td></tr>`;
+}
+document.addEventListener('change', async (e) => {
+  const k = e.target.dataset.disp; if (!k) return;
+  const filas = [{ clave: 'disp_fecha', valor: Number(hoy.replace(/-/g, '')) }];
+  for (const d of DISP) { const inp = document.querySelector(`[data-disp="${d.k}"]`); filas.push({ clave: 'disp_' + d.k, valor: num(inp ? inp.value : 0) || 0 }); }
+  for (const f of filas) { const { error } = await sb.from('tes_param').upsert(f); if (error) return alerta(error); D.param[f.clave] = f.valor; }
+  pintarPlan();
+});
 function pagosDeSemana(l) { const f = U.sumarDias(l, 4); return D.pagos.filter((p) => p.fecha >= l && p.fecha <= f && p.estado !== 'anulado'); }
 let RECS = null;
 function pintarPlan() {
@@ -409,12 +448,15 @@ function pintarPlan() {
     const pendientes = its.filter((p) => p.estado === 'planeado'), sale = pendientes.reduce((s, p) => s + valor(p), 0);
     const entra = f >= hoy && habil(f) ? D.param.cobro_dia || 0 : 0, prom = D.promesas.filter((p) => p.estado === 'pendiente' && p.fecha === f).reduce((s, p) => s + n(p.importe), 0);
     if (f >= hoy) { saldo += entra + prom - sale; if (!peor || saldo < peor.s) peor = { s: saldo, f }; }
+    const porMedio = GRUPOS.map((g) => [g.n, pendientes.filter((p) => grupoDe(p.medio) === g.k).reduce((s, p) => s + valor(p), 0)]).filter((x) => x[1] > 0);
     const porTipo = (t) => its.filter((p) => (t === 'serv' ? ['servicio', 'impuesto'].includes(p.tipo) : t === 'pers' ? ['personal', 'otro'].includes(p.tipo) : p.tipo === 'proveedor')).reduce((s, p) => s + valor(p), 0);
     return `<div class="dia ${fer ? 'fer' : ''} ${f === hoy ? 'hoy' : ''}"><h3><span>${DIAS[k]} ${F(f)}</span><button class="x" data-nuevo="${f}" aria-label="Agregar pago el ${DIAS[k]}">+</button></h3>${fer ? '<div class="sub warn">Feriado: no hay banco.</div>' : ''}
       ${its.map((p) => item(p)).join('') || '<p class="sub">Sin pagos.</p>'}
       <div class="pie"><div><span>Proveedores</span><b>${esc(M(porTipo('prov')))}</b></div><div><span>Servicios e impuestos</span><b>${esc(M(porTipo('serv')))}</b></div><div><span>Personal y otros</span><b>${esc(M(porTipo('pers')))}</b></div>
+        ${porMedio.length ? `<div style="margin-top:4px"><span><b>Falta pagar por medio</b></span><span></span></div>` + porMedio.map(([nm, v]) => `<div><span>${esc(nm)}</span><b>${esc(M(v))}</b></div>`).join('') : ''}
         ${f >= hoy ? `<div><span>Entra (estimado)</span><b class="ok">${esc(M(entra + prom))}</b></div><div><span>Saldo al cierre</span><b class="${saldo < -50000 ? 'bad' : ''}">${esc(M(saldo))}</b></div>` : ''}</div></div>`;
   }).join('');
+  pintarAlcanza(ps.filter((p) => p.estado === 'planeado'), valor);
   const tot = ps.filter((p) => p.estado === 'planeado').reduce((s, p) => s + valor(p), 0), pag = ps.filter((p) => p.estado === 'pagado').reduce((s, p) => s + valor(p), 0);
   const sinImp = ps.filter((p) => p.estado === 'planeado' && p.importe == null && !RECS.rec.has(p.id)).length;
   const r = $('#pResumen'); r.className = 'alerta ' + (peor && peor.s < -50000 ? 'r' : 'v');
@@ -622,8 +664,20 @@ async function leerArchivo(f) {
   if (ci(/^monto$/) >= 0 && ci(/^balance$/) >= 0) { // PVS
     cuenta = cuentaPorFormato('pvs');
     for (const r of rows.slice(hi + 1)) { const fe = fechaISO(r[ci(/^fecha$/)]), imp = importeAR(r[ci(/^monto$/)]); if (!fe || imp == null) continue;
-      const fila = armarFila(cuenta, fe, r[ci(/^detalle$/)], imp, importeAR(r[ci(/^balance$/)]), null, k++); fila.huella = cuenta.id + '|pvs|' + r[ci(/^id$/)]; filas.push(fila);
+      const fila = armarFila(cuenta, fe, r[ci(/^detalle$/)], imp, importeAR(r[ci(/^balance$/)]), null, k++); fila.huella = cuenta.id + '|pvs|' + r[ci(/^id$/)]; fila.tx = (String(r[ci(/^detalle$/)] || '').match(/\(tx (\d+)\)/) || [])[1] || null; filas.push(fila);
       if (saldoFin == null) { saldoFin = fila.saldo; fechaSaldo = fe; } }
+  } else if (ci(/^transacci/) >= 0 && ci(/^titular$/) >= 0 && ci(/^cuit$/) >= 0) { // PVS, "Transferencias enviadas": trae el titular y el CUIT
+    cuenta = cuentaPorFormato('pvs');
+    for (const r of rows.slice(hi + 1)) {
+      const fe = fechaISO(r[ci(/^fecha$/)]), imp = importeAR(r[ci(/^importe$/)]), est = String(r[ci(/^estado$/)] || '');
+      if (!fe || imp == null || (est && !/confirm/i.test(est))) continue;
+      const tx = String(r[ci(/^transacci/)]).replace(/\.0+$/, ''), tit = String(r[ci(/^titular$/)] || '').replace(/\s+/g, ' ').trim(), cuit = String(r[ci(/^cuit$/)] || '').replace(/\D/g, '') || null;
+      const det = String(r[ci(/^detalle$/)] || '').split(' - ')[0].trim();
+      const desc = 'Transferencia enviada (' + tit + ') (tx ' + tx + ')' + (det && U.normNombre(det) !== U.normNombre(tit) ? ' · ' + det : '');
+      const fila = armarFila(cuenta, fe, desc, -Math.abs(imp), null, null, k++);
+      Object.assign(fila, { contraparte: tit || null, cuit, categoria: categoria(desc, -Math.abs(imp), cuit), huella: cuenta.id + '|pvs|tx|' + tx, tx });
+      filas.push(fila);
+    }
   } else if (ci(/caja de ahorro/) >= 0) { // Santander, cuenta única (Emi)
     const nro = (texto.match(/(\d{3}-\d{6}\/\d)/) || [])[1]; cuenta = cuentaPorFormato('santander_cu', nro);
     for (const r of rows.slice(hi + 1)) { const fe = fechaISO(r[ci(/^fecha$/)]); if (!fe) continue; const imp = importeAR(r[ci(/caja de ahorro/)]) ?? importeAR(r[ci(/cuenta corriente/)]); if (imp == null) continue;
@@ -657,14 +711,31 @@ drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove
 $('#importar').onclick = async () => {
   $('#importar').disabled = true; const res = [];
   for (const a of lote.filter((x) => !x.error && x.cuenta && x.filas.length)) {
-    let nuevas = 0, rep = 0, marc = 0, err = null;
+    let nuevas = 0, rep = 0, marc = 0, err = null, compl = 0;
+    // PVS: la misma transferencia puede venir en el extracto completo y en "Transferencias enviadas" (se reconoce por el número de transacción)
+    if (a.filas.some((f) => f.tx)) {
+      const yaTx = new Map(); for (const m of D.movs) if (m.cuenta_id === a.cuenta.id) { const t = (m.descripcion.match(/\(tx (\d+)\)/) || [])[1]; if (t) yaTx.set(t, m); }
+      const quedan = [];
+      for (const f of a.filas) {
+        const m = f.tx && yaTx.get(f.tx);
+        if (!m || m.huella === f.huella) { quedan.push(f); continue; }
+        rep++;
+        if (f.cuit && !m.cuit) { // completa el CUIT y el titular que el extracto completo no trae
+          const cambios = { cuit: f.cuit, contraparte: m.contraparte || f.contraparte };
+          const b = !m.beneficiario_id && D.ben.find((x) => x.cuit === f.cuit); if (b) Object.assign(cambios, { beneficiario_id: b.id, categoria: b.tipo });
+          const r = await sb.from('tes_movimientos').update(cambios).eq('id', m.id); if (!r.error) compl++;
+        }
+      }
+      a.filas = quedan;
+    }
+    if (!a.filas.length) { res.push(a.cuenta.nombre + ': 0 nuevos, ' + rep + ' ya estaban' + (compl ? ', a ' + compl + ' se les completó el CUIT' : '')); continue; }
     for (let i = 0; i < a.filas.length; i += 3000) {
       const ult = i + 3000 >= a.filas.length;
       const { data, error } = await sb.rpc('tes_cargar_extracto', { p_cuenta: a.cuenta.id, p_archivo: a.nombre, p_filas: a.filas.slice(i, i + 3000), p_saldo: ult ? a.saldoFin : null, p_fecha_saldo: ult ? a.fechaSaldo : null });
       if (error) { err = error.message; break; }
       nuevas += data.nuevas; rep += data.repetidas; marc += data.pagos_marcados || 0;
     }
-    res.push(a.cuenta.nombre + ': ' + (err ? 'error ' + err : nuevas + ' nuevos, ' + rep + ' ya estaban' + (marc ? ', ' + marc + ' pagos del plan marcados' : '')));
+    res.push(a.cuenta.nombre + ': ' + (err ? 'error ' + err : nuevas + ' nuevos, ' + rep + ' ya estaban' + (compl ? ', a ' + compl + ' se les completó el CUIT' : '') + (marc ? ', ' + marc + ' pagos del plan marcados' : '')));
   }
   lote = []; pintarLote(); $('#estado').textContent = res.join(' · '); cargar();
 };
