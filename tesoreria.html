@@ -94,21 +94,17 @@
       <div class="kpi"><div class="et">Plata disponible</div><div class="v" id="hDisp">—</div><div class="s" id="hDispS">—</div></div>
     </div>
     <div id="hAlerta" class="alerta"></div>
-    <div class="card" style="margin-top:16px"><h2>Para pagar hoy</h2>
-      <div class="grid2">
-        <div><p class="nota">Sale del plan de la semana.</p><div id="hPagos"></div></div>
-        <div><h3 style="font-size:17px;margin:0 0 4px">¿Me alcanza?</h3><p class="nota">Escribí cuánto tenés hoy en cada lugar. Arranca con el último saldo de los extractos y lo que escribas queda guardado para hoy.</p>
-          <div class="scroll"><table><thead><tr><th class="l">Medio</th><th>A pagar hoy</th><th>Tengo</th><th>Sobra / falta</th></tr></thead><tbody id="tAlc"></tbody></table></div></div>
-      </div>
-    </div>
     <div class="grid2" style="margin-top:16px">
+      <div class="card"><h2>Para pagar hoy</h2><p class="nota">Sale del plan de la semana.</p><div id="hPagos"></div>
+        <div class="scroll" style="margin-top:12px"><table><thead><tr><th class="l"></th><th>A pagar</th><th>Tengo</th><th>Diferencia</th></tr></thead><tbody id="tAlc"></tbody></table></div>
+        <p class="nota">"Tengo" sale de Bancos y caja (más abajo): si entró plata y no subiste el extracto, corregí ahí el saldo.</p></div>
       <div class="card"><h2>A quién llamar para cobrar</h2><p class="nota">Los 10 que más deben vencido. Anotá lo que te prometen: entra en la proyección.</p><div id="hCobrar"></div></div>
-      <div class="card"><h2>Promesas de pago</h2><div id="hPromesas"></div></div>
     </div>
     <div class="grid2" style="margin-top:16px">
+      <div class="card"><h2>Promesas de pago</h2><div id="hPromesas"></div></div>
       <div class="card"><h2>Bancos y caja</h2><div id="hBancos"></div>
         <div class="filtros"><select id="sCuenta" aria-label="Cuenta"></select><input id="sSaldo" inputmode="numeric" placeholder="Saldo de hoy" aria-label="Saldo" style="width:160px"><button type="button" id="sGuardar">Guardar saldo</button></div>
-        <p class="nota">Para efectivo y echeqs, o si no subiste el extracto. Los bancos se actualizan solos al subir el extracto.</p></div>
+        <p class="nota">Elegí la cuenta y escribí el saldo de hoy: para la caja, los cheques en cartera A y B, los echeqs, o un banco si entró plata y todavía no subiste el extracto. Al subir un extracto se actualiza solo.</p></div>
     </div>
     <details class="card" style="margin-top:16px"><summary>No llamar (<span id="nNoLlamar">0</span>)</summary><div id="hNoLlamar"></div></details>
   </section>
@@ -264,7 +260,8 @@ const F = (d) => (d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) : '�
 const FF = (d) => (d ? F(d) + '/' + String(d).slice(0, 4) : '—');
 const num = (s) => { const t = String(s ?? '').trim().replace(/[$\s]/g, ''); if (!t) return null; const x = Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/[.,](?=\d{3}(\D|$))/g, '')); return isFinite(x) ? x : null; };
 const red = (v) => Math.round(v / 50000) * 50000;
-const MEDIOS = ['transferencia', 'Santander', 'Provincia', 'PVS', 'efectivo', 'cheque', 'echeq', 'mercadería'];
+const MEDIOS = ['transferencia', 'Santander', 'Provincia', 'PVS', 'efectivo', 'cheque A', 'cheque B', 'echeq', 'mercadería'];
+const medios = (m) => (m && !MEDIOS.includes(m) ? [m, ...MEDIOS] : MEDIOS);
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
 const TIPO_NOM = { proveedor: 'Proveedor', servicio: 'Servicio', impuesto: 'Impuesto', personal: 'Personal', otro: 'Otro' };
 const CAT_NOM = { cobro: 'Cobro de cliente', proveedor: 'Pago a proveedor', personal: 'Personal', impuesto: 'Impuestos', servicio: 'Servicios', banco: 'Gastos del banco', transferencia: 'Entre cuentas propias', otro_ingreso: 'Otros ingresos', otro: 'Otros egresos' };
@@ -310,6 +307,7 @@ async function cargar() {
   if (r[0].status === 'rejected') { $('#sinSql').hidden = false; $('#sub').textContent = 'Falta el script de Supabase'; return; }
   [D.cuentas, D.saldos, D.ben, D.pagos, D.prov, D.cli, D.hist, D.marcas, D.promesas, D.movs, D.cargas] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(v);
   D.param = Object.fromEntries(v(11).map((x) => [x.clave, Number(x.valor)]));
+  await asegurarCuentasCheques();
   D.feriados = new Set(FERIADOS.concat(v(12).map((f) => String(f.fecha || f.dia || '').slice(0, 10))).filter(Boolean));
   // Lo que se le pagó a cada beneficiario por semana en este sistema (últimas 16 semanas)
   D.histPropio = new Map();
@@ -382,7 +380,7 @@ function pintarHoy() {
   const pend = pagosHoy.filter((p) => p.estado === 'planeado'), sinImp = pend.filter((p) => p.importe == null && !valorHoy(p)).length;
   const al = pintarAlcanza(pend, valorHoy);
   const a = $('#hAlerta'); a.className = 'alerta ' + (al.faltan > 1000 ? 'r' : 'v');
-  a.textContent = (pend.length ? (al.faltan > 1000 ? 'Hoy no llegás: hay que pagar ' + M(al.tF) + ' y te faltan juntar ' + M(al.faltan) + ' (mirá en qué medio, abajo).' : 'Hoy llegás: hay que pagar ' + M(al.tF) + ' y tenés ' + M(al.tT) + '.') : 'No queda nada por pagar hoy.') + (sinImp ? ' Hay ' + sinImp + ' sin importe: no se cuentan.' : '');
+  a.textContent = (pend.length ? (al.faltan > 1000 ? 'Hoy no llegás: hay que pagar ' + M(al.tF) + ' y te faltan juntar ' + M(al.faltan) + ' (mirá cuál, en Para pagar hoy).' : 'Hoy llegás: hay que pagar ' + M(al.tF) + ' y tenés ' + M(al.tT) + '.') : 'No queda nada por pagar hoy.') + (sinImp ? ' Hay ' + sinImp + ' sin importe: no se cuentan.' : '');
   $('#hPagos').innerHTML = pagosHoy.length ? pagosHoy.map((p) => `<div class="fila"><span>${esc(nomPago(p))} <span class="chip">${esc(p.medio)}</span></span><span class="q">${p.estado === 'pagado' ? '<span class="chip ok">pagado ' + esc(P(p.importe_pagado ?? p.importe)) + '</span>' : p.importe == null ? (valorHoy(p) ? '<span class="sub">rec. </span>' + esc(P(valorHoy(p))) : '<span class="warn">sin importe</span>') : esc(P(p.importe))}${p.estado === 'planeado' ? ` <button class="x" data-pagar="${p.id}">Pagado</button>` : ''}</span></div>`).join('') : '<p class="sub">Nada anotado.</p>';
   const { si, no } = clientesALlamar();
   const promDe = (c) => D.promesas.find((p) => p.estado === 'pendiente' && U.normNombre(p.cliente) === U.normNombre(c));
@@ -399,41 +397,31 @@ function pintarHoy() {
 }
 
 // ---------- PLAN ----------
-// Medios de pago agrupados como en la planilla, y con qué plata se paga cada uno
-const GRUPOS = [{ k: 'efe', n: 'Efectivo' }, { k: 'che', n: 'Cheques y echeqs' }, { k: 'tra', n: 'Transferencia' }, { k: 'pvs', n: 'PVS' }, { k: 'mer', n: 'Mercadería' }];
-const grupoDe = (m) => { const t = U.normNombre(m || ''); return t === 'efectivo' ? 'efe' : /cheq|echeq/.test(t) ? 'che' : t === 'pvs' ? 'pvs' : /mercader/.test(t) ? 'mer' : 'tra'; };
-const DISP = [{ k: 'caja', n: 'Caja (efectivo)', g: 'efe', ctas: ['manual:caja'] }, { k: 'chf', n: 'Cheques físicos', g: 'che', ctas: [] }, { k: 'echeq', n: 'Echeqs', g: 'che', ctas: ['manual:echeq'] },
-  { k: 'banco', n: 'Banco Río + Provincia', g: 'tra', ctas: ['santander', 'provincia'] }, { k: 'pvs', n: 'PVS', g: 'pvs', ctas: ['pvs'] }];
-function dispInicial(d) { // lo guardado hoy, o el último saldo de las cuentas que corresponden
-  const f = D.param['disp_fecha'], v = D.param['disp_' + d.k];
-  if (f === Number(hoy.replace(/-/g, '')) && v != null) return { v, de: 'cargado hoy' };
-  let t = 0, alguno = false;
-  for (const c of D.cuentas) { if (!c.activa) continue;
-    const ok = d.ctas.some((x) => (x === 'manual:caja' ? c.formato === 'manual' && /caja|efectivo/i.test(c.nombre) : x === 'manual:echeq' ? /echeq/i.test(c.nombre) : c.formato === x));
-    if (ok) { const sd = ultimoSaldo(c); if (sd) { t += n(sd.saldo); alguno = true; } } }
-  return { v: alguno ? t : 0, de: alguno ? 'último saldo' : 'sin dato' };
-}
+// Dos grupos, como en la planilla: lo que se paga con efectivo, PVS y cheques B, y lo que se paga por banco, echeqs y cheques A
+const GRUPOS = [
+  { k: 'g1', n: 'Efectivo + PVS + cheques B', medio: (t) => t === 'efectivo' || t === 'pvs' || t === 'cheque b', cta: (c) => c.formato === 'pvs' || c.tipo === 'efectivo' || (c.tipo === 'cheques' && / b$/i.test(c.nombre)) },
+  { k: 'g2', n: 'Banco + echeqs + cheques A', medio: (t) => !/mercader/.test(t) && !(t === 'efectivo' || t === 'pvs' || t === 'cheque b'), cta: (c) => ['santander', 'provincia'].includes(c.formato) || (c.tipo === 'cheques' && !/ b$/i.test(c.nombre)) },
+];
+const grupoDe = (m) => { const t = U.normNombre(m || ''); return /mercader/.test(t) ? 'mer' : GRUPOS.find((g) => g.medio(t)).k; };
+function tengoGrupo(g) { return D.cuentas.filter((c) => c.activa && g.cta(c)).reduce((s, c) => { const sd = ultimoSaldo(c); return s + (sd ? n(sd.saldo) : 0); }, 0); }
 function pintarAlcanza(pend, valor) {
-  const falta = Object.fromEntries(GRUPOS.map((g) => [g.k, pend.filter((p) => grupoDe(p.medio) === g.k).reduce((s, p) => s + valor(p), 0)]));
-  const tengo = {}; DISP.forEach((d) => (tengo[d.k] = dispInicial(d)));
   let tF = 0, tT = 0, faltan = 0;
-  const filas = GRUPOS.filter((g) => g.k !== 'mer').map((g) => {
-    const ds = DISP.filter((d) => d.g === g.k), t = ds.reduce((s, d) => s + tengo[d.k].v, 0), dif = t - falta[g.k]; tF += falta[g.k]; tT += t; if (dif < -1000) faltan += -dif;
-    return `<tr><td class="l"><b>${esc(g.n)}</b></td><td>${falta[g.k] ? esc(P(falta[g.k])) : '—'}</td>
-      <td>${ds.map((d) => `<label class="sub" style="display:block">${esc(d.n)}<input data-disp="${d.k}" inputmode="numeric" value="${Math.round(tengo[d.k].v).toLocaleString('es-AR')}" style="width:130px;text-align:right;display:block;margin-left:auto" title="${esc(tengo[d.k].de)}"></label>`).join('')}</td>
-      <td class="${dif < -1000 ? 'bad' : 'ok'}"><b>${dif < -1000 ? 'Faltan ' + esc(P(-dif)) : falta[g.k] ? 'Sobran ' + esc(P(dif)) : '—'}</b></td></tr>`;
+  const filas = GRUPOS.map((g) => {
+    const f = pend.filter((p) => grupoDe(p.medio) === g.k).reduce((s, p) => s + valor(p), 0), t = tengoGrupo(g), d = t - f;
+    tF += f; tT += t; if (d < -1000) faltan += -d;
+    const ctas = D.cuentas.filter((c) => c.activa && g.cta(c)).map((c) => c.nombre).join(', ');
+    return `<tr><td class="l" style="white-space:normal" title="${esc(ctas)}"><b>${esc(g.n)}</b></td><td>${esc(P(f))}</td><td>${esc(P(t))}</td><td class="${d < -1000 ? 'bad' : 'ok'}"><b>${d < 0 ? '−' : ''}${esc(P(Math.abs(d)))}</b></td></tr>`;
   });
-  $('#tAlc').innerHTML = filas.join('') + (falta.mer ? `<tr><td class="l">Mercadería</td><td>${esc(P(falta.mer))}</td><td colspan="2" class="sub">Se paga con mercadería</td></tr>` : '')
-    + `<tr style="font-weight:700"><td class="l">TOTAL</td><td>${esc(P(tF))}</td><td>${esc(P(tT))}</td><td class="${faltan > 1000 ? 'bad' : 'ok'}">${faltan > 1000 ? 'Faltan juntar ' + esc(P(faltan)) : 'Llegás'}</td></tr>`;
+  const mer = pend.filter((p) => grupoDe(p.medio) === 'mer').reduce((s, p) => s + valor(p), 0);
+  $('#tAlc').innerHTML = filas.join('') + (mer ? `<tr><td class="l sub">Mercadería</td><td>${esc(P(mer))}</td><td colspan="2" class="sub">no sale de la plata</td></tr>` : '');
   return { tF, tT, faltan };
 }
-document.addEventListener('change', async (e) => {
-  const k = e.target.dataset.disp; if (!k) return;
-  const filas = [{ clave: 'disp_fecha', valor: Number(hoy.replace(/-/g, '')) }];
-  for (const d of DISP) { const inp = document.querySelector(`[data-disp="${d.k}"]`); filas.push({ clave: 'disp_' + d.k, valor: num(inp ? inp.value : 0) || 0 }); }
-  for (const f of filas) { const { error } = await sb.from('tes_param').upsert(f); if (error) return alerta(error); D.param[f.clave] = f.valor; }
-  pintarHoy();
-});
+// Los cheques en cartera van separados en A y B: si no existen esas cuentas, se crean
+async function asegurarCuentasCheques() {
+  if (!puede('config')) return;
+  const faltan = ['Cheques en cartera A', 'Cheques en cartera B'].filter((nm) => !D.cuentas.some((c) => c.nombre === nm));
+  for (const nm of faltan) { const r = await sb.from('tes_cuentas').insert({ nombre: nm, tipo: 'cheques', formato: 'manual', orden: 7, activa: true }).select().single(); if (!r.error) D.cuentas.push(r.data); }
+}
 function pagosDeSemana(l) { const f = U.sumarDias(l, 4); return D.pagos.filter((p) => p.fecha >= l && p.fecha <= f && p.estado !== 'anulado'); }
 let RECS = null;
 function pintarPlan() {
@@ -490,7 +478,7 @@ function item(p) {
       ${p.importe != null && p.importe_pagado != null && Math.abs(n(p.importe_pagado) - n(p.importe)) > 1 ? `<div class="rec ${n(p.importe_pagado) > n(p.importe) ? 'warn' : ''}">Planeado ${esc(P(p.importe))} · ${n(p.importe_pagado) > n(p.importe) ? '+' : ''}${esc(Math.round((n(p.importe_pagado) / n(p.importe) - 1) * 100))} %</div>` : ''}
       <div class="ln"><button class="x" data-despagar="${p.id}">Desmarcar</button></div>`
     : `<div class="ln"><input id="imp${p.id}" data-imp="${p.id}" inputmode="numeric" value="${p.importe == null ? '' : Math.round(p.importe).toLocaleString('es-AR')}" placeholder="${rec != null ? 'rec. ' + Math.round(rec).toLocaleString('es-AR') : 'importe'}" aria-label="Importe para ${esc(nomPago(p))}"></div>
-      <div class="ln"><select id="med${p.id}" data-med="${p.id}" aria-label="Medio de pago">${MEDIOS.map((m) => `<option ${m === p.medio ? 'selected' : ''}>${m}</option>`).join('')}</select>
+      <div class="ln"><select id="med${p.id}" data-med="${p.id}" aria-label="Medio de pago">${medios(p.medio).map((m) => `<option ${m === p.medio ? 'selected' : ''}>${m}</option>`).join('')}</select>
         <select id="dia${p.id}" data-dia="${p.id}" aria-label="Día">${DIAS.map((x, k) => `<option value="${U.sumarDias(lunes, k)}" ${U.sumarDias(lunes, k) === p.fecha ? 'selected' : ''}>${x.slice(0, 3)}</option>`).join('')}<option value="otro">Otra…</option></select>
         <button class="x" data-pagar="${p.id}" aria-label="Marcar pagado">✓</button><button class="x" data-anular="${p.id}" aria-label="Anular">✕</button></div>
       ${info.length || rec != null ? `<div class="rec">${esc(info.join(' · '))}${rec != null && p.importe == null ? ` · recomendado <b>${esc(M(rec))}</b> <button data-usar="${p.id}">usar</button>` : ''}</div>` : (b ? '' : '<div class="rec">Pago suelto</div>')}
@@ -538,7 +526,7 @@ function abrirPago(p, fecha, nombre, nombreFin) {
   $('#pgBen').value = p ? nomPago(p) : nombre || ''; $('#pgBen').dataset.fin = nombreFin || '';
   $('#pgTipo').value = p ? p.tipo : 'proveedor'; $('#pgFecha').value = p ? p.fecha : fecha || hoy;
   $('#pgImp').value = p && p.importe != null ? Math.round(p.importe).toLocaleString('es-AR') : '';
-  $('#pgMedio').replaceChildren(...MEDIOS.map((m) => new Option(m))); $('#pgMedio').value = p ? p.medio : 'transferencia';
+  $('#pgMedio').replaceChildren(...medios(p && p.medio).map((m) => new Option(m))); $('#pgMedio').value = p ? p.medio : 'transferencia';
   $('#pgCom').value = p ? p.comentario || '' : ''; $('#pgPagado').checked = p ? p.estado === 'pagado' : false;
   notaBen(); $('#dPago').showModal();
 }
