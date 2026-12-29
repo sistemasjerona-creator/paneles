@@ -32,7 +32,7 @@
   .it .rec{font-size:12px;color:var(--mut)}
   .it .rec button{min-height:24px;padding:0 6px;font-size:12px;border-radius:6px}
   .pie{border-top:1px solid var(--line);margin-top:auto;padding-top:8px;font-size:13px;display:grid;gap:2px}
-  .pie div{display:flex;justify-content:space-between;gap:6px}.pie b{font-variant-numeric:tabular-nums}
+  .pie div{display:flex;justify-content:space-between;gap:6px}.pie b{font-variant-numeric:tabular-nums;white-space:nowrap}
   @media(max-width:1000px){.dias{grid-template-columns:minmax(0,1fr)}}
   .combo{position:relative;display:block}.combo-lista{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--bg2);border:1px solid var(--line);border-radius:10px;max-height:240px;overflow:auto;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
   .combo-lista div{padding:8px 12px;cursor:pointer;color:var(--ink);font-size:15px}.combo-lista div:hover,.combo-lista div.act{background:var(--bg3)}
@@ -95,7 +95,7 @@
     </div>
     <div id="hAlerta" class="alerta"></div>
     <div class="grid2" style="margin-top:16px">
-      <div class="card"><h2>Para pagar hoy</h2><p class="nota">Sale del plan de la semana.</p><div id="hPagos"></div>
+      <div class="card"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="x" id="hAnt" aria-label="Día anterior">◀</button><span id="hTitulo">Para pagar hoy</span><button type="button" class="x" id="hSig" aria-label="Día siguiente">▶</button><button type="button" class="x" id="hVolver" hidden>Volver a hoy</button></h2><p class="nota">Sale del plan de la semana. Con las flechas pasás de un día a otro.</p><div id="hPagos"></div>
         <div class="scroll" style="margin-top:12px"><table><thead><tr><th class="l"></th><th>A pagar</th><th>Tengo</th><th>Diferencia</th></tr></thead><tbody id="tAlc"></tbody></table></div>
         <p class="nota">"Tengo" sale de Bancos y caja (más abajo): si entró plata y no subiste el extracto, corregí ahí el saldo.</p>
         <h3 style="font-size:17px;margin:16px 0 4px">Pendientes <span class="sub" id="hPendTot"></span></h3>
@@ -122,7 +122,7 @@
         <label class="sub">Cobros esperados por día hábil <input id="cobroDia" inputmode="numeric" style="width:140px"></label>
       </div>
       <div id="pResumen" class="alerta"></div>
-      <p class="nota">"Armar la semana" suma los proveedores fijos en su día. Los pagos que anotes para cualquier fecha aparecen solos en esa semana. A los que no tienen importe se les recomienda uno: lo que les venís pagando por semana, sin pasar lo que les debés, achicado si la plata no alcanza.</p>
+      <p class="nota">"Armar la semana" suma los proveedores fijos en su día. Los pagos que anotes para cualquier fecha aparecen solos en esa semana. A los proveedores de la lista de recomendaciones (más abajo) que no tienen importe se les sugiere uno según cómo les pagás, sin pasar lo que les debés.</p>
     </div>
     <div class="card" id="arrastre" hidden><h2>Quedaron sin pagar de semanas anteriores</h2><div id="arrList"></div></div>
     <div class="dias" id="dias"></div>
@@ -387,17 +387,26 @@ function clientesALlamar() {
   const si = todos.filter((c) => !no.includes(c) && c.deuda > 1).sort((a, b) => b.deuda - a.deuda).slice(0, 10);
   return { si, no };
 }
+let diaHoy = null; // día que se mira en "Para pagar hoy" (con las flechas)
+const habilSig = (f, paso) => { let d = U.sumarDias(f, paso); while ([0, 6].includes(new Date(d + 'T12:00:00').getDay())) d = U.sumarDias(d, paso); return d; };
 function pintarHoy() {
+  if (!diaHoy) diaHoy = hoy;
   const deben = D.cli.filter((c) => n(c.saldo) > 0), debo = D.prov.filter((p) => n(p.saldo) > 0);
   const sd = deben.reduce((s, c) => s + n(c.saldo), 0), sp = debo.reduce((s, p) => s + n(p.saldo), 0);
   $('#hDeben').textContent = M(sd); $('#hDebenS').textContent = deben.length + ' clientes, sin el personal';
   $('#hDebo').textContent = M(sp); $('#hDeboS').textContent = debo.length + ' proveedores';
   $('#hBal').textContent = M(sd - sp);
   const disp = disponible(); $('#hDisp').textContent = M(disp.banco); $('#hDispS').textContent = 'Bancos, PVS y caja · más ' + M(disp.cheques) + ' en echeqs';
-  const pagosHoy = D.pagos.filter((p) => p.fecha === hoy && p.estado !== 'anulado');
-  const valorHoy = (p) => (p.importe != null ? n(p.importe) : (RECS && lunes === U.lunesDe(hoy) && RECS.rec.get(p.id)) || 0);
-  const pend = pagosHoy.filter((p) => p.estado === 'planeado'), sinImp = pend.filter((p) => p.importe == null && !valorHoy(p)).length;
-  const al = pintarAlcanza(pend, valorHoy);
+  const valorHoy = (p) => (p.importe != null ? n(p.importe) : (RECS && lunes === U.lunesDe(p.fecha) && RECS.rec.get(p.id)) || 0);
+  // Alerta de arriba: siempre sobre hoy
+  const pend = D.pagos.filter((p) => p.fecha === hoy && p.estado === 'planeado'), sinImp = pend.filter((p) => p.importe == null && !valorHoy(p)).length;
+  const al = pintarAlcanza(pend, valorHoy, true);
+  // Tarjeta: el día elegido con las flechas
+  const pagosHoy = D.pagos.filter((p) => p.fecha === diaHoy && p.estado !== 'anulado');
+  pintarAlcanza(pagosHoy.filter((p) => p.estado === 'planeado'), valorHoy);
+  const dw = DIAS[(new Date(diaHoy + 'T12:00:00').getDay() + 6) % 7] || '';
+  $('#hTitulo').textContent = diaHoy === hoy ? 'Para pagar hoy' : 'Para pagar el ' + dw.toLowerCase() + ' ' + F(diaHoy);
+  $('#hVolver').hidden = diaHoy === hoy;
   const a = $('#hAlerta'); a.className = 'alerta ' + (al.faltan > 1000 ? 'r' : 'v');
   a.textContent = (pend.length ? (al.faltan > 1000 ? 'Hoy no llegás: hay que pagar ' + M(al.tF) + ' y te faltan juntar ' + M(al.faltan) + ' (mirá cuál, en Para pagar hoy).' : 'Hoy llegás: hay que pagar ' + M(al.tF) + ' y tenés ' + M(al.tT) + '.') : 'No queda nada por pagar hoy.') + (sinImp ? ' Hay ' + sinImp + ' sin importe: no se cuentan.' : '');
   // Pendientes: programados de días anteriores (últimos 60 días) que no se pagaron
@@ -424,12 +433,12 @@ function pintarHoy() {
 // ---------- PLAN ----------
 // Dos grupos, como en la planilla: lo que se paga con efectivo, PVS y cheques B, y lo que se paga por banco, echeqs y cheques A
 const GRUPOS = [
-  { k: 'g1', n: 'Efectivo + PVS + cheques B', medio: (t) => t === 'efectivo' || t === 'pvs' || t === 'cheque b', cta: (c) => c.formato === 'pvs' || c.tipo === 'efectivo' || (c.tipo === 'cheques' && / b$/i.test(c.nombre)) },
-  { k: 'g2', n: 'Banco + echeqs + cheques A', medio: (t) => !/mercader/.test(t) && !(t === 'efectivo' || t === 'pvs' || t === 'cheque b'), cta: (c) => ['santander', 'provincia'].includes(c.formato) || (c.tipo === 'cheques' && !/ b$/i.test(c.nombre)) },
+  { k: 'g1', n: 'Efectivo + PVS + cheques B', c: 'Efect. · PVS · ch. B', medio: (t) => t === 'efectivo' || t === 'pvs' || t === 'cheque b', cta: (c) => c.formato === 'pvs' || c.tipo === 'efectivo' || (c.tipo === 'cheques' && / b$/i.test(c.nombre)) },
+  { k: 'g2', n: 'Transf. + echeqs + cheques A', c: 'Transf. · echeq · ch. A', medio: (t) => !/mercader/.test(t) && !(t === 'efectivo' || t === 'pvs' || t === 'cheque b'), cta: (c) => ['santander', 'provincia'].includes(c.formato) || (c.tipo === 'cheques' && !/ b$/i.test(c.nombre)) },
 ];
 const grupoDe = (m) => { const t = U.normNombre(m || ''); return /mercader/.test(t) ? 'mer' : GRUPOS.find((g) => g.medio(t)).k; };
 function tengoGrupo(g) { return D.cuentas.filter((c) => c.activa && g.cta(c)).reduce((s, c) => { const sd = ultimoSaldo(c); return s + (sd ? n(sd.saldo) : 0); }, 0); }
-function pintarAlcanza(pend, valor) {
+function pintarAlcanza(pend, valor, soloCalcular) {
   let tF = 0, tT = 0, faltan = 0;
   const filas = GRUPOS.map((g) => {
     const f = pend.filter((p) => grupoDe(p.medio) === g.k).reduce((s, p) => s + valor(p), 0), t = tengoGrupo(g), d = t - f;
@@ -437,6 +446,7 @@ function pintarAlcanza(pend, valor) {
     const ctas = D.cuentas.filter((c) => c.activa && g.cta(c)).map((c) => c.nombre).join(', ');
     return `<tr><td class="l" style="white-space:normal" title="${esc(ctas)}"><b>${esc(g.n)}</b></td><td>${esc(P(f))}</td><td>${esc(P(t))}</td><td class="${d < -1000 ? 'bad' : 'ok'}"><b>${d < 0 ? '−' : ''}${esc(P(Math.abs(d)))}</b></td></tr>`;
   });
+  if (soloCalcular) return { tF, tT, faltan };
   const mer = pend.filter((p) => grupoDe(p.medio) === 'mer').reduce((s, p) => s + valor(p), 0);
   $('#tAlc').innerHTML = filas.join('') + (mer ? `<tr><td class="l sub">Mercadería</td><td>${esc(P(mer))}</td><td colspan="2" class="sub">no sale de la plata</td></tr>` : '');
   return { tF, tT, faltan };
@@ -548,12 +558,12 @@ function pintarPlan() {
     const pendientes = its.filter((p) => p.estado === 'planeado'), sale = pendientes.reduce((s, p) => s + valor(p), 0);
     const entra = f >= hoy && habil(f) ? D.param.cobro_dia || 0 : 0, prom = D.promesas.filter((p) => p.estado === 'pendiente' && p.fecha === f).reduce((s, p) => s + n(p.importe), 0);
     if (f >= hoy) { saldo += entra + prom - sale; if (!peor || saldo < peor.s) peor = { s: saldo, f }; }
-    const porMedio = GRUPOS.map((g) => [g.n, pendientes.filter((p) => grupoDe(p.medio) === g.k).reduce((s, p) => s + valor(p), 0)]).filter((x) => x[1] > 0);
-    const porTipo = (t) => its.filter((p) => (t === 'serv' ? ['servicio', 'impuesto'].includes(p.tipo) : t === 'pers' ? ['personal', 'otro'].includes(p.tipo) : p.tipo === 'proveedor')).reduce((s, p) => s + valor(p), 0);
+    const vivos = its.filter((p) => p.estado !== 'anulado'), totG = (k) => vivos.filter((p) => grupoDe(p.medio) === k).reduce((s, p) => s + valor(p), 0);
+    const mer = totG('mer'), totDia = vivos.reduce((s, p) => s + valor(p), 0), pagadoDia = vivos.filter((p) => p.estado === 'pagado').reduce((s, p) => s + valor(p), 0);
     return `<div class="dia ${fer ? 'fer' : ''} ${f === hoy ? 'hoy' : ''}"><h3><span>${DIAS[k]} ${F(f)}</span><button class="x" data-nuevo="${f}" aria-label="Agregar pago el ${DIAS[k]}">+</button></h3>${fer ? '<div class="sub warn">Feriado: no hay banco.</div>' : ''}
       ${its.map((p) => item(p)).join('') || '<p class="sub">Sin pagos.</p>'}
-      <div class="pie"><div><span>Proveedores</span><b>${esc(M(porTipo('prov')))}</b></div><div><span>Servicios e impuestos</span><b>${esc(M(porTipo('serv')))}</b></div><div><span>Personal y otros</span><b>${esc(M(porTipo('pers')))}</b></div>
-        ${porMedio.length ? `<div style="margin-top:4px"><span><b>Falta pagar por medio</b></span><span></span></div>` + porMedio.map(([nm, v]) => `<div><span>${esc(nm)}</span><b>${esc(M(v))}</b></div>`).join('') : ''}
+      <div class="pie">${[...GRUPOS].reverse().map((g) => `<div title="${esc(g.n)}"><span>${esc(g.c)}</span><b>${esc(M(totG(g.k)))}</b></div>`).join('')}${mer ? `<div><span>Mercadería</span><b>${esc(M(mer))}</b></div>` : ''}
+        <div style="border-top:1px solid var(--line);padding-top:2px"><span><b>Total del día</b></span><b>${esc(M(totDia))}</b></div>${pagadoDia ? `<div class="sub"><span>ya pagado</span><span>${esc(M(pagadoDia))}</span></div>` : ''}
         ${f >= hoy ? `<div><span>Entra (estimado)</span><b class="ok">${esc(M(entra + prom))}</b></div><div><span>Saldo al cierre</span><b class="${saldo < -50000 ? 'bad' : ''}">${esc(M(saldo))}</b></div>` : ''}</div></div>`;
   }).join('');
   const tot = ps.filter((p) => p.estado === 'planeado').reduce((s, p) => s + valor(p), 0), pag = ps.filter((p) => p.estado === 'pagado').reduce((s, p) => s + valor(p), 0);
@@ -628,6 +638,9 @@ $('#armar').onclick = async () => { const { data, error } = await sb.rpc('tes_ar
 $('#aceptarRec').onclick = async () => { for (const [id, v] of RECS.rec) { const p = D.pagos.find((x) => x.id === id); if (p && p.importe == null) { const { error } = await sb.from('tes_pagos').update({ importe: v }).eq('id', id); if (!error) p.importe = v; } } todo(); };
 combo($('#recNuevo'));
 $('#recAgregar').onclick = async () => { const v = $('#recNuevo').value.trim(); if (!v) return; const b = await benPorNombre(v); if (b) { $('#recNuevo').value = ''; recPoner(b, 0); } };
+$('#hAnt').onclick = () => { diaHoy = habilSig(diaHoy || hoy, -1); pintarHoy(); };
+$('#hSig').onclick = () => { diaHoy = habilSig(diaHoy || hoy, 1); pintarHoy(); };
+$('#hVolver').onclick = () => { diaHoy = hoy; pintarHoy(); };
 $('#nuevoMens').onclick = () => { abrirBen(null); $('#bnTipo').value = 'servicio'; $('#bnFijo').checked = true; $('#bnFrec').value = 'mensual'; frecVis(); $('#dBenTit').textContent = 'Agregar pago mensual'; };
 $('#nuevoPago').onclick = () => abrirPago(null, hoy >= lunes && hoy <= U.sumarDias(lunes, 4) ? hoy : lunes);
 
