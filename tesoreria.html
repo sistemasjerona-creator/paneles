@@ -631,12 +631,12 @@ async function leerArchivo(f) {
       if (saldoFin == null && sal != null) { saldoFin = sal; fechaSaldo = fe; } }
     if (saldoFin != null && filas.length && filas[0].fecha > fechaSaldo) { // los movimientos más nuevos no traen saldo: se suman
       saldoFin += filas.filter((x) => x.fecha > fechaSaldo).reduce((s, x) => s + x.importe, 0); fechaSaldo = filas[0].fecha; }
-  } else { // Provincia
+  } else if (ci(/^importe$/) >= 0 && ci(/descrip/) >= 0 && ci(/^saldo$/) >= 0 && /provincia|bapro|4013|jasper/i.test(texto + ' ' + f.name + ' ' + rows.slice(0, 15).flat().join(' '))) { // Provincia
     const nro = (texto.match(/Cuenta:\s*([\d/-]+)/) || [])[1]; cuenta = cuentaPorFormato('provincia', nro);
     for (const r of rows.slice(hi + 1)) { const fe = fechaISO(r[ci(/^fecha$/)]), imp = importeAR(r[ci(/^importe$/)]); if (!fe || imp == null) continue;
       const sal = importeAR(r[ci(/^saldo$/)]); filas.push(armarFila(cuenta, fe, r[ci(/descrip/)], imp, sal, sal != null ? 's' + sal : null, k++));
       if (saldoFin == null && sal != null) { saldoFin = sal; fechaSaldo = fe; } }
-  }
+  } else return { nombre: f.name, error: 'No reconozco este formato. Mandame el archivo por el chat para sumarlo; no se cargó nada.' };
   return { nombre: f.name, cuenta, filas, saldoFin, fechaSaldo };
 }
 async function leerArchivos(files) {
@@ -677,7 +677,7 @@ function pintarBanco() {
   const mes = hoy.slice(0, 7), g = {};
   for (const m of D.movs) if (m.categoria === 'banco' && String(m.fecha).slice(0, 7) === mes) { const k = /25\.?413|debito|credito/i.test(m.descripcion) ? 'Impuesto al cheque' : /sircreb|percep/i.test(m.descripcion) ? 'Retenciones de IIBB' : /costo del servicio/i.test(m.descripcion) ? 'Costo PVS' : 'Comisiones e IVA'; g[k] = (g[k] || 0) + n(m.importe); }
   $('#bGastos').innerHTML = Object.entries(g).map(([k, v]) => `<div class="fila"><span>${esc(k)}</span><span class="q">${esc(P(-v))}</span></div>`).join('') || '<p class="sub">Sin movimientos este mes.</p>';
-  $('#bCargas').innerHTML = D.cargas.map((c) => `<div class="fila"><span>${esc((D.cuentas.find((x) => x.id === c.cuenta_id) || {}).nombre || '')}<br><span class="sub">${esc(c.archivo || '')}</span></span><span class="q sub">${esc(new Date(c.cargado_en).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }))}<br>${n(c.nuevas)} nuevos</span></div>`).join('') || '<p class="sub">Todavía no se subió ningún extracto.</p>';
+  $('#bCargas').innerHTML = D.cargas.map((c) => `<div class="fila"><span>${esc((D.cuentas.find((x) => x.id === c.cuenta_id) || {}).nombre || '')}<br><span class="sub">${esc(c.archivo || '')}</span></span><span class="q sub">${esc(new Date(c.cargado_en).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }))}<br>${n(c.nuevas)} nuevos <button class="x" data-deshacer="${c.id}">Deshacer</button></span></div>`).join('') || '<p class="sub">Todavía no se subió ningún extracto.</p>';
 }
 function filtrarMov() {
   const cu = $('#bCuenta').value, ca = $('#bCat').value, qq = U.normNombre($('#bBus').value), de = $('#bDesde').value;
@@ -771,7 +771,25 @@ function pintarSinAsignar() {
     <td class="l" style="white-space:normal;min-width:260px">${m.contraparte ? '<b>' + esc(m.contraparte) + '</b><br>' : ''}<span class="sub">${esc(m.descripcion.slice(0, 100))}</span></td>
     <td class="bad">${esc(P(m.importe))}</td><td><button class="x" data-asignar="${m.id}">Asignar</button></td></tr>`).join('') || '<tr><td colspan="5" class="vacio">No hay pagos sin asignar.</td></tr>';
 }
-$('#saBus').oninput = pintarSinAsignar; $('#saTipo').onchange = pintarSinAsignar;
+$('#saBus').oninput = pintarSinAsignar;
+// Deshacer una carga de extracto: borra sus movimientos y vuelve a "planeado" los pagos que se habían marcado con ellos
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-deshacer]'); if (!b) return;
+  const c = D.cargas.find((x) => x.id == b.dataset.deshacer); if (!c) return;
+  const cta = (D.cuentas.find((x) => x.id === c.cuenta_id) || {}).nombre || '';
+  if (!confirm('¿Borrar los ' + n(c.nuevas) + ' movimientos que cargó "' + (c.archivo || '') + '" en ' + cta + '? No se puede deshacer.')) return;
+  const r1 = await sb.from('tes_movimientos').select('id').eq('carga_id', c.id); if (r1.error) return alerta(r1.error);
+  const ids = (r1.data || []).map((x) => x.id);
+  for (let i = 0; i < ids.length; i += 200) {
+    const parte = ids.slice(i, i + 200);
+    const r2 = await sb.from('tes_pagos').update({ estado: 'planeado', importe_pagado: null, fecha_pagado: null, movimiento_id: null }).in('movimiento_id', parte).neq('origen', 'extracto'); if (r2.error) return alerta(r2.error);
+    await sb.from('tes_pagos').update({ estado: 'anulado', movimiento_id: null }).in('movimiento_id', parte).eq('origen', 'extracto');
+    await sb.from('tes_movimientos').update({ pago_id: null }).in('id', parte);
+    const r3 = await sb.from('tes_movimientos').delete().in('id', parte); if (r3.error) return alerta(r3.error);
+  }
+  await sb.from('tes_cargas').delete().eq('id', c.id);
+  await cargar(); $('#sub').textContent = 'Carga deshecha: se borraron ' + ids.length + ' movimientos de ' + cta + '.';
+}); $('#saTipo').onchange = pintarSinAsignar;
 // ---------- PERSONAL ----------
 // A estas personas se les cuenta solo lo que manda el contador: lo pagado de más no se muestra (Ana: el extra lo arregla Nicolás aparte).
 const SIN_EXCEDENTE = ['ana cistaro'];
