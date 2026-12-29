@@ -861,17 +861,15 @@ async function pintarPersonal() {
   PER = { gente, cols, ctas, nomCta, nomMes, de, ha, tCor, tPag, tFal };
   $('#perCor').textContent = tCor ? M(tCor) : '—'; $('#perCorS').textContent = cols.join(' · ') || 'Sin liquidaciones';
   $('#perPag').textContent = M(tPag); $('#perFal').textContent = tCor ? M(tFal) : '—'; $('#perFalS').textContent = nFal + ' personas con saldo';
-  $('#hPer').innerHTML = '<tr><th>Persona</th>' + cols.map((c) => `<th>${esc(c)}</th>`).join('') + ctas.map((c) => `<th>Pagado ${esc(nomCta(c))}</th>`).join('')
-    + '<th>Efectivo</th><th>Falta</th><th class="l">Qué falta</th></tr>';
-  const celda = (x) => (x ? `${esc(P(x.imp))}<small>${esc(x.f.join(' · '))}</small>` : '—');
-  $('#tPer').innerHTML = gente.map((g, k) => `<tr><td class="l">${esc(g.nom)}</td>${cols.map((c) => `<td>${g.deb[c] ? esc(P(g.deb[c])) : '—'}</td>`).join('')}
-      ${ctas.map((c) => `<td>${celda(g.porCta[c.id])}</td>`).join('')}
+  $('#hPer').innerHTML = '<tr><th>Persona</th>' + cols.map((c) => `<th>${esc(c)}</th>`).join('') + '<th>Pagado total</th><th>Efectivo</th><th>Falta</th><th class="l">Qué falta</th></tr>';
+  $('#tPer').innerHTML = gente.map((g) => `<tr><td class="l">${esc(g.nom)}</td>${cols.map((c) => `<td>${g.deb[c] ? esc(P(g.deb[c])) : '—'}</td>`).join('')}
+      <td>${g.pagTot ? esc(P(g.pagTot)) : '—'}<small>${esc(g.pagos.map((p) => F(p.f)).filter((x, i, a) => a.indexOf(x) === i).join(' · '))}</small></td>
       <td><input data-efe="${esc(g.nom)}" inputmode="numeric" value="${g.porCta.efe ? Math.round(g.porCta.efe.imp).toLocaleString('es-AR') : ''}" placeholder="0" aria-label="Efectivo pagado a ${esc(g.nom)}"></td>
       <td class="${g.fal > 1000 ? 'bad' : g.extra > 1000 ? 'warn' : 'ok'}">${g.fal > 1000 ? esc(P(g.fal)) : '0'}</td><td class="l ${g.fal > 1000 ? '' : 'sub'}">${esc(g.que)}</td></tr>`).join('')
-    || `<tr><td colspan="${cols.length + ctas.length + 4}" class="vacio">Sin datos para esas fechas.</td></tr>`;
+    || `<tr><td colspan="${cols.length + 5}" class="vacio">Sin datos para esas fechas.</td></tr>`;
   if (gente.length) { const sum = (f) => gente.reduce((a, g) => a + f(g), 0);
     $('#tPer').insertAdjacentHTML('beforeend', `<tr style="font-weight:600"><td class="l">TOTAL</td>${cols.map((c) => `<td>${esc(P(sum((g) => g.deb[c] || 0)))}</td>`).join('')}
-      ${ctas.map((c) => `<td>${esc(P(sum((g) => (g.porCta[c.id] ? g.porCta[c.id].imp : 0))))}</td>`).join('')}<td>${esc(P(sum((g) => (g.porCta.efe ? g.porCta.efe.imp : 0))))}</td>
+      <td>${esc(P(sum((g) => g.pagTot)))}</td><td>${esc(P(sum((g) => (g.porCta.efe ? g.porCta.efe.imp : 0))))}</td>
       <td class="bad">${esc(P(sum((g) => g.fal)))}</td><td></td></tr>`); }
   const sn = sinNombre.reduce((a, m) => a - n(m.importe), 0);
   $('#perSinNombre').innerHTML = sinNombre.length ? `<div class="aviso noimp">Hay ${sinNombre.length} pagos de sueldos sin nombre en el extracto (${esc(P(sn))}). Tocá cada uno para decir de quién es, o "No es de nadie" si fue una prueba:
@@ -891,15 +889,16 @@ document.addEventListener('change', async (e) => {
 });
 $('#perExcel').onclick = async () => {
   if (!PER) return; await leerLibreria();
-  const { gente, cols, ctas, nomCta } = PER;
-  const enc = ['Persona', ...cols, ...ctas.flatMap((c) => ['Pagado ' + nomCta(c), 'Fechas ' + nomCta(c)]), 'Efectivo', 'Total pagado', 'Falta', 'Qué falta'];
-  const filas = gente.map((g) => [g.nom, ...cols.map((c) => g.deb[c] || 0), ...ctas.flatMap((c) => [g.porCta[c.id] ? Math.round(g.porCta[c.id].imp) : 0, g.porCta[c.id] ? g.porCta[c.id].f.join(', ') : '']),
-    g.porCta.efe ? Math.round(g.porCta.efe.imp) : 0, Math.round(g.pagTot), Math.round(g.fal), g.que]);
-  const tot = ['TOTAL', ...cols.map((c) => gente.reduce((a, g) => a + (g.deb[c] || 0), 0)), ...ctas.flatMap((c) => [gente.reduce((a, g) => a + (g.porCta[c.id] ? g.porCta[c.id].imp : 0), 0), '']),
-    gente.reduce((a, g) => a + (g.porCta.efe ? g.porCta.efe.imp : 0), 0), gente.reduce((a, g) => a + g.pagTot, 0), gente.reduce((a, g) => a + g.fal, 0), ''];
+  const { gente, cols } = PER;
+  // Una hoja para imprimir: nombre, lo que hay que pagar, lo pagado, lo que se debe y a qué corresponde
+  const enc = ['Nombre', ...cols, 'Total a pagar', 'Pagado total', 'Debe', 'Corresponde a'];
+  const filas = gente.map((g) => [g.nom, ...cols.map((c) => Math.round(g.deb[c] || 0)), Math.round(g.cor), Math.round(g.pagTot), Math.round(g.fal > 1000 ? g.fal : 0), g.que]);
+  const sum = (f) => Math.round(gente.reduce((a, g) => a + f(g), 0));
+  const tot = ['TOTAL', ...cols.map((c) => sum((g) => g.deb[c] || 0)), sum((g) => g.cor), sum((g) => g.pagTot), sum((g) => (g.fal > 1000 ? g.fal : 0)), ''];
   const ws = XLSX.utils.aoa_to_sheet([['Personal: liquidaciones de ' + PER.nomMes + ' · pagos del ' + FF(PER.de) + ' al ' + FF(PER.ha)], [], enc, ...filas, tot]);
-  ws['!cols'] = enc.map((h, i) => ({ wch: i === 0 ? 30 : /Fechas|Qué/.test(h) ? 28 : 13 }));
+  ws['!cols'] = enc.map((h, i) => ({ wch: i === 0 ? 28 : h === 'Corresponde a' ? 40 : 13 }));
   for (const ref of Object.keys(ws)) if (ref[0] !== '!' && typeof ws[ref].v === 'number') ws[ref].z = '#,##0';
+  ws['!margins'] = { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 };
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Personal');
   XLSX.writeFile(wb, 'Personal ' + PER.nomMes + '.xlsx');
 };
