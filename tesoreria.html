@@ -893,19 +893,19 @@ async function pintarPersonal() {
     g.porCta = {}; for (const p of g.pagos) { const k = p.cta; (g.porCta[k] = g.porCta[k] || { imp: 0, f: [] }).imp += p.imp; g.porCta[k].f.push(F(p.f)); }
     g.cor = Object.values(g.deb).reduce((a, b) => a + b, 0); g.fal = Object.values(resta).reduce((a, b) => a + b, 0);
     g.pagTot = g.pagos.reduce((a, p) => a + p.imp, 0); g.extTot = g.extras.reduce((a, p) => a + p.imp, 0);
-    g.que = g.fal > 1000 ? cols.filter((c) => (resta[c] || 0) > 1000).map((c) => c + ' ' + P(resta[c])).join(' + ') : extra > 1000 ? 'Pagado de más ' + P(extra) : g.cor ? 'Al día' : 'Sin liquidación';
+    g.que = g.fal > 1000 ? cols.filter((c) => (resta[c] || 0) > 1000).map((c) => c + ' ' + P(resta[c])).join(' + ') : extra > 1000 ? 'Pagado de más ' + P(extra) + ': revisar o descontar en la próxima quincena' : g.cor ? 'Al día' : 'Sin liquidación';
     tCor += g.cor; tPag += g.cor - g.fal; if (g.fal > 1000) { tFal += g.fal; nFal++; }
   }
-  gente.sort((a, b) => b.fal - a.fal || a.nom.localeCompare(b.nom));
+  gente.sort((a, b) => b.fal - a.fal || b.extra - a.extra || a.nom.localeCompare(b.nom));
   PER = { gente, cols, ctas, nomCta, nomMes, de, ha, tCor, tPag, tFal };
   $('#perCor').textContent = tCor ? M(tCor) : '—'; $('#perCorS').textContent = cols.join(' · ') || 'Sin liquidaciones';
-  $('#perPag').textContent = M(tPag); $('#perFal').textContent = tCor ? M(tFal) : '—'; $('#perFalS').textContent = nFal + ' personas con saldo';
-  $('#hPer').innerHTML = '<tr><th>Persona</th>' + cols.map((c) => `<th>${esc(c)}</th>`).join('') + '<th>Pagado total</th><th>Efectivo</th><th>Falta</th><th class="l">Qué falta</th></tr>';
+  $('#perPag').textContent = M(tPag); $('#perFal').textContent = tCor ? M(tFal) : '—'; const nMas = gente.filter((g) => g.extra > 1000).length; $('#perFalS').textContent = nFal + ' personas con saldo' + (nMas ? ' · ' + nMas + ' con pagado de más (+ ' + M(gente.reduce((a, g) => a + (g.extra > 1000 ? g.extra : 0), 0)) + ')' : '');
+  $('#hPer').innerHTML = '<tr><th>Persona</th>' + cols.map((c) => `<th>${esc(c)}</th>`).join('') + '<th>Pagado total</th><th>Efectivo</th><th>Falta / a favor</th><th class="l">Qué falta</th></tr>';
   const nc = cols.length + 5;
   $('#tPer').innerHTML = gente.map((g) => `<tr><td class="l"><button type="button" class="pnom" data-pnom="${esc(g.nom)}" aria-expanded="${ABIERTOS.has(g.nom)}">${ABIERTOS.has(g.nom) ? '▾' : '▸'} ${esc(g.nom)}</button></td>${cols.map((c) => `<td>${g.deb[c] ? esc(P(g.deb[c])) : '—'}</td>`).join('')}
       <td>${g.pagTot ? esc(P(g.pagTot)) : '—'}<small>${esc(g.pagos.map((p) => F(p.f)).filter((x, i, a) => a.indexOf(x) === i).join(' · '))}${g.extTot ? ' · + ' + esc(P(g.extTot)) + ' extras/premios' : ''}</small></td>
       <td><input data-efe="${esc(g.nom)}" inputmode="numeric" value="${g.porCta.efe ? Math.round(g.porCta.efe.imp).toLocaleString('es-AR') : ''}" placeholder="0" aria-label="Efectivo pagado a ${esc(g.nom)}"></td>
-      <td class="${g.fal > 1000 ? 'bad' : g.extra > 1000 ? 'warn' : 'ok'}">${g.fal > 1000 ? esc(P(g.fal)) : '0'}</td><td class="l ${g.fal > 1000 ? '' : 'sub'}">${esc(g.que)}</td></tr>
+      <td class="${g.fal > 1000 ? 'bad' : g.extra > 1000 ? 'warn' : 'ok'}">${g.fal > 1000 ? esc(P(g.fal)) : g.extra > 1000 ? '+ ' + esc(P(g.extra)) : '0'}</td><td class="l ${g.fal > 1000 || g.extra > 1000 ? '' : 'sub'}">${esc(g.que)}</td></tr>
     <tr class="det noimp" data-det="${esc(g.nom)}" ${ABIERTOS.has(g.nom) ? '' : 'hidden'}><td colspan="${nc}">${detallePagos(g)}</td></tr>`).join('')
     || `<tr><td colspan="${cols.length + 5}" class="vacio">Sin datos para esas fechas.</td></tr>`;
   if (gente.length) { const sum = (f) => gente.reduce((a, g) => a + f(g), 0);
@@ -932,10 +932,10 @@ $('#perExcel').onclick = async () => {
   if (!PER) return; await leerLibreria();
   const { gente, cols } = PER;
   // Una hoja para imprimir: nombre, lo que hay que pagar, lo pagado, lo que se debe y a qué corresponde
-  const enc = ['Nombre', ...cols, 'Total a pagar', 'Pagado total', 'Debe', 'Corresponde a', 'Extras y premios (aparte)'];
-  const filas = gente.map((g) => [g.nom, ...cols.map((c) => Math.round(g.deb[c] || 0)), Math.round(g.cor), Math.round(g.pagTot), Math.round(g.fal > 1000 ? g.fal : 0), g.que, Math.round(g.extTot || 0)]);
+  const enc = ['Nombre', ...cols, 'Total a pagar', 'Pagado total', 'Debe', 'Pagado de más', 'Corresponde a', 'Extras y premios (aparte)'];
+  const filas = gente.map((g) => [g.nom, ...cols.map((c) => Math.round(g.deb[c] || 0)), Math.round(g.cor), Math.round(g.pagTot), Math.round(g.fal > 1000 ? g.fal : 0), Math.round(g.extra > 1000 ? g.extra : 0), g.que, Math.round(g.extTot || 0)]);
   const sum = (f) => Math.round(gente.reduce((a, g) => a + f(g), 0));
-  const tot = ['TOTAL', ...cols.map((c) => sum((g) => g.deb[c] || 0)), sum((g) => g.cor), sum((g) => g.pagTot), sum((g) => (g.fal > 1000 ? g.fal : 0)), '', sum((g) => g.extTot || 0)];
+  const tot = ['TOTAL', ...cols.map((c) => sum((g) => g.deb[c] || 0)), sum((g) => g.cor), sum((g) => g.pagTot), sum((g) => (g.fal > 1000 ? g.fal : 0)), sum((g) => (g.extra > 1000 ? g.extra : 0)), '', sum((g) => g.extTot || 0)];
   const ws = XLSX.utils.aoa_to_sheet([['Personal: liquidaciones de ' + PER.nomMes + ' · pagos del ' + FF(PER.de) + ' al ' + FF(PER.ha)], [], enc, ...filas, tot]);
   ws['!cols'] = enc.map((h, i) => ({ wch: i === 0 ? 28 : h === 'Corresponde a' ? 40 : /Extras/.test(h) ? 16 : 13 }));
   for (const ref of Object.keys(ws)) if (ref[0] !== '!' && typeof ws[ref].v === 'number') ws[ref].z = '#,##0';
