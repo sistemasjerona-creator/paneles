@@ -263,6 +263,12 @@ function pedirDatos(titulo, campos, accion, opts) {
     if (c.tipo === 'select') inp = h('select', { name: c.id }, ...c.opciones.map(([v, t]) => h('option', { value: v, selected: String(v) === String(c.valor ?? '') }, t)));
     else if (c.tipo === 'textarea') { inp = h('textarea', { name: c.id, maxlength: 2000 }); inp.value = c.valor || ''; }
     else if (c.tipo === 'check') { cont.append(h('label', { class: 'chk ancho' }, h('input', { type: 'checkbox', name: c.id, checked: !!c.valor }), c.label)); continue; }
+    else if (c.tipo === 'multi') {
+      const marcados = (c.valor || []).map(String);
+      cont.append(h('fieldset', { class: 'multi ancho', 'data-multi': c.id, onchange: () => { $('#fErr').hidden = true; } }, h('legend', {}, c.label),
+        ...c.opciones.map(([v, t]) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', value: v, checked: marcados.includes(String(v)) }), t))));
+      continue;
+    }
     else if (c.tipo === 'file') inp = h('input', { type: 'file', name: c.id, accept: c.accept || '' });
     else { inp = h('input', { type: c.tipo || 'text', name: c.id, min: c.min, max: c.max, step: c.step, maxlength: c.tipo ? null : 200 }); inp.value = c.valor ?? ''; }
     if (c.req) inp.required = true;
@@ -271,7 +277,14 @@ function pedirDatos(titulo, campos, accion, opts) {
   $('#fForm').onsubmit = async (ev) => {
     ev.preventDefault();
     const v = {};
-    for (const c of campos) { const el = $('#fForm').elements[c.id]; v[c.id] = c.tipo === 'check' ? el.checked : c.tipo === 'file' ? el.files[0] || null : el.value.trim(); }
+    for (const c of campos) {
+      if (c.tipo === 'multi') {
+        v[c.id] = [...$('#fForm').querySelectorAll('[data-multi="' + c.id + '"] input:checked')].map((x) => Number(x.value));
+        if (c.req && !v[c.id].length) { $('#fErr').textContent = 'Marcá quién lo hizo (podés marcar a más de uno).'; $('#fErr').hidden = false; return; }
+        continue;
+      }
+      const el = $('#fForm').elements[c.id]; v[c.id] = c.tipo === 'check' ? el.checked : c.tipo === 'file' ? el.files[0] || null : el.value.trim();
+    }
     const b = $('#fOk'); b.disabled = true;
     try { await accion(v); dlg2.close(); } catch (e) { $('#fErr').textContent = errTxt(e); $('#fErr').hidden = false; }
     finally { b.disabled = false; }
@@ -287,7 +300,9 @@ async function hecho(msg, idNov) { toast(msg); await recargar(); if (idNov && dl
 // ---------- acciones del taller: terminada, posponer, cancelar ----------
 function resolver(n, accion) {
   const T = { terminada: ['Terminada', '¿Qué se hizo?', 'Marcar terminada'], posponer: ['Posponer', 'Motivo: ¿por qué no se hace ahora?', 'Posponer'], cancelar: ['Cancelar', 'Motivo de la cancelación', 'Cancelar novedad'] }[accion];
-  const campos = [{ id: 'quien_id', label: '¿Quién?', tipo: 'select', opciones: personalDe(n.area), valor: n.responsable_id || '', req: true },
+  const campos = [accion === 'terminada'
+      ? { id: 'quien_ids', label: '¿Quién lo hizo? Marcá a todos los que trabajaron', tipo: 'multi', opciones: personalDe(n.area).filter(([v]) => v !== ''), valor: n.responsable_id ? [n.responsable_id] : [], req: true }
+      : { id: 'quien_id', label: '¿Quién lo decide?', tipo: 'select', opciones: personalDe(n.area), valor: n.responsable_id || '', req: true },
     { id: 'texto', label: T[1], tipo: 'textarea', req: true }];
   if (accion === 'posponer') campos.push({ id: 'fecha', label: '¿Cuándo se retoma?', tipo: 'date', min: manana(), req: true });
   pedirDatos(T[0] + ' · #' + n.id, campos, async (v) => {
