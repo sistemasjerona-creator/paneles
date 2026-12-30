@@ -91,10 +91,10 @@ function dibRutinas() {
 }
 function rutinaHecha(r) {
   pedirDatos('Tarea hecha', [
-    { id: 'quien', label: '¿Quién la hizo?', tipo: 'select', opciones: personalDe(r.area), valor: r.responsable_id || '', req: true },
+    { id: 'quien', label: '¿Quién la hizo? Marcá a todos los que trabajaron', tipo: 'multi', opciones: personalDe(r.area).filter(([v]) => v !== ''), valor: r.responsable_id ? [r.responsable_id] : [], req: true },
     { id: 'fecha', label: '¿Cuándo?', tipo: 'date', valor: HOY(), max: HOY(), req: true },
     { id: 'obs', label: '¿Qué se hizo? (opcional)', tipo: 'textarea' }],
-  async (v) => { const prox = await rpc('mt_rutina_hecha', { p_id: r.id, p_fecha: v.fecha, p_hecha_por: Number(v.quien), p_obs: v.obs || null }); await hecho('Hecha. Vuelve a avisar el ' + F.fecha(prox) + '.'); },
+  async (v) => { const prox = await rpc('mt_rutina_hecha', { p_id: r.id, p_fecha: v.fecha, p_hecha_por_ids: v.quien, p_obs: v.obs || null }); await hecho('Hecha. Vuelve a avisar el ' + F.fecha(prox) + '.'); },
   { nota: r.tarea + ' · ' + frec(r), ok: 'Marcar hecha' });
 }
 function posponerRut(r) {
@@ -144,14 +144,16 @@ function editarRutina(r, equipoFijo) {
 $('#wDesde').value = HOY().slice(0, 8) + '01'; $('#wHasta').value = HOY();
 for (const id of ['#wDesde', '#wHasta', '#wPor', '#wPersona', '#wEquipo']) $(id).onchange = () => dibTrabajos();
 let TRAB = [], TRAB_RANGO = '';
+// Quiénes hicieron un trabajo (lista nueva, o la persona sola de antes)
+const idsDe = (x) => (x.hecha_por_ids && x.hecha_por_ids.length ? x.hecha_por_ids : x.hecha_por_id ? [x.hecha_por_id] : []).map(Number);
 async function traerTrabajos(desde, hasta) {
   const rIds = RUT.map((r) => r.id);
   const hechas = rIds.length ? await U.traerTodo(() => sb.from('mant_rutinas_hechas').select('*').gte('fecha', desde).lte('fecha', hasta).order('fecha')) : [];
   const nov = NOV.filter((n) => n.estado === 'hecha' && n.hecha_fecha >= desde && n.hecha_fecha <= hasta).map((n) => ({
-    fecha: n.hecha_fecha, quien_id: n.hecha_por_id, quien: n.hecha_por_nombre || '—', cat: n.area, equipo_id: n.equipo_id,
+    fecha: n.hecha_fecha, ids: idsDe(n), quien: n.hecha_por_nombre || '—', cat: n.area, equipo_id: n.equipo_id,
     donde: dondeNov(n) || '—', origen: 'Novedad #' + n.id, que: n.titulo + (n.trabajo ? ' → ' + n.trabajo : ''), costo: Number(n.costo) || 0, nov: 1, rut: 0, id: n.id }));
-  const rut = hechas.map((x) => { const r = RUT.find((y) => y.id === x.rutina_id) || {}; const p = perDe(x.hecha_por_id) || {};
-    return { fecha: x.fecha, quien_id: x.hecha_por_id, quien: p.nombre || '—', cat: r.area, equipo_id: r.equipo_id, donde: r.equipo_id ? r.equipo_codigo + ' · ' + r.equipo_nombre : r.sector_nombre || '—',
+  const rut = hechas.map((x) => { const r = RUT.find((y) => y.id === x.rutina_id) || {}; const ids = idsDe(x);
+    return { fecha: x.fecha, ids, quien: ids.map((i) => (perDe(i) || {}).nombre || '—').join(' + ') || '—', cat: r.area, equipo_id: r.equipo_id, donde: r.equipo_id ? r.equipo_codigo + ' · ' + r.equipo_nombre : r.sector_nombre || '—',
       origen: 'Rutina', que: (r.tarea || 'Tarea') + (x.observaciones ? ' → ' + x.observaciones : ''), costo: 0, nov: 0, rut: 1 }; });
   return [...nov, ...rut].sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
 }
@@ -162,12 +164,13 @@ async function dibTrabajos() {
   poner($('#wEquipo'), h('option', { value: '' }, 'Todos'), EQ.map((e) => h('option', { value: e.id, selected: String(e.id) === selE }, e.codigo + ' · ' + e.nombre)));
   const rango = desde + hasta + NOV.length;
   if (rango !== TRAB_RANGO) { try { TRAB = await traerTrabajos(desde, hasta); TRAB_RANGO = rango; } catch (e) { toast(errTxt(e), true); return; } }
-  const filas = TRAB.filter((t) => (!selP || String(t.quien_id) === selP) && (!selE || String(t.equipo_id) === selE));
+  const filas = TRAB.filter((t) => (!selP || t.ids.includes(Number(selP))) && (!selE || String(t.equipo_id) === selE));
   const por = $('#wPor').value;
   $('#wGrupoT').textContent = { persona: 'Persona', equipo: 'Máquina / equipo', cat: 'Categoría' }[por];
-  const clave = (t) => (por === 'persona' ? t.quien : por === 'cat' ? CAT[t.cat] || '—' : t.equipo_id ? t.donde : 'Sin equipo (' + (CAT[t.cat] || '—') + ')');
+  // Un trabajo hecho entre varios cuenta para cada uno de ellos
+  const clave = (t) => (por === 'persona' ? (t.ids.length ? t.ids.map((i) => (perDe(i) || {}).nombre || '—') : ['—']) : [por === 'cat' ? CAT[t.cat] || '—' : t.equipo_id ? t.donde : 'Sin equipo (' + (CAT[t.cat] || '—') + ')']);
   const g = new Map();
-  for (const t of filas) { const k = clave(t); if (!g.has(k)) g.set(k, { k, nov: 0, rut: 0, costo: 0 }); const x = g.get(k); x.nov += t.nov; x.rut += t.rut; x.costo += t.costo; }
+  for (const t of filas) for (const k of clave(t)) { if (!g.has(k)) g.set(k, { k, nov: 0, rut: 0, costo: 0 }); const x = g.get(k); x.nov += t.nov; x.rut += t.rut; x.costo += t.costo; }
   const grupos = [...g.values()].sort((a, b) => b.nov + b.rut - (a.nov + a.rut));
   const tr = $('#wRes'); tr.replaceChildren();
   if (!grupos.length) tr.append(h('tr', {}, h('td', { colspan: 5, class: 'vacio' }, 'No hay trabajos registrados en estas fechas.')));
@@ -175,9 +178,9 @@ async function dibTrabajos() {
   if (grupos.length > 1) tr.append(h('tr', {}, h('td', { class: 'l' }, h('b', {}, 'Total')), h('td', {}, filas.reduce((a, t) => a + t.nov, 0)), h('td', {}, filas.reduce((a, t) => a + t.rut, 0)), h('td', {}, filas.length), h('td', {}, (() => { const c = filas.reduce((a, t) => a + t.costo, 0); return c ? F.pesos(c) : '—'; })())));
   WSEL = null; WFILAS = filas; WCLAVE = clave; detalle();
 }
-let WSEL = null, WFILAS = [], WCLAVE = () => '';
+let WSEL = null, WFILAS = [], WCLAVE = () => [];
 function detalle() {
-  const d = WFILAS.filter((t) => !WSEL || WCLAVE(t) === WSEL);
+  const d = WFILAS.filter((t) => !WSEL || WCLAVE(t).includes(WSEL));
   $('#wDetN').textContent = (WSEL ? '· ' + WSEL + ' ' : '') + '(' + d.length + ')';
   const tb = $('#wDet'); tb.replaceChildren();
   if (!d.length) tb.append(h('tr', {}, h('td', { colspan: 7, class: 'vacio' }, 'Nada en estas fechas.')));
@@ -185,12 +188,12 @@ function detalle() {
     h('td', { class: 'l' }, t.donde), h('td', { class: 'l' }, t.origen), h('td', { class: 'l wrap' }, t.que), h('td', {}, t.costo ? F.pesos(t.costo) : '—')));
 }
 $('#wCopiar').onclick = async () => {
-  const d = WFILAS.filter((t) => !WSEL || WCLAVE(t) === WSEL);
+  const d = WFILAS.filter((t) => !WSEL || WCLAVE(t).includes(WSEL));
   const txt = ['Fecha\tQuién\tCategoría\tEquipo / sector\tOrigen\tQué se hizo\tCosto', ...d.map((t) => [F.fecha(t.fecha), t.quien, CAT[t.cat] || '', t.donde, t.origen, t.que.replace(/\s+/g, ' '), t.costo || ''].join('\t'))].join('\n');
   try { await navigator.clipboard.writeText(txt); toast('Copiado. Pegalo en Excel.'); } catch (e) { toast('No se pudo copiar: ' + errTxt(e), true); }
 };
 $('#wImprimir').onclick = () => {
-  const d = WFILAS.filter((t) => !WSEL || WCLAVE(t) === WSEL);
+  const d = WFILAS.filter((t) => !WSEL || WCLAVE(t).includes(WSEL));
   poner($('#imp'), h('div', { class: 'emp' }, h('div', {}, h('h1', {}, 'Trabajos realizados' + (WSEL ? ' · ' + WSEL : '')), h('div', {}, 'Del ' + F.fecha($('#wDesde').value) + ' al ' + F.fecha($('#wHasta').value))),
     h('div', {}, 'Frigorífico Jerona SRL')),
     h('table', {}, h('thead', {}, h('tr', {}, ...['Fecha', 'Quién', 'Categoría', 'Equipo / sector', 'Origen', 'Qué se hizo'].map((c) => h('th', {}, c)))),
