@@ -1,24 +1,56 @@
 // Funciones compartidas por todos los paneles
-window.sb = supabase.createClient(SB_CONFIG.url, SB_CONFIG.key);
+
+// Todas las pestañas del sistema comparten un turno para leer la sesión. Si una pestaña vieja quedó
+// dormida o trabada con el turno tomado, las demás esperaban para siempre y no se podía entrar.
+// Acá se espera hasta 4 segundos y después se toma el turno igual.
+async function turnoSesion(nombre, espera, fn) {
+  if (!navigator.locks) return await fn();
+  let res = null;
+  const correr = () => (res = Promise.resolve().then(fn));
+  if (espera === 0) {
+    return await navigator.locks.request(nombre, { ifAvailable: true }, (l) => {
+      if (!l) { const e = new Error('Turno ocupado'); e.isAcquireTimeout = true; throw e; }
+      return correr();
+    });
+  }
+  const corte = new AbortController();
+  const reloj = setTimeout(() => corte.abort(), 4000);
+  try {
+    return await navigator.locks.request(nombre, { signal: corte.signal }, () => { clearTimeout(reloj); return correr(); });
+  } catch (e) {
+    if (res) return await res;               // otra pestaña tomó el turno: lo empezado acá termina igual
+    if (!corte.signal.aborted) throw e;
+  } finally { clearTimeout(reloj); }
+  try { return await navigator.locks.request(nombre, { steal: true }, correr); }
+  catch (e) { if (res) return await res; throw e; }
+}
+// Los pedidos de login y de renovación de la sesión se cortan a los 12 segundos si no hay respuesta.
+function pedir(url, op) {
+  if (!String((url && url.url) || url).includes('/auth/v1/') || (op && op.signal)) return fetch(url, op);
+  const corte = new AbortController();
+  const reloj = setTimeout(() => corte.abort(), 12000);
+  return fetch(url, { ...op, signal: corte.signal }).finally(() => clearTimeout(reloj));
+}
+window.sb = supabase.createClient(SB_CONFIG.url, SB_CONFIG.key, { auth: { lock: turnoSesion }, global: { fetch: pedir } });
 
 // Si el panel se abre dentro de la portada (en el centro, al lado de la barra lateral),
 // se ocultan su botón "Inicio" y "Salir" porque ya están en la barra.
 window.EMBEBIDO = window.self !== window.top;
 if (EMBEBIDO) document.documentElement.classList.add('embebido');
 
-// Devuelve {user, perfil} o null si no hay sesión.
+// Devuelve {user, perfil, error} o null si no hay sesión. error: no se pudo leer el perfil (por ejemplo, sin internet).
 // perfil.accesos: {modulo: [solapas] o null (todas)}, según Configuración → Usuarios → Perfiles y accesos.
 // Si la grilla no se puede leer, perfil.accesos queda en null y se usa config.js.
 window.sesion = async function () {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return null;
-  const { data: perfil } = await sb.from('perfiles').select('*').eq('id', session.user.id).maybeSingle();
+  const { data: perfil, error: errPerfil } = await sb.from('perfiles').select('*').eq('id', session.user.id).maybeSingle();
   if (perfil) {
     const { data: acc, error } = await sb.from('roles_modulos').select('modulo,solapas').eq('rol', perfil.rol);
     perfil.accesos = error ? null : Object.fromEntries((acc || []).map((a) => [a.modulo, a.solapas || null]));
     perfil.modulos = perfil.accesos ? Object.keys(perfil.accesos) : null;
   }
-  return { user: session.user, perfil };
+  return { user: session.user, perfil, error: errPerfil || null };
 };
 
 window.puedeVer = (perfil, panelId) => {
