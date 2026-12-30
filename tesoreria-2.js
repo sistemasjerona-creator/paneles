@@ -295,7 +295,7 @@ $('#dProm').onclose = async () => {
   else if (rv === 'nollamar') { const { error } = await sb.from('tes_clientes_marca').upsert({ cliente: promCli, marca: 'no_llamar', nota: $('#prNota').value.trim() || null }); if (error) return alerta(error); }
   else return; cargar();
 };
-$('#sGuardar').onclick = async () => { const v = num($('#sSaldo').value); if (v == null) return; const { error } = await sb.from('tes_saldos').upsert({ cuenta_id: Number($('#sCuenta').value), fecha: hoy, saldo: v, origen: 'manual' }, { onConflict: 'cuenta_id,fecha' }); if (error) return alerta(error); $('#sSaldo').value = ''; cargar(); };
+$('#sGuardar').onclick = async () => { const v = num($('#sSaldo').value); if (v == null) return; const { error } = await sb.from('tes_saldos').upsert({ cuenta_id: Number($('#sCuenta').value), fecha: hoy, saldo: v, origen: 'manual', cargado_en: new Date().toISOString() }, { onConflict: 'cuenta_id,fecha' }); if (error) return alerta(error); $('#sSaldo').value = ''; cargar(); };
 
 // ---------- BANCO: lectura de extractos ----------
 let lote = [];
