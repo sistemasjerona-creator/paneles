@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mantenimiento · Frigorífico Jerona</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=20261223q">
+<link rel="stylesheet" href="estilo.css?v=20261230s">
 <style>
 textarea{font:inherit;color:inherit;width:100%;min-height:90px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 label.campo{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
@@ -37,6 +37,14 @@ td.wrap,th.wrap{white-space:normal;min-width:240px}
 /* Tablero */
 .tres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start}
 .tres .card{margin:0}
+.col{display:flex;flex-direction:column;gap:16px}
+.sen-vencido{color:var(--bad)}.sen-proximo{color:var(--warn)}.sen-en_plazo,.sen-sin_plazo{color:var(--teal)}
+.item.senasa{border-left-color:#e6c38f}
+.sen-box{border:1px solid #e6c38f;border-radius:12px;padding:12px 14px;background:var(--bg3)}
+#cSenWrap{margin-top:18px;border:1px dashed #e6c38f;border-radius:12px;padding:12px 14px}
+#cSenWrap label.chk{font-size:18px;font-weight:600}
+.grupo-sen{margin-top:18px}
+.grupo-sen h3{margin:0 0 6px;font-size:17px}
 .lista{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--bg3);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px 14px}
 .item.alta,.item.urgente,.item.vencida{border-left-color:var(--bad)}.item.normal,.item.hoy,.item.por_vencer{border-left-color:var(--warn)}.item.baja{border-left-color:var(--dusk)}
@@ -96,6 +104,7 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
   <button type="button" role="tab" data-t="tablero" aria-selected="false" hidden>Tablero</button>
   <button type="button" role="tab" data-t="cargar" aria-selected="false" hidden>Avisar una novedad</button>
   <button type="button" role="tab" data-t="novedades" aria-selected="false" hidden>Novedades</button>
+  <button type="button" role="tab" data-t="senasa" aria-selected="false" hidden>SENASA</button>
   <button type="button" role="tab" data-t="rutinas" aria-selected="false" hidden>Tareas rutinarias</button>
   <button type="button" role="tab" data-t="trabajos" aria-selected="false" hidden>Trabajos realizados</button>
   <button type="button" role="tab" data-t="gestion" aria-selected="false" hidden>Gestión</button>
@@ -108,15 +117,26 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
 
   <!-- ============ TABLERO ============ -->
   <section id="t-tablero" hidden>
+    <div class="card" id="tbSenCard" hidden>
+      <h2>Pedidos de SENASA <span class="cuenta" id="tbSenN"></span></h2>
+      <p class="nota">Lo que pidió SENASA en sus visitas. Tienen que quedar resueltos antes del plazo o de la próxima visita.</p>
+      <div class="lista" id="tbSen"></div>
+    </div>
     <div class="tres">
       <div class="card">
         <h2>Nuevas sin asignar <span class="cuenta" id="tbNueN"></span></h2>
         <div class="lista" id="tbNue"></div>
       </div>
-      <div class="card">
-        <h2>Asignadas <span class="cuenta" id="tbNovN"></span></h2>
-        <div class="lista" id="tbNov"></div>
-        <details id="tbPosp" style="margin-top:14px" hidden><summary class="mut" id="tbPospT"></summary><div class="lista" id="tbPospL"></div></details>
+      <div class="col">
+        <div class="card">
+          <h2>Asignadas <span class="cuenta" id="tbNovN"></span></h2>
+          <div class="lista" id="tbNov"></div>
+        </div>
+        <div class="card" id="tbPosp" hidden>
+          <h2>Pospuestas <span class="cuenta" id="tbPospN"></span></h2>
+          <p class="nota">Vuelven a Asignadas o Nuevas el día en que se retoman.</p>
+          <div class="lista" id="tbPospL"></div>
+        </div>
       </div>
       <div class="card">
         <h2>Tareas rutinarias <span class="cuenta" id="tbRutN"></span></h2>
@@ -165,12 +185,39 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
         <button type="button" id="cFotoQuitar" hidden>Quitar foto</button>
       </div>
 
+      <div id="cSenWrap" hidden>
+        <label class="chk"><input type="checkbox" id="cSen"> Es un pedido de SENASA</label>
+        <div class="form" id="cSenDatos" hidden>
+          <label class="campo">Fecha de la visita<input type="date" id="cSenVisita"></label>
+          <label class="campo">N° de acta<input id="cSenActa" maxlength="60" placeholder="Ej.: 123/26"></label>
+          <label class="campo">Plazo para resolverlo<input type="date" id="cSenPlazo"></label>
+          <label class="campo">Acta (foto o PDF, opcional)<input type="file" id="cSenArch" accept="application/pdf,image/*"></label>
+          <p class="nota ancho" id="cSenNota">Si cargás varios pedidos de la misma acta, los datos de SENASA quedan puestos para el siguiente.</p>
+        </div>
+      </div>
+
       <p class="err" id="cErr" hidden></p>
       <div style="margin-top:22px"><button type="button" class="pri big" id="cGuardar">Avisar</button></div>
     </div>
   </section>
 
   <!-- ============ NOVEDADES ============ -->
+  <section id="t-senasa" hidden>
+    <div class="card">
+      <h2>Pedidos de SENASA</h2>
+      <p class="nota">Todo lo que pidió SENASA, agrupado por acta, con qué se hizo y quién lo hizo. Para mostrar en la próxima visita.</p>
+      <div class="filtros">
+        <label class="campo">Mostrar<select id="sEstado"><option value="pend">Pendientes</option><option value="hecha">Resueltos</option><option value="" selected>Todos</option></select></label>
+        <label class="campo">Acta<select id="sActa"></select></label>
+        <label class="campo" style="flex:1;min-width:200px">Buscar<input type="search" id="sBuscar" placeholder="Texto, equipo o acta"></label>
+        <button type="button" id="sImprimir">Imprimir informe</button>
+        <button type="button" id="sCopiar">Copiar para Excel</button>
+      </div>
+      <p class="nota" id="sRes"></p>
+      <div id="sLista"></div>
+    </div>
+  </section>
+
   <section id="t-novedades" hidden>
     <div class="tres">
       <div class="card">
@@ -295,9 +342,9 @@ dialog .cuerpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14p
 <div id="imp"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261223q"></script>
-<script src="comun.js?v=20261223q"></script>
-<script src="util.js?v=20261223q"></script>
+<script src="config.js?v=20261230s"></script>
+<script src="comun.js?v=20261230s"></script>
+<script src="util.js?v=20261230s"></script>
 <script>
 (async () => {
 const $ = (s) => document.querySelector(s);
@@ -354,7 +401,7 @@ const perDe = (id) => PER.find((x) => x.id === id);
 const dondeNov = (n) => (n.equipo_id ? n.equipo_codigo + ' · ' + n.equipo_nombre : n.sector_nombre || '');
 
 async function cargar() {
-  const ver = CATS.length > 0;
+  const ver = CATS.length > 0 || puede('senasa');
   const [e, se, pe, no, ru] = await Promise.all([
     ver || puede('cargar') ? U.traerTodo(() => sb.from('equipos').select('*, sectores(nombre)').order('codigo')) : [],
     ver ? U.traerTodo(() => sb.from('sectores').select('*').order('nombre')) : [],
@@ -363,7 +410,7 @@ async function cargar() {
     ver ? U.traerTodo(() => sb.from('v_mant_rutinas').select('*').order('proxima')) : []]);
   EQ = e.map((x) => ({ ...x, sector_nombre: x.sectores && x.sectores.nombre })); SEC = se; PER = pe; NOV = no; RUT = ru;
   const ult = NOV.reduce((m, n) => (n.creado_en > m ? n.creado_en : m), '');
-  $('#sub').textContent = (ver ? CATS.map((c) => CAT[c]).join(', ') + ' · Última novedad: ' + (ult ? F.fechaHora(ult) : 'ninguna todavía') + ' · ' : '')
+  $('#sub').textContent = (ver ? (CATS.length ? CATS.map((c) => CAT[c]).join(', ') : 'Pedidos de SENASA') + ' · Última novedad: ' + (ult ? F.fechaHora(ult) : 'ninguna todavía') + ' · ' : '')
     + 'Actualizado ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
   dibujar();
 }
@@ -371,8 +418,8 @@ async function recargar() { try { await cargar(); } catch (e) { toast('No se pud
 $('#actualizar').onclick = recargar;
 
 // ---------- solapas ----------
-const TABS = ['tablero', 'cargar', 'novedades', 'rutinas', 'trabajos', 'gestion', 'equipos', 'config'];
-const visibles = TABS.filter((t) => puede(t) && (t === 'cargar' || CATS.length));
+const TABS = ['tablero', 'cargar', 'novedades', 'senasa', 'rutinas', 'trabajos', 'gestion', 'equipos', 'config'];
+const visibles = TABS.filter((t) => puede(t) && (t === 'cargar' || t === 'senasa' || CATS.length));
 for (const b of document.querySelectorAll('#tabs button')) { b.hidden = !visibles.includes(b.dataset.t); b.onclick = () => abrirTab(b.dataset.t); }
 if (visibles.length === 1) $('#tabs').hidden = true;
 let TAB = null;
@@ -384,13 +431,20 @@ function abrirTab(t) {
   dibujar();
 }
 function dibujar() {
-  ({ tablero: dibTablero, cargar: dibCargar, novedades: dibNovedades, rutinas: dibRutinas, trabajos: dibTrabajos, gestion: dibGestion, equipos: dibEquipos, config: dibConfig }[TAB] || (() => {}))();
+  ({ tablero: dibTablero, cargar: dibCargar, novedades: dibNovedades, senasa: dibSenasa, rutinas: dibRutinas, trabajos: dibTrabajos, gestion: dibGestion, equipos: dibEquipos, config: dibConfig }[TAB] || (() => {}))();
 }
 
 // ---------- tablero ----------
+const ordenSen = (a, b) => (a.senasa_plazo || '9999') < (b.senasa_plazo || '9999') ? -1 : (a.senasa_plazo || '9999') > (b.senasa_plazo || '9999') ? 1 : a.id - b.id;
+const SEN_TXT = (n) => n.senasa_plazo ? (n.senasa_dias < 0 ? 'Plazo vencido hace ' + (-n.senasa_dias) + ' día(s)' : n.senasa_dias === 0 ? 'Vence hoy' : 'Plazo: ' + F.fecha(n.senasa_plazo) + ' (' + n.senasa_dias + ' días)') : 'Sin plazo';
+const chipSen = (n) => n.senasa ? chip('sen-' + (n.senasa_alerta || 'en_plazo'), 'SENASA' + (n.senasa_acta ? ' · acta ' + n.senasa_acta : '') + (ABIERTA(n) ? ' · ' + SEN_TXT(n) : '')) : null;
 const ordenNov = (a, b) => ORD_URG[a.prioridad] - ORD_URG[b.prioridad] || (a.creado_en < b.creado_en ? -1 : 1);
 function dibTablero() {
-  const ab = NOV.filter((n) => ABIERTA(n) && CATS.includes(n.area));
+  const todas = NOV.filter((n) => ABIERTA(n) && CATS.includes(n.area));
+  const sen = todas.filter((n) => n.senasa).sort(ordenSen);
+  $('#tbSenCard').hidden = !sen.length; $('#tbSenN').textContent = '(' + sen.length + ')';
+  poner($('#tbSen'), sen.map(itemNov));
+  const ab = todas.filter((n) => !n.senasa);
   const ahora = ab.filter((n) => !n.fecha_ejecucion || n.fecha_ejecucion <= HOY()).sort(ordenNov);
   const posp = ab.filter((n) => n.fecha_ejecucion && n.fecha_ejecucion > HOY()).sort((a, b) => (a.fecha_ejecucion < b.fecha_ejecucion ? -1 : 1));
   const nuevas = ahora.filter((n) => !n.responsable_id), asig = ahora.filter((n) => n.responsable_id);
@@ -398,7 +452,7 @@ function dibTablero() {
   poner($('#tbNue'), nuevas.length ? nuevas.map(itemNov) : h('p', { class: 'mut' }, 'No hay novedades nuevas.'));
   $('#tbNovN').textContent = '(' + asig.length + ')';
   poner($('#tbNov'), asig.length ? asig.map(itemNov) : h('p', { class: 'mut' }, 'No hay novedades asignadas pendientes. 👌'));
-  $('#tbPosp').hidden = !posp.length; $('#tbPospT').textContent = 'Pospuestas para más adelante (' + posp.length + ')';
+  $('#tbPosp').hidden = !posp.length; $('#tbPospN').textContent = '(' + posp.length + ')';
   poner($('#tbPospL'), posp.map(itemNov));
   const rl = RUT.filter((r) => ['vencida', 'hoy', 'por_vencer'].includes(r.alerta));
   $('#tbRutN').textContent = '(' + rl.length + ')';
@@ -408,9 +462,9 @@ function itemNov(n) {
   const info = [n.responsable_nombre ? 'Para: ' + n.responsable_nombre : null, CAT[n.area], 'Avisó ' + (n.reporta || n.cargado_nombre || '—') + ' el ' + F.fecha(n.creado_en.slice(0, 10)), dondeNov(n),
     n.fecha_ejecucion && n.fecha_ejecucion > HOY() ? 'Se retoma el ' + F.fecha(n.fecha_ejecucion) : null,
     n.reprogramaciones ? 'Pospuesta ' + n.reprogramaciones + ' vez/veces: ' + n.ultimo_motivo : null].filter(Boolean).join(' · ');
-  return h('div', { class: 'item ' + n.prioridad },
+  return h('div', { class: 'item ' + (n.senasa ? 'senasa' : n.prioridad) },
     h('div', { class: 'txt', onclick: () => verNovedad(n.id) }, h('b', {}, n.titulo), h('span', {}, '#' + n.id + ' · ' + info),
-      h('div', { style: 'margin-top:6px;display:flex;gap:6px;flex-wrap:wrap' }, chip('p-' + n.prioridad, 'Urgencia ' + URG[n.prioridad].toLowerCase()),
+      h('div', { style: 'margin-top:6px;display:flex;gap:6px;flex-wrap:wrap' }, chipSen(n), chip('p-' + n.prioridad, 'Urgencia ' + URG[n.prioridad].toLowerCase()),
         n.presu_estado === 'pendiente' ? chip('a-hoy', 'Presupuesto sin aprobar') : null)),
     RESUELVE || GESTIONA ? h('div', { class: 'acc' },
       GESTIONA ? h('button', { type: 'button', onclick: () => asignar(n) }, n.responsable_id ? 'Reasignar' : 'Asignar') : null,
@@ -456,6 +510,11 @@ const marcarCat = botones('#cCat', 'cat', () => { $('#cEqBuscar').value = ''; $(
 $('#cQuien').value = COMPARTIDA ? '' : MI_NOMBRE;
 $('#cFoto').onchange = () => { C.foto = $('#cFoto').files[0] || null; $('#cFotoTxt').textContent = C.foto ? 'Foto lista ✓' : 'Sacar o adjuntar foto (opcional)'; $('#cFotoQuitar').hidden = !C.foto; };
 $('#cFotoQuitar').onclick = () => { $('#cFoto').value = ''; $('#cFoto').onchange(); };
+// Pedido de SENASA (solo quien tiene "senasa_marcar")
+const SEN = { archivo: null };
+$('#cSenWrap').hidden = !puede('senasa_marcar');
+$('#cSen').onchange = () => { $('#cSenDatos').hidden = !$('#cSen').checked; if ($('#cSen').checked && !$('#cSenVisita').value) $('#cSenVisita').value = HOY(); };
+$('#cSenArch').onchange = () => { SEN.archivo = null; $('#cSenNota').textContent = 'Si cargás varios pedidos de la misma acta, los datos de SENASA quedan puestos para el siguiente.'; };
 function dibCargar() { $('#cFecha').textContent = 'Fecha: hoy, ' + F.fecha(HOY()); }
 async function comprimir(file) {
   const img = await createImageBitmap(file);
@@ -483,11 +542,16 @@ $('#cGuardar').onclick = async () => {
   const b = $('#cGuardar'); b.disabled = true; b.textContent = 'Guardando…';
   try {
     const fotos = C.foto ? [await subir('novedades', C.foto, true)] : [];
-    const id = await rpc('mt_novedad_cargar', { p: { area: C.cat, equipo_id: eq && eq !== '-' ? eq : null, titulo: que, prioridad: C.urg, reporta: quien, fotos } });
+    const sen = puede('senasa_marcar') && $('#cSen').checked;
+    if (sen && $('#cSenArch').files[0]) { const f = $('#cSenArch').files[0]; SEN.archivo = await subir('senasa', f, f.type.startsWith('image/')); $('#cSenArch').value = ''; }
+    const id = await rpc('mt_novedad_cargar', { p: { area: C.cat, equipo_id: eq && eq !== '-' ? eq : null, titulo: que, prioridad: C.urg, reporta: quien, fotos,
+      senasa: sen, senasa_visita: sen ? $('#cSenVisita').value : null, senasa_acta: sen ? $('#cSenActa').value : null,
+      senasa_plazo: sen ? $('#cSenPlazo').value : null, senasa_archivo: sen ? SEN.archivo : null } });
+    if (sen && SEN.archivo) $('#cSenNota').textContent = 'Acta adjunta ✓. Los datos de SENASA quedan puestos para el próximo pedido de la misma acta. Destildá "Es un pedido de SENASA" si el próximo no lo es.';
     toast('Listo. Novedad #' + id + ' avisada a mantenimiento.');
     $('#cQue').value = ''; C.cat = null; C.urg = 'normal'; marcarCat(); marcarUrg(); $('#cEqBuscar').value = ''; $('#cEq').value = ''; dibEquiposCarga(); $('#cFoto').value = ''; $('#cFoto').onchange();
     if (COMPARTIDA) $('#cQuien').value = '';
-    if (CATS.length) recargar();
+    if (CATS.length || puede('senasa')) recargar();
   } catch (e) { err.textContent = errTxt(e); err.hidden = false; }
   finally { b.disabled = false; b.textContent = 'Avisar'; }
 };
@@ -629,9 +693,9 @@ async function verNovedad(id) {
   const dato = (et, v) => h('div', {}, h('span', {}, et), v || '—');
   const cu = $('#dCuerpo'); poner(cu, h('p', { class: 'mut' }, 'Cargando…'));
   if (!dlg.open) dlg.showModal();
-  const [{ data: hist }, fotos, presuUrl] = await Promise.all([
+  const [{ data: hist }, fotos, presuUrl, senUrl] = await Promise.all([
     sb.from('mant_historial').select('*').eq('novedad_id', id).order('creado_en'),
-    urls(n.fotos), n.presu_archivo ? urls([n.presu_archivo]) : Promise.resolve([])]);
+    urls(n.fotos), n.presu_archivo ? urls([n.presu_archivo]) : Promise.resolve([]), n.senasa_archivo ? urls([n.senasa_archivo]) : Promise.resolve([])]);
   const btn = (t, f, pri) => h('button', { type: 'button', class: pri ? 'pri' : null, onclick: f }, t);
   const acc = [];
   if (ab && RESUELVE) acc.push(btn('Terminada', () => resolver(n, 'terminada'), true), btn('Posponer', () => resolver(n, 'posponer')), btn('Cancelar', () => resolver(n, 'cancelar')));
@@ -640,6 +704,7 @@ async function verNovedad(id) {
   if (ab && puede('presupuestar')) acc2.push(btn(n.presu_estado ? 'Cambiar presupuesto' : 'Cargar presupuesto', () => presupuesto(n)));
   if (ab && puede('aprobar') && n.presu_estado === 'pendiente') acc2.push(btn('Aprobar presupuesto', () => resolverPresu(n, true), true), btn('Rechazar presupuesto', () => resolverPresu(n, false)));
   if (!ab && GESTIONA) acc2.push(btn('Reabrir', () => reabrir(n)));
+  if (puede('senasa_marcar')) acc2.push(btn(n.senasa ? 'Datos de SENASA' : 'Marcar como pedido de SENASA', () => datosSenasa(n)));
   acc2.push(btn('Agregar foto', () => agregarFoto(n)), btn('Comentar', () => comentar(n)));
   poner(cu,
     h('div', { class: 'acciones' }, chip('e-' + n.estado, ESTADO[n.estado] + (n.estado === 'unificada' ? ' en #' + n.unificada_en : '')),
@@ -652,6 +717,9 @@ async function verNovedad(id) {
       n.reprogramaciones ? dato('Pospuesta', n.reprogramaciones + ' vez/veces · ' + n.ultimo_motivo) : null,
       n.responsable_nombre ? dato('Responsable', n.responsable_nombre + (n.horas_estimadas ? ' · ' + num(n.horas_estimadas) + ' h' : '')) : null,
       n.estado === 'hecha' ? dato('Terminada', F.fecha(n.hecha_fecha) + ' por ' + (n.hecha_por_nombre || '—')) : null),
+    n.senasa ? h('div', { class: 'sen-box' }, h('b', {}, 'Pedido de SENASA '), chipSen(n),
+      h('div', {}, 'Visita: ' + (n.senasa_visita ? F.fecha(n.senasa_visita) : '—') + ' · Acta: ' + (n.senasa_acta || '—') + ' · Plazo: ' + (n.senasa_plazo ? F.fecha(n.senasa_plazo) : 'sin plazo')),
+      senUrl[0] ? h('a', { href: senUrl[0], target: '_blank', rel: 'noopener' }, 'Ver el acta') : null) : null,
     n.descripcion ? h('p', { style: 'margin:0;white-space:pre-wrap' }, n.descripcion) : null,
     n.trabajo ? h('div', { class: 'presu' }, h('b', {}, 'Qué se hizo: '), n.trabajo) : null,
     n.presu_estado ? h('div', { class: 'presu' }, h('b', {}, 'Presupuesto '), chip(n.presu_estado === 'aprobado' ? 'e-hecha' : n.presu_estado === 'rechazado' ? 'a-vencida' : 'a-hoy', n.presu_estado),
@@ -663,6 +731,76 @@ async function verNovedad(id) {
     h('div', { class: 'acciones' }, ...acc2),
     h('h3', {}, 'Historial'), lista(hist));
 }
+
+// ---------- SENASA ----------
+function datosSenasa(n) {
+  const campos = [
+    { id: 'senasa_visita', label: 'Fecha de la visita', tipo: 'date', valor: n.senasa_visita || HOY(), req: true },
+    { id: 'senasa_acta', label: 'N° de acta', valor: n.senasa_acta || '' },
+    { id: 'senasa_plazo', label: 'Plazo para resolverlo', tipo: 'date', valor: n.senasa_plazo || '' },
+    { id: 'archivo', label: n.senasa_archivo ? 'Reemplazar el acta (foto o PDF)' : 'Acta (foto o PDF, opcional)', tipo: 'file', accept: 'application/pdf,image/*', ancho: true }];
+  if (n.senasa) campos.push({ id: 'quitar', label: 'No es un pedido de SENASA (sacarle la marca)', tipo: 'check', valor: false });
+  pedir((n.senasa ? 'Datos de SENASA' : 'Marcar como pedido de SENASA') + ' · #' + n.id, campos, async (v) => {
+    const archivo = v.archivo ? await subir('senasa', v.archivo, v.archivo.type.startsWith('image/')) : null;
+    await rpc('mt_novedad_senasa', { p_id: n.id, p: { senasa: !v.quitar, senasa_visita: v.senasa_visita, senasa_acta: v.senasa_acta, senasa_plazo: v.senasa_plazo, senasa_archivo: archivo } });
+    await hecho(v.quitar ? 'Ya no figura como pedido de SENASA.' : 'Datos de SENASA guardados.', n.id);
+  }, { nota: n.titulo });
+}
+const ESTSEN = (n) => (ABIERTA(n) ? 'Pendiente' : n.estado === 'hecha' ? 'Resuelto' : n.estado === 'unificada' ? 'Unificado en #' + n.unificada_en : 'Cancelado');
+for (const id of ['#sEstado', '#sActa']) $(id).onchange = () => dibSenasa();
+$('#sBuscar').oninput = () => dibSenasa();
+function senasaFiltradas() {
+  const est = $('#sEstado').value, acta = $('#sActa').value, q = $('#sBuscar').value.trim().toLowerCase();
+  return NOV.filter((n) => n.senasa && (!est || (est === 'pend' ? ABIERTA(n) : !ABIERTA(n)))
+    && (!acta || (n.senasa_acta || 'Sin acta') === acta)
+    && (!q || (n.titulo + ' ' + (n.trabajo || '') + ' ' + (n.senasa_acta || '') + ' ' + dondeNov(n)).toLowerCase().includes(q)));
+}
+const claveActa = (n) => (n.senasa_acta ? 'Acta ' + n.senasa_acta : 'Sin acta') + ' · visita ' + (n.senasa_visita ? F.fecha(n.senasa_visita) : '—');
+async function dibSenasa() {
+  const prev = $('#sActa').value;
+  const actas = [...new Set(NOV.filter((n) => n.senasa).map((n) => n.senasa_acta || 'Sin acta'))].sort();
+  poner($('#sActa'), h('option', { value: '' }, 'Todas'), actas.map((a) => h('option', { value: a, selected: a === prev }, a)));
+  const l = senasaFiltradas();
+  const pend = l.filter(ABIERTA).length;
+  $('#sRes').textContent = l.length + ' pedido(s): ' + pend + ' pendiente(s), ' + (l.length - pend) + ' cerrado(s).';
+  const grupos = new Map();
+  for (const n of l.sort((a, b) => ((b.senasa_visita || '') > (a.senasa_visita || '') ? 1 : (b.senasa_visita || '') < (a.senasa_visita || '') ? -1 : ordenSen(a, b)))) {
+    const k = claveActa(n); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(n);
+  }
+  const rutas = [...new Set(l.map((n) => n.senasa_archivo).filter(Boolean))];
+  const links = {}; const u = await urls(rutas); rutas.forEach((r, i) => (links[r] = u[i]));
+  poner($('#sLista'), grupos.size ? [...grupos].map(([k, ns]) => {
+    const arch = ns.find((n) => n.senasa_archivo);
+    return h('div', { class: 'grupo-sen' },
+      h('h3', {}, k + ' · ' + ns.length + ' pedido(s), ' + ns.filter((n) => !ABIERTA(n)).length + ' cerrado(s) ', arch && links[arch.senasa_archivo] ? h('a', { href: links[arch.senasa_archivo], target: '_blank', rel: 'noopener', style: 'font-size:14px' }, 'Ver acta') : null),
+      h('div', { class: 'scroll', style: 'max-height:none' }, h('table', { class: 'clic' },
+        h('thead', {}, h('tr', {}, ...['N°', 'Qué pidió SENASA', 'Categoría / equipo', 'Plazo', 'Estado', 'Qué se hizo', 'Quién', 'Cuándo'].map((c) => h('th', { class: 'l' }, c)))),
+        h('tbody', {}, ...ns.map((n) => h('tr', { onclick: () => verNovedad(n.id) },
+          h('td', { class: 'l' }, '#' + n.id), h('td', { class: 'l wrap' }, n.titulo), h('td', { class: 'l' }, CAT[n.area] + (n.equipo_id ? ' · ' + dondeNov(n) : '')),
+          h('td', { class: 'l' }, ABIERTA(n) ? chip('sen-' + (n.senasa_alerta || 'en_plazo'), n.senasa_plazo ? F.fecha(n.senasa_plazo) + (n.senasa_dias < 0 ? ' · vencido' : '') : 'Sin plazo') : (n.senasa_plazo ? F.fecha(n.senasa_plazo) : '—')),
+          h('td', { class: 'l' }, chip(ABIERTA(n) ? 'a-hoy' : n.estado === 'hecha' ? 'e-hecha' : 'e-cancelada', ESTSEN(n))),
+          h('td', { class: 'l wrap' }, n.trabajo || (ABIERTA(n) && n.ultimo_motivo ? 'Pospuesto: ' + n.ultimo_motivo : '—')),
+          h('td', { class: 'l' }, n.hecha_por_nombre || n.responsable_nombre || '—'), h('td', { class: 'l' }, n.hecha_fecha ? F.fecha(n.hecha_fecha) : '—')))))));
+  }) : h('p', { class: 'mut' }, 'No hay pedidos de SENASA con estos filtros.'));
+}
+$('#sCopiar').onclick = async () => {
+  const l = senasaFiltradas();
+  const txt = ['Acta\tVisita\tN°\tQué pidió SENASA\tCategoría\tEquipo\tPlazo\tEstado\tQué se hizo\tQuién\tCuándo',
+    ...l.map((n) => [n.senasa_acta || '', n.senasa_visita ? F.fecha(n.senasa_visita) : '', n.id, n.titulo.replace(/\s+/g, ' '), CAT[n.area], n.equipo_id ? dondeNov(n) : '',
+      n.senasa_plazo ? F.fecha(n.senasa_plazo) : '', ESTSEN(n), (n.trabajo || '').replace(/\s+/g, ' '), n.hecha_por_nombre || '', n.hecha_fecha ? F.fecha(n.hecha_fecha) : ''].join('\t'))].join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Copiado. Pegalo en Excel.'); } catch (e) { toast('No se pudo copiar: ' + errTxt(e), true); }
+};
+$('#sImprimir').onclick = () => {
+  const l = senasaFiltradas(), grupos = new Map();
+  for (const n of l) { const k = claveActa(n); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(n); }
+  poner($('#imp'), h('div', { class: 'emp' }, h('div', {}, h('h1', {}, 'Pedidos de SENASA · estado de resolución'), h('div', {}, l.length + ' pedido(s), ' + l.filter((n) => !ABIERTA(n)).length + ' cerrado(s)')),
+      h('div', {}, 'Frigorífico Jerona SRL', h('br'), 'Impreso ' + F.fechaHora(new Date().toISOString()))),
+    [...grupos].map(([k, ns]) => [h('h2', {}, k),
+      h('table', {}, h('thead', {}, h('tr', {}, ...['N°', 'Qué pidió SENASA', 'Equipo / sector', 'Plazo', 'Estado', 'Qué se hizo', 'Fecha'].map((c) => h('th', {}, c)))),
+        h('tbody', {}, ...ns.map((n) => h('tr', {}, h('td', {}, '#' + n.id), h('td', {}, n.titulo), h('td', {}, dondeNov(n) || CAT[n.area]), h('td', {}, n.senasa_plazo ? F.fecha(n.senasa_plazo) : '—'),
+          h('td', {}, ESTSEN(n)), h('td', {}, n.trabajo || ''), h('td', {}, n.hecha_fecha ? F.fecha(n.hecha_fecha) : '')))))]));
+  window.print();
+};
 
 // ---------- rutinas ----------
 for (const id of ['#rAlerta', '#rCat']) $(id).onchange = () => dibRutinas();
