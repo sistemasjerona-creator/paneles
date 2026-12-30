@@ -81,6 +81,7 @@
       <label>Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
       <button class="pri" type="submit">Entrar</button>
       <div class="msg" id="lMsg" role="status"></div>
+      <button type="button" id="reintentar" hidden>Reintentar</button>
       <button class="link" type="button" id="olvide">Olvidé mi contraseña</button>
     </form>
     <form id="fReset" hidden>
@@ -137,9 +138,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=20261218g"></script>
-<script src="comun.js?v=20261218g"></script>
-<script src="util.js?v=20261218g"></script>
+<script src="config.js?v=20261230a"></script>
+<script src="comun.js?v=20261230a"></script>
+<script src="util.js?v=20261230a"></script>
 <script>
 {
 const $ = (s) => document.querySelector(s);
@@ -208,16 +209,28 @@ async function numerosInicio() {
   $('#numeros').hidden = false;
 }
 
+// Abre el sistema. Si tarda, avisa; si a los 25 segundos no pudo, ofrece reintentar.
+function avisoLogin(texto, clase) { $('#login').hidden = false; $('#lMsg').className = clase || 'msg'; $('#lMsg').textContent = texto; }
 async function entrar(){
+  const listo = () => !$('#app').hidden;
+  const r1 = setTimeout(() => { if (!listo()) avisoLogin('Abriendo el sistema…', 'msg ok'); }, 2000);
+  const r2 = setTimeout(() => { if (!listo()) avisoLogin('Está tardando más de lo normal. Esperá unos segundos…', 'msg ok'); }, 8000);
+  const r3 = setTimeout(() => { if (!listo()) { avisoLogin('No se pudo abrir el sistema. Fijate si hay internet y tocá Reintentar.'); $('#reintentar').hidden = false; } }, 25000);
+  try { await abrirSistema(); }
+  catch (e) { console.error(e); $('#app').hidden = true; avisoLogin('No se pudo abrir el sistema. Tocá Reintentar.'); $('#reintentar').hidden = false; }
+  finally { [r1, r2, r3].forEach(clearTimeout); }
+}
+async function abrirSistema(){
   const s = await sesion();
-  if (!s) { $('#login').hidden = false; $('#app').hidden = true; return; }
+  if (!s) { $('#app').hidden = true; avisoLogin(''); return; }
+  if (s.error) throw s.error;
   perfil = s.perfil;
   if (!perfil) { $('#login').hidden = false; $('#app').hidden = true; show('fLogin'); $('#lMsg').textContent = 'Tu usuario todavía no tiene un rol asignado. Pedíselo al administrador.'; await sb.auth.signOut(); return; }
   if (perfil.activo === false) { $('#login').hidden = false; $('#app').hidden = true; show('fLogin'); $('#lMsg').textContent = 'Tu usuario está dado de baja. Hablá con administración.'; await sb.auth.signOut(); return; }
   if (perfil.debe_cambiar_clave) { $('#login').hidden = false; $('#app').hidden = true; show('fNueva'); $('#nAviso').hidden = false; $('#nPass').focus(); return; }
   try { const { data: rs } = await sb.from('roles').select('codigo,nombre'); for (const r of rs || []) ROLES[r.codigo] = r.nombre; } catch (e) {}
   if (perfil.rol === 'tablet' && PANELES_LISTOS.includes('fichador')) { location.href = 'fichador.html'; return; }
-  $('#login').hidden = true; $('#app').hidden = false;
+  $('#login').hidden = true; $('#app').hidden = false; $('#lMsg').textContent = ''; $('#reintentar').hidden = true;
   $('#yoNombre').textContent = perfil.nombre || s.user.email; $('#yoRol').textContent = ROLES[perfil.rol] || perfil.rol;
   $('#hola').textContent = 'Hola, ' + (perfil.nombre || '');
   $('#hoy').textContent = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -230,11 +243,12 @@ $('#velo').onclick = () => $('#app').classList.remove('abierto');
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#app').classList.remove('abierto'); });
 
 $('#fLogin').addEventListener('submit', async (e) => {
-  e.preventDefault(); $('#lMsg').textContent = 'Entrando…'; $('#lMsg').className = 'msg ok';
+  e.preventDefault(); $('#lMsg').textContent = 'Entrando…'; $('#lMsg').className = 'msg ok'; $('#reintentar').hidden = true;
   const { error } = await sb.auth.signInWithPassword({ email: $('#lMail').value.trim(), password: $('#lPass').value });
-  if (error) { $('#lMsg').className = 'msg'; $('#lMsg').textContent = 'Mail o contraseña incorrectos.'; return; }
-  $('#lMsg').textContent = ''; entrar();
+  if (error) { $('#lMsg').className = 'msg'; $('#lMsg').textContent = error.status === 400 ? 'Mail o contraseña incorrectos.' : error.status === 429 ? 'Demasiados intentos. Esperá unos minutos.' : 'No se pudo conectar. Fijate si hay internet y probá de nuevo.'; return; }
+  entrar();
 });
+$('#reintentar').onclick = () => location.reload();
 $('#olvide').onclick = () => { $('#rMail').value = $('#lMail').value; $('#rMsg').textContent = ''; show('fReset'); };
 $('#volver').onclick = () => show('fLogin');
 $('#fReset').addEventListener('submit', async (e) => {
@@ -261,4 +275,3 @@ if (!location.hash.includes('type=recovery')) entrar(); else { $('#login').hidde
 </script>
 </body>
 </html>
-
