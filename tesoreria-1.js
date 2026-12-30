@@ -79,6 +79,14 @@ async function cargar() {
   todo();
 }
 function todo() { pintarPlan(); pintarMensuales(); pintarHoy(); pintarMes(); pintarBanco(); pintarPersonal(); pintarConfig(); }
+// Hora en que se cargó el saldo (hora de Buenos Aires): "a las 12:38 · a mano" o "· subido el 30/12 a las 9:15 · extracto"
+function cuandoSaldo(s) {
+  if (!s || !s.cargado_en) return '';
+  const d = new Date(s.cargado_en); if (isNaN(d)) return '';
+  const p = Object.fromEntries(new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]));
+  const dia = p.year + '-' + p.month + '-' + p.day, hora = p.hour + ':' + p.minute, como = s.origen === 'extracto' ? 'extracto' : 'a mano';
+  return (dia === s.fecha ? ' a las ' + hora : ' · cargado el ' + p.day + '/' + p.month + ' a las ' + hora) + ' · ' + como;
+}
 function ultimoSaldo(c) { return D.saldos.filter((s) => s.cuenta_id === c.id).sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0]; }
 function disponible() {
   let banco = 0, cheques = 0;
@@ -156,7 +164,7 @@ function pintarHoy() {
   const prom = D.promesas.filter((p) => p.estado === 'pendiente').sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
   $('#hPromesas').innerHTML = prom.length ? prom.map((p) => `<div class="fila"><span>${esc(p.cliente)}<br><span class="sub ${p.fecha < hoy ? 'bad' : ''}">${esc(FF(p.fecha))}${p.nota ? ' · ' + esc(p.nota) : ''}</span></span><span class="q">${p.importe ? esc(M(p.importe)) : ''} <button class="x" data-prom="${p.id}" data-est="cumplida">Cumplió</button> <button class="x" data-prom="${p.id}" data-est="incumplida">No cumplió</button></span></div>`).join('') : '<p class="sub">No hay promesas pendientes.</p>';
   $('#hBancos').innerHTML = D.cuentas.filter((c) => c.activa).map((c) => { const s = ultimoSaldo(c), viejo = s && U.dias(s.fecha, hoy) > 3;
-    return `<div class="fila"><span>${esc(c.nombre)}<br><span class="sub ${!s || viejo ? 'warn' : ''}">${s ? 'al ' + esc(FF(s.fecha)) + (viejo ? ' · desactualizado' : '') : 'sin saldo cargado'}</span></span><span class="q">${s ? esc(P(s.saldo)) : '—'}</span></div>`; }).join('');
+    return `<div class="fila"><span>${esc(c.nombre)}<br><span class="sub ${!s || viejo ? 'warn' : ''}">${s ? 'al ' + esc(FF(s.fecha)) + esc(cuandoSaldo(s)) + (viejo ? ' · desactualizado' : '') : 'sin saldo cargado'}</span></span><span class="q">${s ? esc(P(s.saldo)) : '—'}</span></div>`; }).join('');
   $('#sCuenta').replaceChildren(...D.cuentas.filter((c) => c.activa).map((c) => new Option(c.nombre, c.id)));
   $('#nNoLlamar').textContent = no.length;
   $('#hNoLlamar').innerHTML = no.sort((a, b) => n(b.saldo) - n(a.saldo)).map((c) => { const m = D.marcas.find((x) => U.normNombre(x.cliente) === U.normNombre(c.entidad));
