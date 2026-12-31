@@ -30,6 +30,7 @@ table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(-
 .ac li.nada{cursor:default;color:var(--mut)}
 .conc{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
 .conc input{width:90px}
+.kpi .s.ly{margin-top:6px;font-size:12px}.kpi .s.ly.ok{color:var(--ok,#7fd8a6)}.kpi .s.ly.bad{color:var(--bad,#ff6b81)}
 </style>
 </head>
 <body>
@@ -54,9 +55,9 @@ table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(-
   <section id="t-resumen">
     <p class="lead">En <span id="l1">—</span> se vendieron <b id="l2">—</b>, <span id="l3">—</span> que en <span id="l4">—</span>.</p>
     <div class="kpis" style="margin-top:12px">
-      <div class="kpi"><div class="et" id="k1e">Último mes completo</div><div class="v" id="k1">—</div><div class="s" id="k1s">—</div><div class="v vk" id="k1k">—</div><div class="s" id="k1ks">Cargando…</div></div>
-      <div class="kpi"><div class="et" id="k2e">Mes en curso</div><div class="v" id="k2">—</div><div class="s" id="k2s">—</div><div class="v vk" id="k2k">—</div><div class="s" id="k2ks">Cargando…</div></div>
-      <div class="kpi"><div class="et">Últimos 12 meses</div><div class="v" id="k3">—</div><div class="s" id="k3s">—</div><div class="v vk" id="k3k">—</div><div class="s" id="k3ks">Cargando…</div></div>
+      <div class="kpi"><div class="et" id="k1e">Último mes completo</div><div class="v" id="k1">—</div><div class="s" id="k1s">—</div><div class="v vk" id="k1k">—</div><div class="s" id="k1ks">Cargando…</div><div class="s ly" id="k1ly"></div></div>
+      <div class="kpi"><div class="et" id="k2e">Mes en curso</div><div class="v" id="k2">—</div><div class="s" id="k2s">—</div><div class="v vk" id="k2k">—</div><div class="s" id="k2ks">Cargando…</div><div class="s ly" id="k2ly"></div></div>
+      <div class="kpi"><div class="et" id="k3e">Total del año</div><div class="v" id="k3">—</div><div class="s" id="k3s">—</div><div class="v vk" id="k3k">—</div><div class="s" id="k3ks">Cargando…</div><div class="s ly" id="k3ly"></div></div>
     </div>
     <div class="grid2" style="margin-top:16px" id="rProy" hidden>
       <div class="card"><h2 id="rpTK">Proyección del mes en kilos</h2><p class="nota" id="rpNK">—</p><div class="graf" style="height:300px"><canvas id="gRK" role="img" aria-label="Proyección del mes en kilos"></canvas></div></div>
@@ -308,28 +309,45 @@ async function cargar() {
   }
   $('#sub').textContent = 'Datos hasta el ' + fmt.fecha(ultFecha) + ' · Última carga: ' + fmt.fechaHora(ult.data && ult.data[0] && ult.data[0].cargado) + ' · Pesos con IVA';
 
+  const corr = (m, k) => { let y = +m.slice(0, 4), mm = +m.slice(5, 7) + k; while (mm < 1) { mm += 12; y--; } while (mm > 12) { mm -= 12; y++; } return y + '-' + String(mm).padStart(2, '0'); };
+  const finM = (m) => m + '-' + String(U.diasDelMes(m)).padStart(2, '0');
   const meses = [...new Set(filas.map((r) => r.periodo))].sort();
   const mesActual = ultFecha.slice(0, 7);
   const mesCompleto = ultFecha === mesActual + '-' + String(U.diasDelMes(mesActual)).padStart(2, '0'); // si el archivo llega al último día, el mes en curso ya está completo
   const primeroIncompleto = +primF.slice(8, 10) > 5;
-  const completos = meses.filter((m) => (m < mesActual || mesCompleto) && !(m === meses[0] && primeroIncompleto));
-  const uM = completos[completos.length - 1], pM = completos[completos.length - 2];
-  const ult12 = meses.slice(-12);
   const kg = (v) => Math.round(n(v)).toLocaleString('es-AR') + ' kg';
   const qP = (m) => (pQu[m] ? ' · Quesos: ' + fmt.millones(pQu[m]) : '');
   const qK = (m) => (kQu[m] ? ' · Quesos: ' + kg(kQu[m]) : '');
+  const mesAnt = corr(mesActual, -1), dia = +ultFecha.slice(8, 10);
+  // Suma de un tramo de fechas (desde y hasta incluidos), por línea
+  const tramo = (d1, d2) => { const t = { kCh: 0, pCh: 0, kQu: 0, pQu: 0 }; for (const r of filas) if (r.fecha >= d1 && r.fecha <= d2) { if (r.es_queso) { t.kQu += n(r.kilos); t.pQu += n(r.total); } else { t.kCh += n(r.kilos); t.pCh += n(r.total); } } return t; };
+  const menosAnio = (f) => (+f.slice(0, 4) - 1) + f.slice(4);
+  const hayLY = (d1) => { const l = menosAnio(d1); return primF.slice(0, 7) < l.slice(0, 7) || (primF.slice(0, 7) === l.slice(0, 7) && +primF.slice(8) <= +l.slice(8) + 5); }; // tolera que el primer día cargado sea un feriado
+  // Línea chica: cómo vienen los kilos contra el mismo tramo del año anterior (los pesos no se comparan, por la inflación)
+  const lineaLY = (id, d1, d2, kAct) => {
+    const el = $('#' + id); el.className = 's ly';
+    if (!hayLY(d1)) { el.textContent = 'Sin datos del año anterior para comparar'; return; }
+    const ant = tramo(menosAnio(d1), menosAnio(d2)).kCh;
+    if (!ant) { el.textContent = 'Sin ventas en el mismo tramo del año anterior'; return; }
+    const v = kAct / ant - 1; el.classList.add(v >= 0 ? 'ok' : 'bad');
+    el.textContent = (v >= 0 ? '▲ ' : '▼ ') + fmt.pct(Math.abs(v)) + ' en kilos contra ' + rangoLY(d1, d2) + ' (' + kg(ant) + ')';
+  };
+  const rangoLY = (d1, d2) => (d1.slice(5) === '01-01' && d2.slice(5, 7) === '12' && d2.slice(8) === '31' ? 'el año ' + menosAnio(d1).slice(0, 4)
+    : d1.slice(8) === '01' && d2 === finM(d2.slice(0, 7)) && d1.slice(0, 7) === d2.slice(0, 7) ? fmt.mes(menosAnio(d1).slice(0, 7)) : 'el ' + fmt.fecha(menosAnio(d1)).slice(0, 5) + ' al ' + fmt.fecha(menosAnio(d2)));
 
-  // Último mes completo
-  const vU = pCh[uM] || 0, vP = pCh[pM] || 0, varU = vP ? vU / vP - 1 : 0;
-  $('#l1').textContent = fmt.mes(uM); $('#l2').textContent = fmt.millones(vU) + ' en chacinados';
-  $('#l3').textContent = vP ? (varU >= 0 ? fmt.pct(varU) + ' más' : fmt.pct(-varU) + ' menos') : '—'; $('#l4').textContent = fmt.mes(pM);
-  $('#k1e').textContent = 'Ventas de ' + fmt.mes(uM); $('#k1').textContent = fmt.millones(vU); $('#k1s').textContent = (vP ? fmt.var(varU) + ' contra ' + fmt.mes(pM) : 'Chacinados') + qP(uM);
-  const kU = kCh[uM] || 0, kP = kCh[pM] || 0;
-  $('#k1k').textContent = kg(kU); $('#k1ks').textContent = (kP ? fmt.var(kU / kP - 1) + ' contra ' + fmt.mes(pM) : 'Kilos de chacinados') + qK(uM);
+  // 1) Mes anterior (completo)
+  const pU = pCh[mesAnt] || 0, kU = kCh[mesAnt] || 0;
+  $('#k1e').textContent = 'Mes anterior · ' + fmt.mes(mesAnt);
+  $('#k1').textContent = fmt.millones(pU); $('#k1s').textContent = 'Chacinados, con IVA' + qP(mesAnt);
+  $('#k1k').textContent = kg(kU); $('#k1ks').textContent = 'Kilos de chacinados' + qK(mesAnt);
+  lineaLY('k1ly', mesAnt + '-01', finM(mesAnt), kU);
+  $('#l1').textContent = fmt.mes(mesAnt); $('#l2').textContent = kg(kU) + ' de chacinados (' + fmt.millones(pU) + ')';
+  { const ant = hayLY(mesAnt + '-01') ? tramo(menosAnio(mesAnt + '-01'), menosAnio(finM(mesAnt))).kCh : 0, v = ant ? kU / ant - 1 : null;
+    $('#l3').textContent = v == null ? '—' : (v >= 0 ? fmt.pct(v) + ' más kilos' : fmt.pct(-v) + ' menos kilos'); $('#l4').textContent = fmt.mes(menosAnio(mesAnt + '-01').slice(0, 7)); }
 
-  // Mes en curso (si el archivo ya trae el mes completo, se muestra igual, sin proyección)
-  const pA = pCh[mesActual] || 0, kA = kCh[mesActual] || 0, dia = +ultFecha.slice(8, 10);
-  $('#k2e').textContent = 'Ventas de ' + fmt.mes(mesActual) + (mesCompleto ? '' : ' (en curso)');
+  // 2) Mes en curso
+  const pA = pCh[mesActual] || 0, kA = kCh[mesActual] || 0;
+  $('#k2e').textContent = 'Mes en curso · ' + fmt.mes(mesActual) + (mesCompleto ? ' (completo)' : '');
   $('#k2').textContent = fmt.millones(pA); $('#k2k').textContent = kg(kA);
   if (mesCompleto) { $('#k2s').textContent = 'Mes completo' + qP(mesActual); $('#k2ks').textContent = 'Mes completo' + qK(mesActual); }
   else {
@@ -338,12 +356,14 @@ async function cargar() {
     window.__res = { cc: { mes: mesActual, valor: pA, fecha: ultFecha, quesos: qP(mesActual) }, k: { mes: mesActual, valor: kA, fecha: ultFecha, quesos: qK(mesActual) } };
     if (window.__actualizarK2) window.__actualizarK2();
   }
+  lineaLY('k2ly', mesActual + '-01', ultFecha, kA);
 
-  // Últimos 12 meses
-  const sum = (t) => ult12.reduce((a, m) => a + (t[m] || 0), 0);
-  const tramo = fmt.mes(ult12[0]) + ' a ' + fmt.mes(ult12[ult12.length - 1]) + (ult12[ult12.length - 1] === mesActual && !mesCompleto ? ', con el mes en curso' : '');
-  $('#k3').textContent = fmt.millones(sum(pCh)); $('#k3s').textContent = tramo + (sum(pQu) ? ' · Quesos: ' + fmt.millones(sum(pQu)) : '');
-  $('#k3k').textContent = kg(sum(kCh)); $('#k3ks').textContent = 'Kilos de chacinados' + (sum(kQu) ? ' · Quesos: ' + kg(sum(kQu)) : '');
+  // 3) Total del año (del 1 de enero hasta el último día cargado)
+  const anio = ultFecha.slice(0, 4), A = tramo(anio + '-01-01', ultFecha);
+  $('#k3e').textContent = 'Total del año ' + anio;
+  $('#k3').textContent = fmt.millones(A.pCh); $('#k3s').textContent = (ultFecha.slice(5) === '12-31' ? 'Año completo' : 'Del 01/01 al ' + fmt.fecha(ultFecha).slice(0, 5)) + (A.pQu ? ' · Quesos: ' + fmt.millones(A.pQu) : '');
+  $('#k3k').textContent = kg(A.kCh); $('#k3ks').textContent = 'Kilos de chacinados' + (A.kQu ? ' · Quesos: ' + kg(A.kQu) : '');
+  lineaLY('k3ly', anio + '-01-01', ultFecha, A.kCh);
 
   const gris = (m) => (m === meses[0] && primeroIncompleto) || (m === mesActual && !mesCompleto);
   new Chart($('#gMes'), { type: 'bar', data: { labels: meses.map((m) => fmt.mes(m)), datasets: [{ label: 'Chacinados', data: meses.map((m) => Math.round(kCh[m] || 0)),
