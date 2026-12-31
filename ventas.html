@@ -64,8 +64,8 @@ table.clic tbody tr{cursor:pointer}table.clic tbody tr:hover td{background:var(-
       <div class="card"><h2 id="rpTP">Proyección del mes en pesos</h2><p class="nota" id="rpNP">—</p><div class="graf" style="height:300px"><canvas id="gRP" role="img" aria-label="Proyección del mes en pesos"></canvas></div></div>
     </div>
     <div class="grid2" style="margin-top:16px">
-      <div class="card"><h2>Kilos vendidos por mes</h2><p class="nota">Chacinados, netos de notas de crédito (los quesos van aparte). En gris, meses incompletos.</p><div class="graf" style="height:320px"><canvas id="gMes" role="img" aria-label="Kilos vendidos por mes"></canvas></div></div>
-      <div class="card"><h2>Pesos vendidos por mes</h2><p class="nota">Chacinados, en pesos con IVA y netos de notas de crédito (los quesos van aparte). En gris, meses incompletos. Sin ajustar por inflación.</p><div class="graf" style="height:320px"><canvas id="gMesP" role="img" aria-label="Pesos vendidos por mes"></canvas></div></div>
+      <div class="card"><h2>Kilos por mes: este año contra el anterior</h2><p class="nota">Chacinados, netos de notas de crédito (los quesos van aparte). Gris: año anterior; rosa: este año. El mes en curso va más claro.</p><div class="graf" style="height:320px"><canvas id="gMes" role="img" aria-label="Kilos vendidos por mes"></canvas></div></div>
+      <div class="card"><h2>Pesos por mes: este año contra el anterior</h2><p class="nota">Chacinados, con IVA y netos de notas de crédito (los quesos van aparte). Gris: año anterior; verde: este año. Sin ajustar por inflación, así que en pesos el año anterior siempre se ve más bajo.</p><div class="graf" style="height:320px"><canvas id="gMesP" role="img" aria-label="Pesos vendidos por mes"></canvas></div></div>
     </div>
     <div class="card" style="margin-top:16px"><h2>Kilos y productos</h2><p class="nota">Kilos, precio por kilo, rubro, familia, subfamilia y circuito (oficial, X y Botti) están en la solapa <b>Productos y kilos</b>. Salen del reporte de Finnegans de ventas por artículo, que se carga en <b>Cargar datos</b>.</p></div>
   </section>
@@ -365,15 +365,24 @@ async function cargar() {
   $('#k3k').textContent = kg(A.kCh); $('#k3ks').textContent = 'Kilos de chacinados' + (A.kQu ? ' · Quesos: ' + kg(A.kQu) : '');
   lineaLY('k3ly', anio + '-01-01', ultFecha, A.kCh);
 
-  const gris = (m) => (m === meses[0] && primeroIncompleto) || (m === mesActual && !mesCompleto);
-  new Chart($('#gMes'), { type: 'bar', data: { labels: meses.map((m) => fmt.mes(m)), datasets: [{ label: 'Chacinados', data: meses.map((m) => Math.round(kCh[m] || 0)),
-    backgroundColor: meses.map((m) => (gris(m) ? '#5a4866' : '#ff8fa3')), borderRadius: 4 }] },
-    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { callback: (v) => Math.round(v).toLocaleString('es-AR') } } }, plugins: { legend: { display: false },
-      tooltip: { callbacks: { label: (c) => kg(c.parsed.y), footer: (it) => { const m = meses[it[0].dataIndex]; return kQu[m] ? 'Quesos: ' + kg(kQu[m]) : ''; } } } } } });
-  new Chart($('#gMesP'), { type: 'bar', data: { labels: meses.map((m) => fmt.mes(m)), datasets: [{ label: 'Chacinados', data: meses.map((m) => pCh[m] || 0),
-    backgroundColor: meses.map((m) => (gris(m) ? '#5a4866' : '#6fd3c7')), borderRadius: 4 }] },
-    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { callback: (v) => fmt.corto(v) } } }, plugins: { legend: { display: false },
-      tooltip: { callbacks: { label: (c) => fmt.millones(c.parsed.y), footer: (it) => { const m = meses[it[0].dataIndex]; return pQu[m] ? 'Quesos: ' + fmt.millones(pQu[m]) : ''; } } } } } });
+  // Gráficos por mes: este año contra el anterior, mes por mes (barras lado a lado)
+  const anioG = +ultFecha.slice(0, 4), aAnt = anioG - 1;
+  const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const mm = (y, i) => y + '-' + String(i + 1).padStart(2, '0');
+  const enCurso = (y, i) => mm(y, i) === mesActual && !mesCompleto;
+  const barras = (t, color, colorAnt, redondear) => [
+    { label: String(aAnt), data: MESES.map((_, i) => (t[mm(aAnt, i)] != null ? (redondear ? Math.round(t[mm(aAnt, i)]) : t[mm(aAnt, i)]) : null)), backgroundColor: colorAnt, borderRadius: 3, maxBarThickness: 26 },
+    { label: String(anioG), data: MESES.map((_, i) => (mm(anioG, i) <= mesActual && t[mm(anioG, i)] != null ? (redondear ? Math.round(t[mm(anioG, i)]) : t[mm(anioG, i)]) : null)),
+      backgroundColor: MESES.map((_, i) => (enCurso(anioG, i) ? color + '88' : color)), borderRadius: 3, maxBarThickness: 26 }];
+  const varLY = (t, i) => { const a = t[mm(anioG, i)], b = t[mm(aAnt, i)]; return a != null && b ? ' · ' + fmt.var(a / b - 1) + ' contra ' + aAnt : ''; };
+  const pie = (t, qT, fq) => (it) => { const i = it[0].dataIndex; const q = qT[mm(+it[0].dataset.label, i)]; return (enCurso(+it[0].dataset.label, i) ? 'Mes en curso, hasta el día ' + dia + '\n' : '') + (q ? 'Quesos: ' + fq(q) : ''); };
+  const opciones = (tick, etiq, t, qT, fq) => ({ maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { callback: tick } } },
+    plugins: { legend: { display: true, position: 'top' }, tooltip: { callbacks: { title: (it) => MESES[it[0].dataIndex] + ' ' + it[0].dataset.label,
+      label: (c) => etiq(c.parsed.y) + (+c.dataset.label === anioG ? varLY(t, c.dataIndex) : ''), footer: pie(t, qT, fq) } } } });
+  new Chart($('#gMes'), { type: 'bar', data: { labels: MESES, datasets: barras(kCh, '#ff8fa3', '#8a8193', true) },
+    options: opciones((v) => Math.round(v).toLocaleString('es-AR'), kg, kCh, kQu, kg) });
+  new Chart($('#gMesP'), { type: 'bar', data: { labels: MESES, datasets: barras(pCh, '#6fd3c7', '#8a8193', false) },
+    options: opciones((v) => fmt.corto(v), fmt.millones, pCh, pQu, fmt.millones) });
 }
 window.__res = {};
 // Proyección de las tarjetas con el mismo reparto por día de la semana que el gráfico
