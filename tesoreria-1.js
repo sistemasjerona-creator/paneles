@@ -162,7 +162,7 @@ function pintarHoy() {
     const ps = pagosHoy.filter((p) => grupoDe(p.medio) === g.k).sort((a, b) => (a.estado === b.estado ? nomPago(a).localeCompare(nomPago(b)) : a.estado === 'planeado' ? -1 : 1));
     if (!ps.length) return '';
     const falta = ps.filter((p) => p.estado === 'planeado').reduce((t, p) => t + valorHoy(p), 0);
-    return `<div class="fila" style="border-bottom:2px solid var(--line);margin-top:6px"><span><b>${esc(g.n)}</b></span><span class="q"><b>${esc(P(falta))}</b></span></div>` + ps.map(filaHoy).join('');
+    return `<div class="fila" style="background:rgba(127,216,166,.16);border:1px solid var(--ok);border-radius:8px;padding:6px 10px;margin-top:8px;color:var(--ok)"><span><b>${esc(g.n)}</b> <span class="sub" style="color:var(--ok)">· total a pagar</span></span><span class="q"><b>${esc(P(falta))}</b></span></div>` + ps.map(filaHoy).join('');
   }).join('');
   $('#hPagos').innerHTML = bloquesHoy || '<p class="sub">Nada anotado.</p>';
   const { si, no } = clientesALlamar();
