@@ -1,5 +1,20 @@
 // Tesorería, parte 2 de 2: más funciones, datos, eventos y arranque.
 
+async function asignarMov(id) {
+  const m = D.movs.find((x) => x.id === id); if (!m) return; asMov = m;
+  const cta = (D.cuentas.find((c) => c.id === m.cuenta_id) || {}).nombre || '';
+  $('#asMov').textContent = FF(m.fecha) + ' · ' + cta + ' · ' + P(m.importe) + ' · ' + m.descripcion;
+  // Lista: proveedores cargados y las personas que vienen del contador (RRHH)
+  await cargarNombresRRHH();
+  const b = m.beneficiario_id && benDe(m.beneficiario_id);
+  $('#asNom').value = b && !esIgnorado(b) ? b.nombre : '';
+  $('#asTipo').value = b ? b.tipo : ['personal', 'proveedor', 'servicio', 'impuesto'].includes(m.categoria) ? m.categoria : (m.cuit && /^(20|23|24|27)/.test(m.cuit) ? 'personal' : 'proveedor');
+  const clave = m.cuit ? 'el CUIT ' + m.cuit : m.contraparte ? '"' + m.contraparte + '"' : null;
+  $('#asRec').checked = !!clave; $('#asRec').disabled = !clave;
+  $('#asRecTxt').textContent = clave ? 'Recordar: los movimientos con ' + clave + ' se asignan solos, también los que ya están cargados' : 'Recordar';
+  $('#asNota').textContent = clave ? '' : 'Este movimiento no trae nombre ni CUIT (por ejemplo "Pago de haberes"): se asigna solo este, y los próximos iguales hay que asignarlos acá.';
+  $('#dAsig').showModal();
+}
 function pintarSinAsignar() {
   const qq = U.normNombre($('#saBus').value), t = $('#saTipo').value, desde = U.sumarDias(hoy, -45);
   const f = D.movs.filter((m) => m.importe < 0 && !m.beneficiario_id && m.fecha >= desde && !['banco', 'impuesto', 'transferencia'].includes(m.categoria)
